@@ -1,8 +1,8 @@
-const CACHE_NAME = "magicbook-pwa-v348-web-all-quiz";
+const CACHE_NAME = "magicbook-pwa-v349-web-quiz-hub";
 const STATIC_ASSETS = [
-  "/android-home-compact.css?v=6",
-  "/android-home-compact.js?v=7",
-  "/all-quiz-menu.js?v=1",
+  "/android-home-compact.css?v=7",
+  "/android-home-compact.js?v=8",
+  "/all-quiz-menu.js?v=2",
   "/icons/native-home-outline.svg?v=1",
   "/icons/figure-video-thinking.png",
   "/icons/figure-video-meaning.svg",
@@ -49,8 +49,8 @@ const STATIC_ASSETS = [
   "/style.css?v=77-admin-editor",
   "/admin-user-editor.css?v=1",
   "/admin-panel.css?v=2-spacing",
-  "/web-study-actions.css?v=13-all-quiz",
-  "/web-study-actions.js?v=9-all-quiz",
+  "/web-study-actions.css?v=14-quiz-hub",
+  "/web-study-actions.js?v=10-quiz-hub",
   "/web-action-effects.js?v=4-lesson-cover",
   "/icons/easy_video.gif",
   "/assets/easy-video-still.png",

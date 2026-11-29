@@ -105,12 +105,12 @@ html.android-webview .android-home-quiz-heading .android-home-quiz-close {
 }
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-group {margin:0 0 16px; min-width:0; padding:10px 12px 14px; border:1px solid #d6cde0; border-radius:16px}
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-group legend {padding:0 7px; font:600 22px/1.2 var(--atlas-title,Georgia,serif); color:#342943}
-html.android-webview .quiz-hub-group .android-home-quiz-choice,
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-group .android-home-quiz-choice,
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-mode {width:100%; box-sizing:border-box; min-height:54px; border:0; border-radius:10px; box-shadow:none; text-align:start; text-decoration:none; cursor:pointer}
-html.android-webview .quiz-hub-group .android-home-quiz-choice {display:flex; align-items:center; gap:14px; padding:10px 14px; background:#fff0cd; color:#51360c}
-html.android-webview .quiz-hub-group .android-home-quiz-choice + button {margin-top:7px; background:#def2e8; color:#214639}
-html.android-webview .android-home-quiz-choice>img {width:26px;height:26px;object-fit:contain}
-html.android-webview .android-home-quiz-choice>span {display:grid;gap:2px}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-group .android-home-quiz-choice {display:flex; align-items:center; gap:14px; padding:10px 14px; background:#fff0cd; color:#51360c}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-group .android-home-quiz-choice + button {margin-top:7px; background:#def2e8; color:#214639}
+:is(html.android-webview, #quizModeOverlay) .android-home-quiz-choice>img {width:26px;height:26px;object-fit:contain}
+:is(html.android-webview, #quizModeOverlay) .android-home-quiz-choice>span {display:grid;gap:2px}
 html.android-webview .android-home-quiz-panel strong {font:650 16px/1.25 Arial,sans-serif}
 html.android-webview .android-home-quiz-panel [lang=bn] {font:400 16px/1.45 "Hadi Rounded",sans-serif; letter-spacing:0}
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-caption {margin:0 6px 8px;color:#60586c;font-size:14px}

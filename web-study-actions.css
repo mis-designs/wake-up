@@ -531,3 +531,17 @@ html:not(.android-webview) body.app-mode #chapters .web-action-footer { min-heig
 @media (min-width: 740px) {
   #quizModeOverlay .quiz-hub-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+#quizModeOverlay .qms-body[hidden],
+#quizModeOverlay[data-quiz-view="practice"] :is(.web-quiz-close, #qmsCardStudy),
+#quizModeOverlay[data-quiz-view="hub"] :is(.qms-back, .qms-drag-handle) { display: none; }
+#quizModeOverlay[data-quiz-view="hub"] .qms-sheet { background: white; }
+#quizModeOverlay[data-quiz-view="hub"] .qms-header { justify-content: space-between; padding: 16px; }
+#quizModeOverlay[data-quiz-view="hub"] .qms-title { position: static; transform: none; font: 700 32px/1.2 Georgia,serif; }
+#quizModeOverlay .web-quiz-close { --figure-ink: var(--color-text,#193b30); --figure-paper: white; background: transparent; box-shadow: none; }
+#quizModeOverlay .web-quiz-close img { width: 24px; height: 24px; }
+#quizModeOverlay .android-home-quiz-choice strong { font: 650 16px/1.25 Arial,sans-serif; }
+#quizModeOverlay .android-home-quiz-choice [lang="bn"] { font: 400 16px/1.45 var(--font-bn-title),sans-serif; }
+@media (max-width: 620px) {
+  #quizModeOverlay[data-quiz-view="hub"] .qms-sheet { height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top); }
+}

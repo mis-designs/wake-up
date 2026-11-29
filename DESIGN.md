@@ -610,3 +610,5 @@ On Android the Quiz launcher opens a full-height exercise menu. Each catalogue t
 The Quiz menu and classroom photo viewer center the same 24 px cross on a scalloped background. The caption beneath All Quiz reads “Accesso extra”.
 
 In the web Quiz menu, All Quiz uses the Android bilingual extra-access fieldset, branded arrow and separate chapter checklist.
+
+Web Quiz opens the same bilingual Magic Book and All Quiz groups as Android. Fai il quiz opens the existing practice modes. Studia i quiz opens study directly.

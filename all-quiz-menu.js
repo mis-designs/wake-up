@@ -7,10 +7,33 @@
     return node;
   }
 
+  function createMagic(practice, study) {
+    const group = element('fieldset', '', 'quiz-hub-group');
+    group.append(element('legend', 'Magic Book'));
+    for (const [label, translation, icon, activate] of [
+      ['Fai il quiz', 'কুইজ করুন', '/icons/do_quiz.svg', practice],
+      ['Studia i quiz', 'কুইজ শিখুন', '/icons/study_quiz.svg', study]
+    ]) {
+      const button = element('button', '', 'android-home-quiz-choice');
+      button.type = 'button';
+      const image = element('img');
+      image.src = icon;
+      image.alt = '';
+      const copy = element('span');
+      const bn = element('span', translation);
+      bn.lang = 'bn';
+      copy.append(element('strong', label), bn);
+      button.append(image, copy);
+      button.addEventListener('click', activate);
+      group.append(button);
+    }
+    return group;
+  }
+
   function create(names, allowStart = () => true) {
     const all = element('fieldset', '', 'quiz-hub-group');
     all.append(element('legend', 'All Quiz'));
-    const caption = element('p', 'Accesso extra · 7.139 domande', 'quiz-hub-caption');
+    const caption = element('p', 'Accesso extra', 'quiz-hub-caption');
     const mix = element('a', '', 'quiz-hub-mode');
     mix.href = '/quiz?source=all';
     mix.addEventListener('click', event => {
@@ -58,5 +81,5 @@
     return all;
   }
 
-  window.MagicBookAllQuizMenu = { create };
+  window.MagicBookAllQuizMenu = { create, createMagic };
 })();

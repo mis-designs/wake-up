@@ -105,27 +105,10 @@
     close.append(icon('/icons/tmm-close.svg'));
     close.onclick = () => dismissPopup();
     heading.append(title, close);
-    const choices = [
-      ['Fai il quiz', 'কুইজ করুন', '/icons/do_quiz.svg', originals[0]],
-      ['Studia i quiz', 'কুইজ শিখুন', '/icons/study_quiz.svg', originals[1]]
-    ].map(([label, bangla, source, original]) => {
-      const button = element('button', '', 'android-home-quiz-choice');
-      button.type = 'button';
-      const copy = element('span');
-      const bn = element('span', bangla);
-      bn.lang = 'bn';
-      copy.append(element('strong', label), bn);
-      button.append(icon(source), copy);
-      button.onclick = () => dismissPopup(original);
-      return button;
-    });
-    function group(name) {
-      const section = element('fieldset', '', 'quiz-hub-group');
-      section.append(element('legend', name));
-      return section;
-    }
-    const magic = group('Magic Book');
-    magic.append(...choices);
+    const magic = window.MagicBookAllQuizMenu.createMagic(
+      () => dismissPopup(originals[0]), () => dismissPopup(originals[1])
+    );
+    const choices = magic.querySelectorAll('button');
     const all = window.MagicBookAllQuizMenu.create(window.MagicBookAndroidAdapter?.titles || CHAPTER_TITLES);
     panel.append(heading, magic, all);
     overlay.append(panel);

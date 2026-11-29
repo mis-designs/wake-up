@@ -573,3 +573,5 @@ Android Home → Quiz offers Magic Book practice and study through their existin
 The icon-only close action retains its accessible name “Chiudi” in the Quiz menu and classroom viewer. Its touch target measures at least 44 px and centers the cross at every supported size.
 
 Web and Android share the All Quiz menu and its protected quiz route. Mix starts a 30-question session. Chapter practice requires at least one selected chapter. Opening and selecting chapters require no API calls.
+
+Web Quiz opens the same bilingual Magic Book and All Quiz groups as Android. Fai il quiz opens the existing practice modes. Studia i quiz opens study directly.

@@ -161,7 +161,34 @@
   const content = doc.createElement('div');
   content.className = 'web-exam-content';
   exam.append(summary, content);
-  overlay.querySelector('.qms-body').prepend(exam);
+  const modes = overlay.querySelector('.qms-body');
+  modes.prepend(exam);
+  const hub = doc.createElement('div');
+  hub.className = 'qms-body web-quiz-hub';
+  modes.before(hub);
+  const magic = root.MagicBookAllQuizMenu.createMagic(() => {
+    root.history.pushState({ ...root.history.state, [historyKey]: 'practice' }, '', baseUrl);
+    showPractice(true);
+    heading.focus();
+  }, () => startStudyQuiz());
+  const hubClose = doc.createElement('button');
+  hubClose.type = 'button';
+  hubClose.className = 'figure-detail-close web-quiz-close';
+  hubClose.setAttribute('aria-label', 'Chiudi');
+  const cross = doc.createElement('img');
+  cross.src = '/icons/tmm-close.svg';
+  cross.alt = '';
+  hubClose.append(cross);
+  hubClose.onclick = () => close();
+  heading.after(hubClose);
+
+  function showPractice(active) {
+    overlay.dataset.quizView = active ? 'practice' : 'hub';
+    heading.textContent = active ? 'Fai il quiz' : 'Quiz';
+    modes.hidden = !active;
+    hub.hidden = active;
+    modes.scrollTop = 0;
+  }
   summary.addEventListener('click', event => {
     if (!trialGuestMode) return;
     event.preventDefault();
@@ -181,7 +208,7 @@
     unmount = null;
     overlay.classList.add('hidden');
     overlay.classList.remove('qms-visible');
-    overlay.querySelector('.quiz-hub-group')?.remove();
+    hub.replaceChildren();
     examBody.append(...examCards);
     closing = false;
     return true;
@@ -203,17 +230,18 @@
       baseUrl = root.location.href;
     }
     const allQuiz = root.MagicBookAllQuizMenu.create(CHAPTER_TITLES, allowAllQuiz);
-    exam.after(allQuiz);
+    hub.replaceChildren(magic, allQuiz);
+    showPractice(restoring && root.history.state?.[historyKey] === 'practice');
     content.append(...examCards);
     exam.open = false;
     subtitle.textContent = trialGuestMode ? 'Richiede accesso completo' : '80 quiz, 30 quiz e PDF';
-    if (!restoring) root.history.pushState({ ...baseState, [historyKey]: true }, '', baseUrl);
+    if (!restoring) root.history.pushState({ ...baseState, [historyKey]: 'hub' }, '', baseUrl);
     unmount = root.MagicBookPopup.mount(overlay, {
       bodyClass: 'qms-open', returnFocus, initialFocus: heading,
       focusable: () => overlay.querySelectorAll('button, summary, a[href], details[open] input'),
       onDismiss: () => close()
     });
-    overlay.querySelector('.qms-body').scrollTop = 0;
+    hub.scrollTop = 0;
   }
 
   function close({ forNavigation = false } = {}) {
@@ -240,6 +268,13 @@
     }
     const samePage = root.location.href === baseUrl;
     appActionGate.cancel();
+    if (samePage && event.state?.[historyKey]) {
+      closing = false;
+      const practice = event.state[historyKey] === 'practice';
+      showPractice(practice);
+      (practice ? heading : magic.querySelector('button')).focus();
+      return true;
+    }
     reset({ restoreFocus: samePage });
     if (samePage) currentScreen = baseState?.screen || 'chapters';
     return samePage;
