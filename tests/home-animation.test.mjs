@@ -24,10 +24,10 @@ test('Home collection publishes only the graduation cap and keeps its cache revi
     }
     assert.equal(existsSync(new URL('icons/' + item.id, root)), false, 'originals moved, not duplicated');
   }
-  const revision = hash(read('assets/home-animations/catalog.mjs'));
+  const revision = hash(read('assets/home-animations/catalog.mjs').replace(/\r\n/g, '\n'));
   assert.ok(read('home-animation.js').includes(`catalog.mjs?v=${revision}`));
   assert.ok(read('home-offers.js').includes(`home-animation.js?v=4-hat&art=${revision}`));
-  assert.ok(read('index.html').includes(`home-offers.js?v=11-trucchi-notice&art=${revision}`));
+  assert.ok(read('index.html').includes(`home-offers.js?v=12-allquiz-deck&art=${revision}`));
 });
 test('Home decoration loops while active, stays preference-aware and scoped to the browser owner', () => {
   const js = read('home-animation.js');

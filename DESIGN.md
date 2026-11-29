@@ -612,3 +612,5 @@ The Quiz menu and classroom photo viewer center the same 24 px cross on a scallo
 In the web Quiz menu, All Quiz uses the Android bilingual extra-access fieldset, branded arrow and separate chapter checklist.
 
 Web Quiz opens the same bilingual Magic Book and All Quiz groups as Android. Fai il quiz opens the existing practice modes. Studia i quiz opens study directly.
+
+The member Home announces All Quiz with the approved Bangla poster and a fan of 25 chapter covers. The cards advance after 1.7 seconds with a 650 ms deal. Close is immediate; the practice link appears after 2.9 seconds or immediately with reduced motion.

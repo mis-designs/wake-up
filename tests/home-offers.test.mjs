@@ -28,7 +28,7 @@ test('invalid, unavailable and non-persistent storage suppress automatic ads', (
   assert.equal(reserveImpression(storage, today), true);
   assert.equal(reserveImpression(storage, today), false);
 });
-test('Home announces Trucchi with the series cover and a direct link; Join owns the product embed', () => {
+test('Home announces All Quiz with chapter covers and a direct link; Join owns the product embed', () => {
   const page = read('index.html');
   const home = page.split('<div class="card hidden" id="home">')[1].split('<template id="offerPopupTemplate">')[0];
   assert.doesNotMatch(home, /iframe|home-promo|startbtn|premium-new-badge/);
@@ -37,10 +37,10 @@ test('Home announces Trucchi with the series cover and a direct link; Join owns 
   assert.match(home, /icons\/mg_book.svg/);
   assert.match(page, /id="joinOfferHost"/);
   const notice = page.split('<template id="offerPopupTemplate">')[1].split('</template>')[0];
-  const cover = read('study-quiz.js').match(/image\.src = "(\/assets\/video-class\/trucchi\.webp[^"]*)"/)[1];
-  assert.ok(notice.includes(cover));
-  assert.match(notice, /বিশেষ আপডেট/);
-  assert.match(notice, /href="\/studia-quiz\?view=videos&amp;group=trucchi&amp;from=chapters" lang="bn">পর্বগুলো দেখুন/);
+  assert.match(notice, /৭০০০\+.*কুইজ/);
+  assert.match(notice, /href="\/quiz\?source=all"/);
+  assert.match(notice, /class="cross offer-close"/);
+  assert.equal((read('home-offers.js').match(/nextChapter % 25/g) || []).length, 1);
   assert.doesNotMatch(notice, /iframe|offer-embed|\/join/);
   assert.match(page, /role="dialog" aria-modal="true" aria-labelledby="offerPopupTitle"/);
   assert.equal((read('home-offers.js').match(/createElement\('iframe'\)/g) || []).length, 1);
@@ -81,10 +81,10 @@ test('Home actions use clean labels without arrows or redundant result descripti
 });
 test('new owners are versioned and cached without caching Canva or account data', () => {
   const page = read('index.html'), worker = read('service-worker.js');
-  for (const asset of ['home-offers.css?v=11-trucchi-notice', 'home-offers.js?v=11-trucchi-notice']) {
+  for (const asset of ['home-offers.css?v=12-allquiz-deck', 'home-offers.js?v=12-allquiz-deck']) {
     assert.ok(page.includes(asset)); assert.ok(worker.includes(asset));
   }
-  assert.ok(worker.includes('/offer-frequency.mjs?v=2-trucchi'));
+  assert.ok(worker.includes('/offer-frequency.mjs?v=3-allquiz'));
   assert.match(worker, /const CACHE_NAME = "magicbook-pwa-v\d+-[^"]+"/);
 });
 

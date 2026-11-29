@@ -1,5 +1,5 @@
 import { mountQuizBankHome } from './quizbank-home.js?v=4-direct-entry';
-import { OFFER_KEY, reserveImpression } from './offer-frequency.mjs?v=2-trucchi';
+import { OFFER_KEY, reserveImpression } from './offer-frequency.mjs?v=3-allquiz';
 import { mountHomeAnimation } from './home-animation.js?v=4-hat&art=fbda23c8df0e';
 import { mountHomeUtilities } from './home-utilities.js?v=2-admin';
 
@@ -12,6 +12,7 @@ const source = 'https://www.canva.com/design/DAHLyZHWUYo/qHS9sfdQAw2ku5raxvnX6Q/
 const historyKey = 'magicBookOffer';
 let shown = false, scheduled = 0, stopped = false;
 let overlay = null, unmount = null, joinEmbed = null;
+let disposeAnimation;
 let baseState, baseUrl, closing = false, afterClose = null;
 const visible = node => node && !node.classList.contains('hidden');
 
@@ -88,6 +89,8 @@ function eligible() {
 }
 
 function dispose({ restoreFocus = false } = {}) {
+  disposeAnimation?.();
+  disposeAnimation = null;
   unmount?.({ restoreFocus }); unmount = null;
   overlay = null; closing = false;
 }
@@ -108,6 +111,66 @@ function dismissForNotice() {
   dispose();
 }
 
+function animateNotice(notice) {
+  const deck = notice.querySelector('.covers');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const link = notice.querySelector('.cta');
+  const progress = notice.querySelector('.progress');
+  let nextChapter = 1;
+  let dealTimer;
+  let actionTimer;
+
+  function draw(position) {
+    const card = new Image();
+    card.alt = '';
+    card.className = position;
+    card.src = '/assets/chapter-covers/chapter-' + String(nextChapter).padStart(2, '0') + '.webp';
+    nextChapter = nextChapter % 25 + 1;
+    deck.append(card);
+  }
+  for (const position of ['front', 'left', 'right']) draw(position);
+
+  function settleDeal() {
+    if (!deck.classList.contains('deal')) return;
+    deck.classList.remove('deal');
+    deck.firstElementChild.remove();
+    for (const [i, position] of ['front', 'left', 'right'].entries()) deck.children[i].className = position;
+  }
+  function schedule() {
+    clearTimeout(dealTimer);
+    settleDeal();
+    if (motion.matches || doc.hidden) return;
+    dealTimer = setTimeout(() => {
+      draw('incoming');
+      deck.classList.add('deal');
+    }, 1700);
+  }
+  function next(event) {
+    if (event.animationName === 'mb-toss') schedule();
+  }
+  function showAction() {
+    progress.hidden = true;
+    link.hidden = false;
+  }
+  function updateMotion() {
+    if (motion.matches) showAction();
+    schedule();
+  }
+  if (motion.matches) showAction();
+  else actionTimer = setTimeout(showAction, 2900);
+  deck.addEventListener('animationend', next);
+  motion.addEventListener('change', updateMotion);
+  doc.addEventListener('visibilitychange', schedule);
+  schedule();
+  return () => {
+    clearTimeout(actionTimer);
+    clearTimeout(dealTimer);
+    deck.removeEventListener('animationend', next);
+    motion.removeEventListener('change', updateMotion);
+    doc.removeEventListener('visibilitychange', schedule);
+  };
+}
+
 function open() {
   baseState = history.state;
   baseUrl = location.href;
@@ -115,13 +178,11 @@ function open() {
   overlay = doc.getElementById('offerPopupTemplate').content.firstElementChild.cloneNode(true);
   const closeButton = overlay.querySelector('.offer-close');
   closeButton.addEventListener('click', () => close());
-  const seriesLink = overlay.querySelector('.offer-series-link');
-  const cover = overlay.querySelector('.offer-series-cover');
-  cover.addEventListener('error', () => { cover.hidden = true; }, { once: true });
-  seriesLink.addEventListener('click', event => {
+  const quizLink = overlay.querySelector('.cta');
+  quizLink.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
-    close(() => location.assign(seriesLink.href));
+    close(() => location.assign(quizLink.href));
   });
   doc.body.append(overlay);
   history.pushState({ ...baseState, [historyKey]: true }, '', baseUrl);
@@ -130,6 +191,7 @@ function open() {
     focusable: () => overlay.querySelectorAll('button, a[href]'),
     onDismiss: () => close()
   });
+  disposeAnimation = animateNotice(overlay);
   shown = true;
 }
 
@@ -178,6 +240,7 @@ const observer = new MutationObserver(sync);
 function observe() {
   observer.observe(home, { attributes: true, attributeFilter: ['class'] });
   observer.observe(join, { attributes: true, attributeFilter: ['class'] });
+  observer.observe(doc.body, { childList: true });
 }
 observe();
 window.addEventListener('pagehide', () => { stopped = true; observer.disconnect(); sync(); });

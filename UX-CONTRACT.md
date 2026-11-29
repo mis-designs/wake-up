@@ -575,3 +575,5 @@ The icon-only close action retains its accessible name “Chiudi” in the Quiz 
 Web and Android share the All Quiz menu and its protected quiz route. Mix starts a 30-question session. Chapter practice requires at least one selected chapter. Opening and selecting chapters require no API calls.
 
 Web Quiz opens the same bilingual Magic Book and All Quiz groups as Android. Fai il quiz opens the existing practice modes. Studia i quiz opens study directly.
+
+The member Home announces All Quiz with the approved Bangla poster and a fan of 25 chapter covers. The cards advance after 1.7 seconds with a 650 ms deal. Close is immediate; the practice link appears after 2.9 seconds or immediately with reduced motion.

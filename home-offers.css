@@ -120,7 +120,7 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
 .member-home .member-open:hover::after { opacity: .85; }
 .member-home .member-open:active { transform: scale(.95); }
 .member-home .member-open:disabled .member-open-points { display: none; }
-.member-home :is(button, a):focus-visible, .offer-dialog :is(button, a, iframe):focus-visible, .join-offer :is(button, a, iframe):focus-visible { outline: 3px solid var(--welcome-accent); outline-offset: 4px; }
+.member-home :is(button, a):focus-visible, #offerPopupOverlay :is(button, a):focus-visible, .join-offer :is(button, a, iframe):focus-visible { outline: 3px solid var(--welcome-accent); outline-offset: 4px; }
 .member-home button:active { transform: translateY(1px); }
 .member-home button:disabled { opacity: .55; cursor: default; transform: none; }
 .member-footer { display: grid; flex: 0 0 auto; justify-items: center; gap: 12px; padding: clamp(28px, 4svh, 56px) 0 0; }
@@ -170,22 +170,50 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
 .offer-loading .offer-retry:active { background: var(--welcome-surface); }
 .offer-popup-open { overflow: hidden; }
 .offer-overlay { position: fixed; inset: 0; z-index: var(--layer-dialog-backdrop); display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(10, 23, 17, .58); }
-.offer-dialog { width: min(100%, 440px); max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; min-height: 0; border-radius: 24px; background: #fff; color: #102419; box-shadow: 0 24px 70px #10241940; overflow: hidden; font-family: 'Inter', sans-serif; }
-.offer-dialog-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px 10px 22px; border-bottom: 1px solid #dce8df; }
-.offer-dialog-header h2 { margin: 0; font: 700 clamp(22px, 4vw, 26px)/1.4 var(--font-bn-title); color: inherit; }
-.offer-dialog .offer-close { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid #dce8df; border-radius: 50%; background: #fff; color: #102419; box-shadow: none; font: 28px/1 Arial, sans-serif; }
-.offer-dialog .offer-close:hover { background: #f1f7f3; }
-.offer-dialog .offer-close:active { background: #dce8df; }
-.offer-dialog-body { min-height: 0; overflow-y: auto; padding: 12px 16px 0; overscroll-behavior: contain; }
-.offer-series-cover { display: block; width: 100%; height: auto; border-radius: 12px; }
-.offer-series-cover[hidden] { display: none; }
-.offer-dialog-body p { margin: 12px 0 8px; color: #102419; text-align: start; font: 400 16px/1.6 var(--font-bn-support); }
-.offer-dialog-body strong { font: 700 1em/1.4 'Inter', sans-serif; }
-.offer-dialog-footer { flex: 0 0 auto; padding: 8px 16px 16px; }
-.offer-series-link { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 10px 16px; border-radius: 12px; background: #096228; color: #fff; font: 700 20px/1.4 var(--font-bn-title); text-decoration: none; }
-.offer-series-link::before { content: ''; border-block: 6px solid transparent; border-left: 10px solid currentColor; }
-.offer-series-link:hover { background: #061b0d; }
-.offer-series-link:active { background: #102419; }
+#offerPopupOverlay .poster{position:relative;width:min(100%,400px);border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 90% 25%,#226650,transparent 58%),#10382e;color:#fff9e0;box-shadow:0 16px 42px #09291c66;text-align:left}
+#offerPopupOverlay .cross{position:absolute;z-index:2;right:8px;top:8px;width:44px;height:44px;padding:0;border:0;background:#fffdf2 url('/icons/tmm-close.svg') center/21px no-repeat;mask:url('/icons/native-action-scallop.svg') center/40px no-repeat;cursor:pointer}
+#offerPopupOverlay .lead{padding:24px 24px 0;font-family:"Hadi Rounded",sans-serif}
+#offerPopupOverlay .lead p,#offerPopupOverlay .lead h2{padding:0;margin:0;color:inherit;font-family:inherit;font-weight:400}
+#offerPopupOverlay .lead .first{font-size:clamp(18px,4vw,23px);line-height:1.4;color:#e3efcb}
+#offerPopupOverlay .lead h2{font-size:clamp(47px,11vw,66px);line-height:1.16;letter-spacing:0}
+#offerPopupOverlay .lead h2 b{font:inherit;color:#e0f56f}
+#offerPopupOverlay .lead .where{font-size:clamp(22px,5vw,31px);line-height:1.35}
+#offerPopupOverlay .covers{position:relative;height:164px;margin:14px 0 0;overflow:hidden;background:radial-gradient(ellipse at 48% 110%,#b9df6f77,transparent 65%)}
+#offerPopupOverlay .covers{isolation:isolate}
+#offerPopupOverlay .covers img{position:absolute;left:50%;bottom:-12px;width:102px;height:145px;object-fit:contain;transform-origin:50% 95%;filter:drop-shadow(1px 4px 5px #081e1b80)}
+#offerPopupOverlay .covers{--front:translate(-50%,0) rotate(-2deg);--left:translate(calc(-50% - 54px),13px) rotate(-18deg);--right:translate(calc(-50% + 57px),13px) rotate(18deg)}
+#offerPopupOverlay .covers .front{transform:var(--front);z-index:3}
+#offerPopupOverlay .covers .left{transform:var(--left);z-index:2}
+#offerPopupOverlay .covers .right{transform:var(--right);z-index:1}
+#offerPopupOverlay .covers.deal .front{animation:mb-toss .65s ease-in-out both}
+#offerPopupOverlay .covers.deal .left{animation:mb-turn .65s ease-in-out both}
+#offerPopupOverlay .covers.deal .right{animation:mb-slide .65s ease-in-out both}
+#offerPopupOverlay .covers.deal .incoming{animation:mb-draw .65s ease-out both}
+@keyframes mb-toss{0%{transform:var(--front)}50%{transform:translate(calc(-50% - 78px),-12px) rotate(-21deg)}100%{transform:translate(calc(-50% - 134px),58px) rotate(-37deg);opacity:0}}
+@keyframes mb-turn{0%{transform:var(--left)}55%{transform:translate(calc(-50% - 18px),-12px) rotate(-9deg)}100%{transform:var(--front)}}
+@keyframes mb-slide{0%{transform:var(--right)}50%{transform:translate(-50%,26px) rotate(2deg)}100%{transform:var(--left)}}
+@keyframes mb-draw{0%{transform:translate(calc(-50% + 100px),75px) rotate(31deg);opacity:0}100%{transform:var(--right);opacity:1}}
+#offerPopupOverlay .foot{position:relative;background:#f9f7e9;color:#163e33;padding:16px 22px 20px}
+#offerPopupOverlay .foot:before{content:"";position:absolute;left:0;right:0;top:-5px;height:6px;background:radial-gradient(circle at 5px 6px,#f9f7e9 4.9px,transparent 5.3px) 0 0/10px 6px repeat-x}
+#offerPopupOverlay .foot p{margin:0 0 11px;text-align:center;font:400 16px/1.55 "Hadi Rounded",sans-serif;color:#315145}
+#offerPopupOverlay .slot{height:49px;display:grid;align-items:center}
+#offerPopupOverlay .cta{text-decoration:none;box-sizing:border-box;width:100%;height:49px;display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 12px;background:#173f32;color:white;border:0;border-radius:11px;cursor:pointer;font:400 20px/1.4 "Hadi Rounded",sans-serif}
+#offerPopupOverlay .cta img{width:21px;height:21px;filter:brightness(0) invert(1)}
+#offerPopupOverlay .progress{height:3px;background:#cfdbc0;border-radius:4px;overflow:hidden;width:40%;justify-self:center}
+#offerPopupOverlay .progress i{display:block;height:100%;background:#487652;transform-origin:left;animation:mb-timer 2.9s linear both}
+#offerPopupOverlay .run .lead>*{animation:mb-arrive .5s both}
+#offerPopupOverlay .run .lead h2{animation-delay:.38s}
+#offerPopupOverlay .run .where{animation-delay:.78s}
+#offerPopupOverlay .run .covers{animation:mb-arrive .6s 1s both}
+#offerPopupOverlay .run .foot p{animation:mb-arrive .55s 1.55s both}
+#offerPopupOverlay .run .cta{animation:mb-arrive .35s both}
+@keyframes mb-arrive{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+@keyframes mb-timer{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#offerPopupOverlay { overflow-y:auto; align-items:safe center; backdrop-filter:blur(2px); }
+#offerPopupOverlay [hidden] { display:none; }
+#offerPopupOverlay .cross:focus-visible { background-color:#e0f56f; }
+#offerPopupOverlay .cta:focus-visible { outline:3px solid #487652; outline-offset:2px; }
+@media(prefers-reduced-motion:reduce){#offerPopupOverlay .run *,#offerPopupOverlay .progress i{animation:none!important}}
 @media (max-width: 740px) {
   .member-welcome { margin-bottom: 18px; }
   .member-layout { grid-template-columns: 1fr; gap: 18px; }
@@ -236,9 +264,9 @@ html[data-native-motion-paused] #home .member-open-copy--bangla { opacity: 1; }
   .member-open-hand { visibility: hidden; }
   .member-open-points, .member-home .member-open::before, .member-home .member-open::after { display: none; }
   .member-home .member-open { background: ButtonFace; color: ButtonText; box-shadow: none; }
-  .member-library, .member-home button, .member-products, .offer-dialog, .offer-series-link { border: 1px solid ButtonText; }
+  .member-library, .member-home button, .member-products, #offerPopupOverlay .poster, #offerPopupOverlay .cta { border: 1px solid ButtonText; }
   .member-products { color: LinkText; }
   .member-utilities { background: Canvas; border-color: ButtonText; box-shadow: none; }
   .member-utilities .member-utility-label { color: ButtonText; }
-  .member-home :is(button, a):focus-visible, .offer-dialog :is(button, a, iframe):focus-visible, .join-offer :is(button, a, iframe):focus-visible { outline-color: Highlight; }
+  .member-home :is(button, a):focus-visible, #offerPopupOverlay :is(button, a):focus-visible, .join-offer :is(button, a, iframe):focus-visible { outline-color: Highlight; }
 }
