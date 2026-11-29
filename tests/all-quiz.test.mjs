@@ -17,16 +17,15 @@ async function call(method, attrs, session = "") {
   await handler(req,res);
   return res;
 }
-test("paid catalogue draws and grades the issued questions in every selection mode", async t => {
-  let enabled = 0;
+test("included catalogue draws and grades the issued questions in every selection mode", async t => {
+  let account = {success:true};
   t.mock.method(globalThis, "fetch", async url => {
     assert.equal(new URL(url).host,"access.invalid");
-    return Response.json({success:true, Quiz_bank:1, All_quiz:enabled});
+    return Response.json(account);
   });
   const draw = chapters => call("GET",{action:"getQuiz",mode:"allquiz",chapters});
-  assert.equal((await draw("")).statusCode,403);
-  enabled = 1;
-  for (const chapters of ["","2","2,5,21"]) {
+  for (const [chapters, flags] of [["", {}], ["2", {All_quiz:0}], ["2,5,21", {All_quiz:1}]]) {
+    account = {success:true, ...flags};
     const {statusCode,body} = await draw(chapters);
     assert.equal(statusCode,200);
     assert.equal(new Set(body.quiz.map(row=>row.id)).size,30);
@@ -40,5 +39,9 @@ test("paid catalogue draws and grades the issued questions in every selection mo
     assert.equal((await call("POST",{action:"checkQuiz",answers},refreshed.body.quizSessionToken)).body.correct,30);
   }
   assert.equal((await draw("26")).statusCode,400);
+  for (const [error, status] of [["expired",401], ["device_mismatch",403]]) {
+    account = {success:false, error};
+    assert.equal((await draw("")).statusCode,status);
+  }
   assert.equal((await call("POST",{action:"refreshQuizSession",mode:"allquiz"})).statusCode,401);
 });

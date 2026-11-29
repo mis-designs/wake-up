@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v349-web-quiz-hub";
+const CACHE_NAME = "magicbook-pwa-v350-allquiz-incluso";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -144,7 +144,7 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder",
   "/quiz-chrome.css?v=1-outline",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261123-allquiz-access",
+  "/script.js?v=20261129-allquiz-incluso",
   "/study-quiz.html",
   "/study-quiz.css?v=30-trucchi",
   "/study-quiz.js?v=61-quiz-labels&art=2e0d6787e201&media=2",
@@ -154,7 +154,7 @@ const STATIC_ASSETS = [
   "/figure-study-data.mjs?v=2",
   "/figure-study-notes.mjs?v=1",
   "/quiz-audio-identity.js?v=2-live-catalog-reconcile",
-  "/quiz.js?v=20261125-allquiz&media=2",
+  "/quiz.js?v=20261129-allquiz-incluso&media=2",
   "/quiz-help.css?v=20260928-desktop",
   "/quiz-help.js?v=20261030-quizbank",
   "/quiz-help-desktop.js?v=1-allbooks",

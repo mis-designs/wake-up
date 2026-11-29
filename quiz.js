@@ -577,7 +577,6 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function getQuizAccessErrorMessage(error) {
-  if (error === "all_quiz_access_required") return "All Quiz è un extra. Chiedi l’attivazione a TMM Bangla Patente. সব অধ্যায়ের কুইজ চালু করতে আমাদের সঙ্গে যোগাযোগ করুন।";
   if (QUIZBANK_MODE && ["quizbank_access_denied", "quizbank_access_required", "quizbank_preview_forbidden"].includes(error)) return "Il tuo account non è abilitato a QuizBank. Torna alla scheda dopo l’attivazione.";
   if (QUIZBANK_MODE && error === "quizbank_admin_required") return "Solo gli amministratori possono aggiungere spiegazioni audio.";
   if (error === "expired") return "Accesso scaduto. Contatta il supporto per rinnovare.";

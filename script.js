@@ -5800,11 +5800,6 @@ function adminOpenUserModal(mode, user = null) {
     quizBank.checked = hasAdminQuizBank(user);
     quizBank.disabled = mode !== "edit";
   }
-  const allQuiz = document.getElementById("adminModalAllQuiz");
-  allQuiz.defaultChecked = String(user?.All_quiz ?? "0") === "1";
-  allQuiz.checked = allQuiz.defaultChecked;
-  allQuiz.disabled = mode !== "edit";
-  document.getElementById("adminAllQuizField").classList.toggle("hidden", mode !== "edit");
   document.getElementById("adminQuizBankField")?.classList.toggle("hidden", mode !== "edit");
   document.getElementById("adminQuizBankHelp")?.classList.toggle("hidden", mode === "renew");
 
@@ -5970,9 +5965,7 @@ async function adminSubmitUserModal() {
       const result = await adminRequest("create", { phone, days: days || 90, expiry, Quiz_bank });
       successMessage = result.outcome === "renewed" ? "Utente già presente: accesso rinnovato. QuizBank invariato." : "Utente creato.";
     } else if (mode === "edit") {
-      const allQuiz = document.getElementById("adminModalAllQuiz");
-      const extra = allQuiz.checked === allQuiz.defaultChecked ? {} : { All_quiz: Number(allQuiz.checked) };
-      await adminRequest("update", { phone: originalPhone, newPhone: phone, expiry, Quiz_bank, ...extra });
+      await adminRequest("update", { phone: originalPhone, newPhone: phone, expiry, Quiz_bank });
       successMessage = "Utente aggiornato.";
     } else {
       await adminRequest("renew", {

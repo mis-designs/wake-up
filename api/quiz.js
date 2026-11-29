@@ -1055,10 +1055,7 @@ async function authorizeAllQuiz(phone, deviceId, accessToken) {
   if (!proof.ok && !(proof.signatureValid && proof.error === "token_expired")) {
     return { ok: false, statusCode: 401, error: "unauthorized" };
   }
-  const access = await ensureAccess({ phone, deviceId, accessToken, forceValidate: true, quizBankValidation: true });
-  if (!access.ok || access.role === "admin") return access;
-  if (String(access.authData?.All_quiz ?? "").trim() === "1") return access;
-  return { ok: false, statusCode: 403, error: "all_quiz_access_required" };
+  return ensureAccess({ phone, deviceId, accessToken, forceValidate: true, quizBankValidation: true });
 }
 
 function quizBankAccessMode() {
