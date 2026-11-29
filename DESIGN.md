@@ -608,3 +608,5 @@ Il ripasso delle cinque parole riprende un vocabolario aperto. La fascia verde o
 
 On Android the Quiz launcher opens a full-height exercise menu. Each catalogue title sits in the outline of its own group. On study cards Hadi Rounded labels the Bangla translation, and Adorsho Lipi labels video explanations. Audio, theory and translation controls keep a 44 px touch target.
 The Quiz menu and classroom photo viewer center the same 24 px cross on a scalloped background. The caption beneath All Quiz reads “Accesso extra”.
+
+In the web Quiz menu, All Quiz uses the Android bilingual extra-access fieldset, branded arrow and separate chapter checklist.

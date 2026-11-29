@@ -181,9 +181,17 @@
     unmount = null;
     overlay.classList.add('hidden');
     overlay.classList.remove('qms-visible');
+    overlay.querySelector('.quiz-hub-group')?.remove();
     examBody.append(...examCards);
     closing = false;
     return true;
+  }
+
+  function allowAllQuiz() {
+    if (!trialGuestMode) return true;
+    close({ forNavigation: true });
+    openTrialPaywall('All Quiz');
+    return false;
   }
 
   function open() {
@@ -194,13 +202,15 @@
       baseState = root.history.state;
       baseUrl = root.location.href;
     }
+    const allQuiz = root.MagicBookAllQuizMenu.create(CHAPTER_TITLES, allowAllQuiz);
+    exam.after(allQuiz);
     content.append(...examCards);
     exam.open = false;
     subtitle.textContent = trialGuestMode ? 'Richiede accesso completo' : '80 quiz, 30 quiz e PDF';
     if (!restoring) root.history.pushState({ ...baseState, [historyKey]: true }, '', baseUrl);
     unmount = root.MagicBookPopup.mount(overlay, {
       bodyClass: 'qms-open', returnFocus, initialFocus: heading,
-      focusable: () => overlay.querySelectorAll('button, summary, a[href]'),
+      focusable: () => overlay.querySelectorAll('button, summary, a[href], details[open] input'),
       onDismiss: () => close()
     });
     overlay.querySelector('.qms-body').scrollTop = 0;

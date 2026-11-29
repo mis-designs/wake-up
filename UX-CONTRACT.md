@@ -571,3 +571,5 @@ Nel ripasso, parola e risposte si affiancano su desktop e si susseguono su telef
 
 Android Home → Quiz offers Magic Book practice and study through their existing launch controls. All Quiz draws from the 25 All Books chapters. Mix starts immediately. One checkbox list accepts one or several chapters. Opening the menu and selecting chapters are local. Starting or renewing an All Quiz session checks the signed account/device and the separate All_quiz permission with the access service. The server grades the issued draw; Magic Book coverage counts stay scoped to Magic Book. Admin → Modifica utente changes the extra independently of QuizBank. The matching accesso.gs deployment creates the All_quiz column on the first explicit grant.
 The icon-only close action retains its accessible name “Chiudi” in the Quiz menu and classroom viewer. Its touch target measures at least 44 px and centers the cross at every supported size.
+
+Web and Android share the All Quiz menu and its protected quiz route. Mix starts a 30-question session. Chapter practice requires at least one selected chapter. Opening and selecting chapters require no API calls.
