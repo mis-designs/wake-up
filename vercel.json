@@ -310,6 +310,22 @@
   ],
   "rewrites": [
     {
+      "source": "/api/_all-study.json",
+      "destination": "/api/quiz?action=private_catalog"
+    },
+    {
+      "source": "/api/_all-study",
+      "destination": "/api/quiz?action=private_catalog"
+    },
+    {
+      "source": "/lib/all-study.mjs",
+      "destination": "/api/quiz?action=private_catalog"
+    },
+    {
+      "source": "/lib/all-study",
+      "destination": "/api/quiz?action=private_catalog"
+    },
+    {
       "source": "/api/_video-gallery-allbooks.json",
       "destination": "/api/quiz?action=private_catalog"
     },

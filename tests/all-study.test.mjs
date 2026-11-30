@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import master from "../lib/master-admin.cjs";
+import { allAudioIdentity, studyChapters, studyPage } from "../lib/all-study.mjs";
+
+const phone = "390000111222", deviceId = "fixture-device";
+Object.assign(process.env, {SESSION_SECRET: "study-test-signing", master_admin: "fixture-private-study-master", ADMIN_PHONE_NUMBERS: phone, GAS_ACCESS_URL: "https://fixture.invalid/", GAS_SECRET: "fixture"});
+const {default: api} = await import("../api/quiz.js");
+function token(role, verified = false) {
+  const payload = {phone, deviceId, purpose: "access", role, exp: Date.now()+600000};
+  if (verified) Object.assign(payload, master.loginClaims({code: process.env.master_admin, isAdmin: true}));
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return encoded+"."+createHmac("sha256",process.env.SESSION_SECRET).update(encoded).digest("base64url");
+}
+async function request(attrs, accessToken, method = "GET", quizSessionToken = "") {
+  const res = {setHeader(){}, status(code){this.code=code;return this;}, json(data){this.data=data;return this;}};
+  await api({method, headers:{authorization:"Bearer "+accessToken,"x-quiz-session":quizSessionToken},
+    [method==="GET"?"query":"body"]:{phone,deviceId,...attrs}},res);
+  return res;
+}
+test("every All Books row has a topic, unique id, graded answer and Bengali translation", () => {
+  const ids = new Set();
+  for (const chapter of studyChapters()) {
+    assert.equal(chapter.count,chapter.topics.reduce((n,t)=>n+t.count,0));
+    for (const topic of chapter.topics) {
+      for (let i=1;i<=Math.ceil(topic.count/25);i++) {
+        const {quiz}=studyPage(chapter.id,topic.id,i);
+        assert.ok(quiz.length>0 && quiz.length<=25);
+        for (const q of quiz) {
+          assert.match(q.question_bd,/[\u0980-\u09ff]/);
+          assert.equal(typeof q.correct,"boolean");
+          assert.ok(!ids.has(q.id)); ids.add(q.id);
+        }
+      }
+    }
+  }
+  assert.equal(ids.size,7139);
+});
+test("private catalog, scoped practice, audio and upload require a verified Master admin", async () => {
+  for (const auth of ["",token("user"),token("admin")]) {
+    for (const [attrs,method] of [[{action:"getAllStudyCatalog"}],[{action:"getAllStudyPage",chapters:"1"}],
+      [{action:"getQuiz",mode:"allstudy",chapters:"1"}],[{action:"saveQuizAudio",questionId:"all_0_0"},"POST"],
+      [{action:"getQuizAudioStatus",mode:"allstudy",questionId:"all_0_0"},"POST"]]) {
+      assert.equal((await request(attrs,auth,method)).code,403);
+    }
+  }
+  const auth = token("admin",true);
+  const catalog=await request({action:"getAllStudyCatalog"},auth);
+  assert.equal(catalog.code,200);
+  const topic=catalog.data.chapters[0].topics[0].id;
+  const selection={chapters:"1",topic};
+  const page=await request({action:"getAllStudyPage",...selection},auth);
+  assert.equal(page.code,200);
+  const data=await request({action:"getQuiz",mode:"allstudy",...selection},auth);
+  assert.equal(data.code,200);
+  assert.deepEqual(new Set(data.data.quiz.map(q=>q.id)),new Set(page.data.quiz.map(q=>q.id)));
+  assert.ok(data.data.quiz.every(q=>!("correct" in q)));
+  const answers=page.data.quiz.map(q=>({id:q.id,answer:Number(q.correct)}));
+  const grade=await request({action:"checkQuiz",answers},auth,"POST",data.data.quizSessionToken);
+  assert.equal(grade.data.correct,answers.length);
+  assert.equal((await request({action:"getAllStudyPage",chapters:"2",topic},auth)).code,400);
+  const row=page.data.quiz[0];
+  assert.ok(allAudioIdentity(row.id,row.question,row.figure).quizKey);
+  assert.throws(()=>allAudioIdentity(row.id,"Un'altra domanda",row.figure));
+  assert.equal((await request({action:"saveQuizAudio",questionId:row.id,question:row.question,figure:row.figure,audioBase64:"abcd"},auth,"POST")).code,415);
+});

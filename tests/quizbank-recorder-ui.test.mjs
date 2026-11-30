@@ -84,7 +84,7 @@ function fixture({ mode = true, capability = true, identity = "fixture-account" 
     }
   };
   const context = vm.createContext({ window, document, AbortController, DOMException, Uint8Array, btoa,
-    QUIZBANK_MODE: mode, audioObserver: null, elements: { list }, fixtureRows: rows, fixtureCapability: capability,
+    allStudy: false, QUIZBANK_MODE: mode, audioObserver: null, elements: { list }, fixtureRows: rows, fixtureCapability: capability,
     studyVideoIdentity: () => identity, stopPlayback: () => stopped++, showToast: message => toasts.push(message),
     fingerprint: () => assert.fail("fixture rows always have trusted ids"),
     fetch: () => assert.fail("unexpected network access"),

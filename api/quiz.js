@@ -1,10 +1,11 @@
+import { studyChapters, studyPage, studySelection, allAudioIdentity } from "../lib/all-study.mjs";
 import { drawAllQuiz, allQuizClaims, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
 import figureVideos from '../lib/figure-video.cjs';
 import crypto from "crypto";
 import { gallerySnapshot, resolveGalleryRow, invalidateGallery } from '../lib/video-gallery.mjs';
 import { isQuizTheoryAction, quizTheoryResponse } from "../lib/quiz-theory-response.mjs";
 import { audioLookupKeys, selectAudioRow } from "../lib/quiz-audio-lookup.mjs";
-import { saveMissingQuizAudio } from "../lib/quiz-audio-upload.mjs";
+import { decodeQuizAudioUpload, saveMissingQuizAudio } from "../lib/quiz-audio-upload.mjs";
 import { createWorkCache } from "../lib/bounded-work-cache.mjs";
 import { createRequire } from "module";
 import {
@@ -1325,6 +1326,46 @@ export default async function handler(req, res) {
     }
 
 
+    const studyMedia = mode === "allstudy" && ["getQuizAudioStatus", "getQuizAudioBlob", "getQuizAudioPlayback"].includes(action);
+    const privateStudy = studyMedia || ["getAllStudyCatalog", "getAllStudyPage"].includes(action) ||
+      (action === "getQuiz" && mode === "allstudy") ||
+      (action === "saveQuizAudio" && String(questionId).startsWith("all_"));
+    if (privateStudy) {
+      res.setHeader("Cache-Control", "private, no-store");
+      const expectedMethod = studyMedia || action === "saveQuizAudio" ? "POST" : "GET";
+      if (req.method !== expectedMethod) return res.status(405).json({error: "method_not_allowed"});
+      const proof = verifySignedToken(accessToken, {phone, deviceId, purpose: "access"});
+      if (!(proof.ok || proof.signatureValid) || !isAdminPhone(phone) || !masterAdmin.isMaster(proof.payload)) {
+        return res.status(403).json({error: "master_admin_required"});
+      }
+      const access = await ensureAccess({phone, deviceId, accessToken});
+      if (!access.ok || !isQuizVideoMaster({phone, deviceId, accessToken: access.accessToken || accessToken})) {
+        return res.status(403).json({error: "master_admin_required"});
+      }
+      const renewal = access.accessToken ? {accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt} : {};
+      if (access.accessToken) {
+        res.setHeader("X-Access-Token", access.accessToken);
+        res.setHeader("X-Access-Token-Expires", String(access.accessTokenExpiresAt));
+      }
+      if (studyMedia) return await serveQuizBankMedia({action, identity: allAudioIdentity(questionId, question, figure)}, res);
+      if (action === "getAllStudyCatalog") {
+        return res.status(200).json({ chapters: studyChapters(), ...renewal });
+      }
+      if (req.method === "POST" && action === "saveQuizAudio") {
+        const identity = allAudioIdentity(questionId, question, figure);
+        const upload = decodeQuizAudioUpload({ audioBase64, audioMimeType, audioDurationMs });
+        return await saveQuizBankAudio({ data: { phone }, identity, upload, req }, res);
+      }
+      const topic = req.query?.topic || "";
+      const selection = studySelection(chapters, topic);
+      const result = action === "getAllStudyPage" ? studyPage(chapters, topic, req.query?.page) : {
+        title: selection.title,
+        quiz: shuffleQuestions(selection.rows).slice(0, 30)
+          .map(({id, question, figure, chapter}) => ({id, question, figure, chapter, hasSharedAudioSource: true}))
+      };
+      const session = createSignedToken({phone, deviceId, purpose:"quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(result.quiz)});
+      return res.status(200).json({...result, ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
+    }
     if (req.method === 'POST' && (classroom.actions.has(action) || classroom.isTheoryVideo(action,questionId))) {
       if (!isQuizVideoMaster({phone, deviceId, accessToken})) return res.status(403).json({error:'master_admin_required'});
       const {isAdmin, access} = await requireQuizAudioAccess({phone, deviceId, accessToken, adminOnly:true});
@@ -1581,6 +1622,7 @@ export default async function handler(req, res) {
         chapter,
         count: quiz.length,
         quiz: quizWithAudioTokens,
+        canPracticeStudyChapter: isQuizVideoMaster({phone, deviceId, accessToken: access.accessToken || accessToken}),
         quizSessionToken: quizSession.token,
         quizSessionTokenExpiresAt: quizSession.expiresAt,
         ...(access.accessToken ? {

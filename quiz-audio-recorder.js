@@ -18,7 +18,7 @@
   }
 
   function create({ container, root: suppliedRoot, save, onSaved, isCurrent = () => true,
-    maxBytes = Infinity, returnFocus } = {}) {
+    maxBytes = Infinity, allowAudioFile = false, returnFocus } = {}) {
     const element = suppliedRoot || mount(container);
     if (owners.has(element)) return owners.get(element);
     if (typeof save !== "function") throw new TypeError("Recorder save callback required");
@@ -30,6 +30,22 @@
     const listen = (target, type, handler) => {
       target.addEventListener(type, handler); listeners.push(() => target.removeEventListener(type, handler));
     };
+    let pick;
+    if (allowAudioFile) {
+      pick = document.createElement("button");
+      pick.type = "button"; pick.textContent = "Carica file audio";
+      const input = document.createElement("input");
+      input.type = "file"; input.accept = "audio/*"; input.hidden = true;
+      submit.before(input, pick);
+      listen(pick, "click", () => { if (current(state) && state.phase === "ready") input.click(); });
+      listen(input, "change", () => {
+        const file = input.files[0]; input.value = "";
+        if (!file || !current(state) || state.phase !== "ready") return;
+        if (file.size > maxBytes || !file.size) { message("Scegli un audio fino a 3 MB."); return; }
+        state.chunks = [file]; state.phase = "finished"; buildBlob(state);
+        message("Ascolta il file e premi Salva."); paint(state);
+      });
+    }
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
     preview.setAttribute("aria-label", "Anteprima della spiegazione");
@@ -45,6 +61,7 @@
         : item.phase === "paused" ? "Riprendi" : "Registra";
       start.disabled = item.saving || item.terminal || !["ready", "paused"].includes(item.phase);
       start.classList.toggle("is-recording", item.phase === "recording");
+      if (pick) pick.disabled = item.phase !== "ready" || item.saving;
       pause.disabled = item.saving || item.phase !== "recording";
       submit.disabled = item.saving || item.terminal || item.tooLarge || !item.blob?.size
         || !["paused", "finished"].includes(item.phase);
@@ -231,7 +248,7 @@
       preview.pause(); paint(item); message("Salvataggio in corso…");
       let abortHandler;
       try {
-        await finish(item);
+        if (item.recorder) await finish(item);
         if (!current(item) || item.controller.signal.aborted) return;
         if (!item.blob?.size) throw Object.assign(new Error("Nessun audio registrato."), { retryable: false });
         if (item.tooLarge) return;

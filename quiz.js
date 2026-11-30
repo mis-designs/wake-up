@@ -7,7 +7,11 @@ const QUIZBANK_MODE = window.location.pathname.replace(/\/+$/, "") === "/quiz" &
 const QUIZBANK_SHEET = new URLSearchParams(window.location.search).get("scheda") || "";
 const QUIZBANK_VALID_SHEET = /^\d{1,2}$/.test(QUIZBANK_SHEET) && Number(QUIZBANK_SHEET) >= 1 && Number(QUIZBANK_SHEET) <= 50;
 const ALL_QUIZ_MODE = window.location.pathname.replace(/\/+$/, "") === "/quiz" && new URLSearchParams(window.location.search).get("source") === "all";
-const HOME_ROUTE = ALL_QUIZ_MODE ? "/home" : QUIZBANK_MODE ? (QUIZBANK_VALID_SHEET ? `/quizbank?scheda=${Number(QUIZBANK_SHEET)}` : "/quizbank") : "/magic-book";
+const studyPractice = ALL_QUIZ_MODE && new URLSearchParams(location.search).get("study") === "1";
+const studySelectionParams = new URLSearchParams(location.search);
+const studyReturn = new URLSearchParams({ bank: "all", chapter: studySelectionParams.get("chapters") || "1", read: "1" });
+if (studySelectionParams.has("topic")) studyReturn.set("topic", studySelectionParams.get("topic"));
+const HOME_ROUTE = studyPractice ? "/studia-quiz?" + studyReturn : ALL_QUIZ_MODE ? "/home" : QUIZBANK_MODE ? (QUIZBANK_VALID_SHEET ? `/quizbank?scheda=${Number(QUIZBANK_SHEET)}` : "/quizbank") : "/magic-book";
 if (QUIZBANK_MODE) document.querySelector(".exit-btn")?.setAttribute("aria-label", "Torna alla scheda");
 const TRIAL_MODE = window.location.pathname.replace(/\/+$/, "") === "/quiz/prova-gratis";
 const TRIAL_HOME_ROUTE = "/?trialOffer=1";
@@ -1089,6 +1093,7 @@ async function requestSharedAudio(action, question, { signal } = {}) {
   const audioQuestion = question?.audioQuestion || question?.question || question || "";
   const audioFigure = question?.audioFigure ?? question?.figure ?? "";
   const identityPayload = {
+    ...(studyPractice ? {mode: "allstudy"} : {}),
     questionId: question?.id ?? "",
     question: String(audioQuestion),
     figure: QuizAudioIdentity.normalizeFigure(audioFigure),
@@ -1133,6 +1138,7 @@ async function requestSharedAudioBlob(question, { signal } = {}) {
     },
     body: JSON.stringify({
       action: "getQuizAudioBlob",
+      ...(studyPractice ? {mode: "allstudy"} : {}),
       phone: getQuizPhone(),
       deviceId: getQuizDeviceId(),
       ...identityPayload
@@ -2450,7 +2456,7 @@ async function loadQuiz() {
     if (TRIAL_MODE && !TRIAL_ALLOWED_CHAPTERS.has(chapters)) throw new Error("trial_chapter_forbidden");
     quizMode = getRequestedQuizMode();
     syncNativeQuizSection();
-    const url = buildQuizApiUrl("getQuiz", { chapters, mode: ALL_QUIZ_MODE ? "allquiz" : quizMode === "default" ? "" : quizMode });
+    const url = buildQuizApiUrl("getQuiz", { chapters, ...(studyPractice ? { topic: studySelectionParams.get("topic") || "" } : {}), mode: studyPractice ? "allstudy" : ALL_QUIZ_MODE ? "allquiz" : quizMode === "default" ? "" : quizMode });
     const data = await fetchQuizJson(url, { cache: "no-store" });
 
     if (data.accessToken && data.accessTokenExpiresAt) {

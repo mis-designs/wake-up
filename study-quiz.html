@@ -23,7 +23,8 @@
   <link rel="stylesheet" href="/assets/fonts/magicbook-bangla-fonts.css?v=1-adorsho">
   <link rel="stylesheet" href="loading-ui.css?v=4-context">
   <script src="loading-ui.js?v=2-context" defer></script>
-  <link rel="stylesheet" href="study-quiz.css?v=30-trucchi">
+  <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice">
+  <link rel="stylesheet" href="study-quiz.css?v=31-master-study">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1">
   <link rel="stylesheet" href="video-class.css?v=9-trucchi">
   <link rel="stylesheet" href="car-indicator.css?v=1">
@@ -74,6 +75,7 @@
       <a id="study-path-figures" href="/studia-quiz?view=figures"><strong>Segnali e figure</strong><span lang="bn">সংকেত ও চিত্র শিখুন</span></a>
     </nav>
     <section id="study-figures" class="figure-study hidden" aria-label="Studia segnali e figure"></section>
+    <section id="study-directory" class="hidden" aria-label="Percorsi di studio"></section>
     <section id="study-chapters" aria-labelledby="study-chapters-title">
       <div class="study-intro">
         <div class="study-intro-copy" lang="bn">
@@ -102,6 +104,7 @@
           <input id="study-search-input" type="search" placeholder="Cerca una parola…" autocomplete="off">
         </label>
       </div>
+      <nav id="study-practice" hidden aria-label="Esercizio e pagine"></nav>
       <div id="study-question-list" class="study-question-list"></div>
       <p id="study-empty-search" class="study-empty hidden">Nessuna domanda contiene questa parola.</p>
     </section>
@@ -144,6 +147,7 @@
   <script src="/quiz-video-optimizer.js?v=3-reduction"></script>
   <script src="/quiz-video-thumbnail.js?v=1"></script>
   <script src="/quiz-video.js?v=19-controls"></script>
-  <script src="study-quiz.js?v=61-quiz-labels&art=2e0d6787e201&media=2"></script>
+  <script src="/quiz-audio-recorder.js?v=2-study-file"></script>
+  <script src="study-quiz.js?v=63-master-study&art=2e0d6787e201&media=2"></script>
 </body>
 </html>

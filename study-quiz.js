@@ -3,6 +3,10 @@
 
   const QUIZBANK_MODE = document.body.dataset.studySource === "quizbank";
   const TRIAL_MODE = window.location.pathname.replace(/\/+$/, "") === "/studia-quiz/prova-gratis";
+  const studyParams = new URLSearchParams(location.search);
+  const allStudy = !TRIAL_MODE && !QUIZBANK_MODE && studyParams.get("bank") === "all";
+  const studyTopic = studyParams.get("topic") || "";
+  const studyPageNumber = studyParams.get("page") || "1";
   // Presentation rollout only, not an access/role check. Web release requires
   // an explicit change to "all"; no query string or persisted opt-in enables it.
   const FIGURE_STUDY_ROLLOUT = "android-preview";
@@ -423,7 +427,7 @@
       response = await fetch(url, { ...fetchOptions, headers: requestHeaders, ...(timed ? { signal: timed.signal } : {}) });
       data = await response.json().catch(() => ({}));
     } finally { timed?.cleanup(); }
-    if (QUIZBANK_MODE) saveAccessToken(response.headers.get("X-Access-Token"), Number(response.headers.get("X-Access-Token-Expires")));
+    if (QUIZBANK_MODE || allStudy) saveAccessToken(response.headers.get("X-Access-Token"), Number(response.headers.get("X-Access-Token-Expires")));
     const error = String(data?.error || "");
     reportQuizBankContentChanged(error);
     if (
@@ -614,6 +618,7 @@
 
   function showPicker({ updateHistory = false, scroll = true } = {}) {
     clearStudyTheory();
+    document.getElementById("study-directory")?.classList.add("hidden");
     if (QUIZBANK_MODE && !quizBankReady) { void loadQuizBankCatalog(); return; }
     sheetRequest?.abort();
     if (QUIZBANK_MODE) { helpRequest?.abort(); elements.list.replaceChildren(); }
@@ -627,7 +632,7 @@
     document.getElementById('study-path-quiz').setAttribute('aria-current', 'page');
     document.getElementById('study-path-figures').removeAttribute('aria-current');
     resetAudioObservation();
-    if (currentChapter) markStudyChapterExit(currentChapter);
+    if (currentChapter && !allStudy) markStudyChapterExit(currentChapter);
     currentChapter = null;
     questions = [];
     stopPlayback();
@@ -702,6 +707,10 @@
         deviceId: session.deviceId,
         chapters: String(chapter)
       });
+      if (allStudy) {
+        query.set("action","getAllStudyPage"); query.set("page",studyPageNumber);
+        if (studyTopic) query.set("topic",studyTopic);
+      }
       if (QUIZBANK_MODE) query.set("mediaIndex", "1");
       const data = await fetchStudyJson(`${API}?${query}`, {
         headers: authHeaders(),
@@ -728,8 +737,20 @@
           }
         }
       }
+      if (allStudy) {
+        if (!studyVideoIdentity()) throw new Error("master_admin_required");
+        quizBankCanUploadAudio = true;
+      }
       renderQuestions();
-      rememberStudyChapter(chapter);
+      if (allStudy) showStudyPractice(data);
+      else {
+        const bar = document.getElementById("study-practice");
+        if (bar) {
+          bar.hidden = !data.canPracticeStudyChapter;
+          if (!bar.hidden) bar.replaceChildren(studyLink("Fai il quiz", "এই অধ্যায় থেকে কুইজ করুন", "/quiz/capitolo-" + chapter, true));
+        }
+        rememberStudyChapter(chapter);
+      }
       elements.loading.classList.add("hidden");
       elements.reader.classList.remove("hidden");
       if (QUIZBANK_MODE) {
@@ -747,6 +768,7 @@
       elements.error.classList.remove("hidden");
       elements.errorMessage.textContent = error.message === "study_chapter_empty"
         ? "Questo capitolo non contiene ancora domande."
+        : error.message === "master_admin_required" ? "Questa anteprima è riservata al Master admin."
         : "Controlla la connessione e riprova.";
     } finally { window.clearTimeout(deadline); }
   }
@@ -870,7 +892,7 @@
     meta.className = "study-question-meta";
     const number = document.createElement("span");
     number.className = "study-question-number";
-    number.textContent = QUIZBANK_MODE ? String(index + 1).padStart(2, "0") : `DOMANDA ${index + 1}`;
+    number.textContent = QUIZBANK_MODE ? String(index + 1).padStart(2, "0") : `DOMANDA ${(allStudy ? (Number(studyPageNumber) - 1) * 25 : 0) + index + 1}`;
     if (QUIZBANK_MODE) number.setAttribute("aria-label", `Domanda ${index + 1}`);
     meta.appendChild(number);
     const answer = answerLabel(question.correct);
@@ -965,12 +987,12 @@
     const theoryButton = createStudyTheoryButton(question, card);
     if (theoryButton) actions.insertBefore(theoryButton, help);
     if (!TRIAL_MODE && window.MagicQuizVideo) actions.insertBefore(window.MagicQuizVideo.createButton({
-      question, cacheScope: studyTheoryScope, isAdmin: () => quizBankCanUploadAudio === true,
+      question, cacheScope: studyTheoryScope, isAdmin: () => QUIZBANK_MODE && quizBankCanUploadAudio === true,
       isCurrent: () => Boolean(studyVideoIdentity()) && questions.includes(question) && card.isConnected && !card.hidden && !elements.reader.classList.contains('hidden'),
       onOpen: () => { window.MagicQuizTheory?.close(); stopPlayback(); },
       request: (action, extra, signal) => requestStudyTheory(question, action, extra, signal)
     }), help);
-    if (QUIZBANK_MODE && quizBankCanUploadAudio) {
+    if ((QUIZBANK_MODE || allStudy) && quizBankCanUploadAudio) {
       const upload = document.createElement("button");
       upload.type = "button";
       upload.className = "quiz-audio-add quizbank-upload";
@@ -998,7 +1020,7 @@
   }
 
   function openQuizBankAudioRecorder(question, controls, trigger) {
-    if (!QUIZBANK_MODE || !quizBankCanUploadAudio || !studyVideoIdentity() || !trigger.isConnected) return;
+    if ((!QUIZBANK_MODE && !allStudy) || !quizBankCanUploadAudio || !studyVideoIdentity() || !trigger.isConnected) return;
     const generation = loadRequestId;
     const identity = studyVideoIdentity();
     const isCurrent = () => generation === loadRequestId && identity === studyVideoIdentity()
@@ -1008,7 +1030,7 @@
     const container = trigger.closest(".study-question-main");
     if (!container || !window.MagicQuizAudioRecorder) return;
     quizBankRecorder = window.MagicQuizAudioRecorder.create({
-      container, isCurrent, maxBytes: 3 * 1024 * 1024,
+      container, isCurrent, allowAudioFile: allStudy, maxBytes: 3 * 1024 * 1024,
       returnFocus: () => trigger.hidden ? controls.play : trigger,
       async save({ blob, mimeType, durationMs }, signal) {
         const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -1176,7 +1198,7 @@
     if (data?.resolver) {
       // QuizBank occurrence ids are NOT All Books ids. Only accept an exact
       // text/figure match from the runtime; never derive ids from sheet digits.
-      let helpQuestion = question;
+      let helpQuestion = question.helpId ? { ...question, id: question.helpId } : question;
       if (QUIZBANK_MODE) {
         const candidates = Object.entries(data.runtime?.quizzes || {}).filter(([, row]) =>
           normalize(row.question) === normalize(question.question) && fingerprint(row) === fingerprint(question));
@@ -1279,6 +1301,7 @@
       translationSource: question.questionTranslationSource || "catalog",
       words: []
     };
+    if (!usableBanglaTranslation(help.translation) && allStudy) help.translation = question.question_bd;
     if (!usableBanglaTranslation(help.translation)) {
       try {
         const automatic = await loadAutomaticTranslation(question);
@@ -1883,6 +1906,7 @@
         headers: authHeaders({ json: true }),
         body: JSON.stringify({
           ...payload,
+          ...(allStudy ? {mode: "allstudy"} : {}),
           action,
           phone: session.phone,
           deviceId: session.deviceId,
@@ -1893,7 +1917,7 @@
           audioIdentityToken: question.audioIdentityToken || ""
         })
       });
-      if (QUIZBANK_MODE) saveAccessToken(response.headers.get("X-Access-Token"), Number(response.headers.get("X-Access-Token-Expires")));
+      if (QUIZBANK_MODE || allStudy) saveAccessToken(response.headers.get("X-Access-Token"), Number(response.headers.get("X-Access-Token-Expires")));
       if (QUIZBANK_MODE && (response.status === 401 || response.status === 403)) {
         const data = await response.json().catch(() => ({}));
         showQuizBankError(new Error(data.error || "unauthorized"));
@@ -1968,7 +1992,7 @@
   let disposeSheetMotion = null;
   function resetAudioObservation() {
     disposeSheetMotion?.(); disposeSheetMotion = null;
-    if (QUIZBANK_MODE) closeQuizBankAudioRecorder();
+    if (QUIZBANK_MODE || allStudy) closeQuizBankAudioRecorder();
     audioObserver?.disconnect();
     pendingAudioStatusChecks.forEach(timer => window.clearTimeout(timer));
     pendingAudioStatusChecks.clear();
@@ -2254,6 +2278,104 @@
     renderStudyRoute(options);
   }
 
+  function maybeMaster() {
+    try {
+      const encoded = accessToken().split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+      const claims = JSON.parse(atob(encoded));
+      return claims.role === "admin" && Boolean(claims.masterAdmin || claims.masterAdminUntil);
+    } catch { return false; }
+  }
+
+  function studyUrl(params) {
+    return "/studia-quiz?" + new URLSearchParams({bank: "all", ...params});
+  }
+
+  function studyLink(title, detail, href, bn = false) {
+    const link = document.createElement("a");
+    link.className = "study-chapter";
+    link.href = href;
+    const copy = document.createElement("span");
+    copy.className = "study-chapter-copy";
+    const strong = document.createElement("strong");
+    strong.textContent = title;
+    const small = document.createElement("small");
+    small.textContent = detail;
+    if (bn) small.lang = "bn";
+    copy.append(strong, small);
+    const arrow = document.createElement("img");
+    arrow.src = "/icons/next.png"; arrow.alt = ""; arrow.className = "study-system-arrow";
+    link.append(copy, arrow);
+    return link;
+  }
+
+  async function showStudyDirectory(chooseBank) {
+    showPicker({scroll: false});
+    const ownRequest = loadRequestId;
+    const root = document.getElementById("study-directory");
+    elements.chapters.classList.add("hidden");
+    document.getElementById("study-paths").classList.add("hidden");
+    elements.loading.classList.remove("hidden");
+    const controller = new AbortController();
+    sheetRequest = controller;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const query = new URLSearchParams({action:"getAllStudyCatalog", phone:session.phone, deviceId:session.deviceId});
+      const data = await fetchStudyJson(API + "?" + query, {headers:authHeaders(), cache:"no-store", signal:controller.signal});
+      if (ownRequest !== loadRequestId || !studyVideoIdentity()) return;
+      saveAccessToken(data.accessToken, data.accessTokenExpiresAt);
+      const chapter = data.chapters.find(c => c.id === studyParams.get("chapter"));
+      if (!chooseBank && studyParams.has("chapter") && !chapter) throw new Error("invalid_study_selection");
+      const heading = document.createElement("h2");
+      heading.textContent = chooseBank ? "Quiz শিখুন" : chapter ? chapter.title : "All Quiz";
+      const grid = document.createElement("div"); grid.className = "study-chapter-grid";
+      if (chooseBank) {
+        grid.append(studyLink("All Quiz · ৭০০০+", "সব অধ্যায় ও বিষয় ধরে কুইজ শিখুন", studyUrl({}), true),
+          studyLink("Magic Book · ৭০০+", "পিয়াল স্যারের কণ্ঠে কুইজ শিখুন", "/studia-quiz?view=chapters&bank=magic", true));
+      } else if (chapter) {
+        grid.append(studyLink("Tutto il capitolo", chapter.count + " domande", studyUrl({chapter:chapter.id,read:"1"})));
+        for (const topic of chapter.topics) grid.append(studyLink(topic.title, topic.count + " domande", studyUrl({chapter:chapter.id,topic:topic.id,read:"1"})));
+      } else {
+        for (const c of data.chapters) grid.append(studyLink(c.title, "Capitolo " + c.id + " · " + c.count + " domande", studyUrl({chapter:c.id})));
+      }
+      root.replaceChildren(heading, grid);
+      if (chooseBank && !new URLSearchParams(location.search).has("view")) {
+        root.append(studyLink("Video Class", "ভিডিও ক্লাস", "/studia-quiz?view=videos", true));
+      }
+      root.classList.remove("hidden");
+      elements.title.textContent = chooseBank ? "Studia quiz" : "All Quiz";
+    } catch (error) {
+      if (ownRequest !== loadRequestId) return;
+      if (chooseBank && error.message === "master_admin_required") {
+        if (new URLSearchParams(location.search).get("view") === "chapters") showPicker();
+        else showStudyHub();
+        return;
+      }
+      elements.error.classList.remove("hidden");
+      elements.errorMessage.textContent = error.message === "master_admin_required" ? "Questa anteprima è riservata al Master admin." : "Non è stato possibile aprire il catalogo. Riprova.";
+    } finally {
+      clearTimeout(timeout);
+      if (ownRequest === loadRequestId) elements.loading.classList.add("hidden");
+    }
+  }
+
+  function showStudyPractice(data) {
+    const base = {chapter:String(currentChapter), ...(studyTopic ? {topic:studyTopic} : {}), read:"1"};
+    const bar = document.getElementById("study-practice");
+    const practice = new URLSearchParams({source:"all",study:"1",chapters:base.chapter, ...(studyTopic ? {topic:studyTopic} : {})});
+    document.querySelector(".study-practice-link").href = "/quiz?" + practice;
+    const links = [studyLink("Fai il quiz", "এই বিষয় থেকে কুইজ করুন", "/quiz?" + practice, true)];
+    if (data.pages > 1) {
+      const page = Number(studyPageNumber);
+      if (page > 1) links.push(studyLink("Pagina precedente", String(page - 1), studyUrl({...base,page:String(page-1)})));
+      if (page < data.pages) links.push(studyLink("Pagina successiva", String(page + 1), studyUrl({...base,page:String(page+1)})));
+    }
+    bar.replaceChildren(...links);
+    bar.hidden = false;
+    elements.search.placeholder = "Cerca in questa pagina";
+    elements.readerTitle.textContent = data.title;
+    elements.count.textContent = data.total + " domande · Pagina " + studyPageNumber + " di " + data.pages;
+  }
+
   function renderStudyRoute(options = {}) {
     if (QUIZBANK_MODE) {
       const chapter = chapterFromLocation();
@@ -2265,12 +2387,18 @@
       else void loadQuizBankCatalog();
       return;
     }
+    if (allStudy) {
+      if (studyParams.get("read") === "1" && chapterFromLocation()) void openChapter(chapterFromLocation(), {updateHistory:false});
+      else void showStudyDirectory(false);
+      return;
+    }
     normalizeFigureStudyLocation();
     const chapter = chapterFromLocation();
     const view = new URLSearchParams(location.search).get('view');
     if (isFigureStudyLocation()) void showFigureStudy();
     else if (chapter) void openChapter(chapter, { updateHistory: false });
     else if (!TRIAL_MODE && view === 'videos') void showVideoClass(options);
+    else if (!TRIAL_MODE && (!view || view === 'chapters') && !new URLSearchParams(location.search).has("bank") && maybeMaster()) void showStudyDirectory(true);
     else if (TRIAL_MODE || view === 'chapters') showPicker();
     else showStudyHub();
   }
@@ -2345,9 +2473,18 @@
   });
 
   elements.back.addEventListener("click", () => {
+    if (allStudy) {
+      location.href = studyParams.has("read") ? studyUrl({chapter:studyParams.get("chapter")}) :
+        studyParams.has("chapter") ? studyUrl({}) : "/studia-quiz?view=chapters";
+      return;
+    }
     if (QUIZBANK_MODE) {
       if (currentChapter || location.search) { history.pushState({}, "", "/quizbank"); currentChapter = null; showPicker(); }
       else location.href = "/home";
+      return;
+    }
+    if (document.getElementById("study-directory")?.matches(":not(.hidden)") && maybeMaster()) {
+      location.href = "/home";
       return;
     }
     if (videoView) {
@@ -2360,7 +2497,7 @@
     else window.location.href = HOME;
   });
   elements.retry.addEventListener("click", () => {
-    if (QUIZBANK_MODE) renderStudyRoute();
+    if (QUIZBANK_MODE || allStudy || !currentChapter) renderStudyRoute();
     else if (currentChapter) openChapter(currentChapter, { updateHistory: false });
   });
   if (!QUIZBANK_MODE) elements.search.addEventListener("input", filterQuestions);
@@ -2391,7 +2528,7 @@
     else videoClass?.destroy();
     if (event.persisted) figureStudy?.suspend();
     else figureStudy?.destroy();
-    if (currentChapter) markStudyChapterExit(currentChapter);
+    if (currentChapter && !allStudy) markStudyChapterExit(currentChapter);
     stopPlayback();
     resetAudioObservation();
   });
@@ -2481,6 +2618,13 @@
     });
   }
 
+  if (allStudy) {
+    const leavePrivateReader = () => {
+      if (!studyVideoIdentity() || !maybeMaster()) location.replace("/studia-quiz?view=chapters");
+    };
+    window.addEventListener("storage", leavePrivateReader);
+    window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+  }
   buildChapterPicker();
   renderStudyRoute();
 })();

@@ -215,3 +215,12 @@ body.study-trial-mode .study-header{border-bottom-color:rgba(217,155,22,.35);box
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .study-explanation-artwork { animation: none; }
 }
+
+#study-directory h2 { margin: 0 0 1rem; }
+#study-directory .study-chapter, #study-practice .study-chapter { display: flex; align-items: center; justify-content: space-between; text-decoration: none; gap: .75rem; }
+#study-directory .study-chapter small[lang="bn"], #study-practice small[lang="bn"] { font-family: var(--font-bangla, "Hind Siliguri", sans-serif); font-size: 1rem; letter-spacing: normal; }
+#study-practice:not([hidden]) { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .8rem; }
+#study-practice .study-chapter { flex: 1 1 10rem; }
+#study-directory .study-system-arrow, #study-practice .study-system-arrow { width: 1.4rem; height: 1.4rem; flex: none; }
+
+#study-reader .quiz-audio-add[hidden] { display: none; }
