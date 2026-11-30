@@ -616,3 +616,5 @@ Web Quiz opens the same bilingual Magic Book and All Quiz groups as Android. Fai
 The member Home announces All Quiz with the approved Bangla poster and a fan of 25 chapter covers. The cards advance after 1.7 seconds with a 650 ms deal. Close is immediate; the practice link appears after 2.9 seconds or immediately with reduced motion.
 
 The verified Master admin study chooser uses two illustrated study routes. All Quiz features the open road-book sculpture on chartreuse. Magic Book uses a vinyl sleeve with Pial Sir at its center. Both use the local Bengali display face and dotted navigation arrow. Each entire cover is a single link.
+
+The verified Master admin study chooser shares one rotating Pial Sir record across both catalog cards and credits his voice in the header. Reduced motion keeps the scene still.

@@ -577,3 +577,5 @@ Web and Android share the All Quiz menu and its protected quiz route. Mix starts
 Web Quiz opens the same bilingual Magic Book and All Quiz groups as Android. Fai il quiz opens the existing practice modes. Studia i quiz opens study directly.
 
 The member Home announces All Quiz with the approved Bangla poster and a fan of 25 chapter covers. The cards advance after 1.7 seconds with a 650 ms deal. Close is immediate; the practice link appears after 2.9 seconds or immediately with reduced motion.
+
+The verified Master admin study chooser shares one rotating Pial Sir record across both catalog cards and credits his voice in the header. Reduced motion keeps the scene still.

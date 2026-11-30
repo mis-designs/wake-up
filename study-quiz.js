@@ -4,6 +4,7 @@
   const QUIZBANK_MODE = document.body.dataset.studySource === "quizbank";
   const TRIAL_MODE = window.location.pathname.replace(/\/+$/, "") === "/studia-quiz/prova-gratis";
   const studyParams = new URLSearchParams(location.search);
+  let chooserMotion;
   const allStudy = !TRIAL_MODE && !QUIZBANK_MODE && studyParams.get("bank") === "all";
   const studyTopic = studyParams.get("topic") || "";
   const studyPageNumber = studyParams.get("page") || "1";
@@ -618,6 +619,7 @@
 
   function showPicker({ updateHistory = false, scroll = true } = {}) {
     clearStudyTheory();
+    chooserMotion?.abort();
     document.getElementById("study-directory")?.classList.add("hidden");
     if (QUIZBANK_MODE && !quizBankReady) { void loadQuizBankCatalog(); return; }
     sheetRequest?.abort();
@@ -2308,6 +2310,75 @@
     return link;
   }
 
+  function animateStudyChooser(root) {
+    chooserMotion = new AbortController();
+    const {signal} = chooserMotion;
+    const road = root.querySelector('.study-road-art');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let motionFrame = 0;
+    let lastPaint = -100;
+
+    const trees = [
+      { selector: 'large', x: 585, y: 35, w: 118, h: 337, amplitude: 5.2, phase: 0 },
+      { selector: 'small', x: 730, y: 7, w: 77, h: 164, amplitude: 3.2, phase: 1.65 }
+    ];
+    for (const tree of trees) {
+      const canvas = root.querySelector('[data-tree="' + tree.selector + '"]');
+      Object.assign(canvas.style, {
+        left: tree.x / 12 + '%', top: tree.y / 8 + '%',
+        width: tree.w / 12 + '%', height: tree.h / 8 + '%'
+      });
+      canvas.width = tree.w; canvas.height = tree.h;
+      tree.ctx = canvas.getContext('2d');
+    }
+    function paintWind(time) {
+      for (const {ctx,x,y,w,h,amplitude,phase} of trees) {
+        const wave = amplitude * (Math.sin(time / 1600 + phase) + .18 * Math.sin(time / 620 + phase));
+        // The trunk stays rooted. Stretch only the narrow margins so the edge pixels meet the still photograph.
+        for (let py = 0; py < h; py += 3) {
+          const strip = Math.min(3, h - py);
+          const shift = wave * Math.pow(1 - py / h, 1.55);
+          const margin = 14;
+          ctx.drawImage(road,x,y+py,margin,strip,0,py,margin+shift,strip);
+          ctx.drawImage(road,x+margin,y+py,w-2*margin,strip,margin+shift,py,w-2*margin,strip);
+          ctx.drawImage(road,x+w-margin,y+py,margin,strip,w-margin+shift,py,margin-shift,strip);
+        }
+      }
+    }
+    function tick(time) {
+      if (time-lastPaint >= 40) { paintWind(time); lastPaint = time; }
+      motionFrame = requestAnimationFrame(tick);
+    }
+    function syncMotion() {
+      cancelAnimationFrame(motionFrame);
+      if (!reduced.matches && !document.hidden && !root.classList.contains("hidden") && road.complete && road.naturalWidth) motionFrame = requestAnimationFrame(tick);
+    }
+    road.addEventListener('load', syncMotion, {signal});
+    reduced.addEventListener('change', syncMotion, {signal});
+    document.addEventListener('visibilitychange', syncMotion, {signal});
+    function centerButtonInk() {
+      const context = document.createElement('canvas').getContext('2d');
+      for (const label of root.querySelectorAll('.study-edition-action span')) {
+        if (!label.offsetWidth) continue;
+        label.style.setProperty('--ink-offset','0px');
+        const baseline = document.createElement('i');
+        baseline.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';
+        label.append(baseline);
+        const style=getComputedStyle(label);
+        context.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+        const run=context.measureText(label.textContent);
+        const inkCenter=baseline.getBoundingClientRect().top+(run.actualBoundingBoxDescent-run.actualBoundingBoxAscent)/2;
+        const box=label.parentElement.getBoundingClientRect();
+        baseline.remove();
+        label.style.setProperty('--ink-offset',(box.top+box.height/2-inkCenter).toFixed(2)+'px');
+      }
+    }
+    signal.addEventListener('abort', () => cancelAnimationFrame(motionFrame), {once:true});
+    window.addEventListener('resize', centerButtonInk, {signal});
+    document.fonts.ready.then(() => { if (!signal.aborted) centerButtonInk(); });
+    syncMotion();
+  }
+
   async function showStudyDirectory(chooseBank) {
     showPicker({scroll: false});
     const ownRequest = loadRequestId;
@@ -2335,7 +2406,14 @@
         grid.append(studyLink("Tutto il capitolo", chapter.count + " domande", studyUrl({chapter:chapter.id,read:"1"})));
         for (const topic of chapter.topics) grid.append(studyLink(topic.title, topic.count + " domande", studyUrl({chapter:chapter.id,topic:topic.id,read:"1"})));
       } else {
-        for (const c of data.chapters) grid.append(studyLink(c.title, "Capitolo " + c.id + " · " + c.count + " domande", studyUrl({chapter:c.id})));
+        for (const c of data.chapters) {
+          const link = studyLink(c.title, "Capitolo " + c.id + " · " + c.count + " domande", studyUrl({chapter:c.id}));
+          const art = new Image();
+          art.alt = ""; art.loading = "lazy"; art.className = "study-catalog-art";
+          art.src = "/assets/video-class/study-chapters/chapter-" + String(c.id).padStart(2, "0") + ".webp";
+          link.insertBefore(art, link.lastElementChild);
+          grid.append(link);
+        }
       }
       root.classList.toggle("study-bank-picker", chooseBank);
       const options = chooseBank ? document.getElementById("study-bank-options").content.cloneNode(true) : grid;
@@ -2344,6 +2422,7 @@
         root.append(studyLink("Video Class", "ভিডিও ক্লাস", "/studia-quiz?view=videos", true));
       }
       root.classList.remove("hidden");
+      if (chooseBank) animateStudyChooser(root);
       elements.title.textContent = chooseBank ? "Studia quiz" : "All Quiz";
     } catch (error) {
       if (ownRequest !== loadRequestId) return;

@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="loading-ui.css?v=4-context">
   <script src="loading-ui.js?v=2-context" defer></script>
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice">
-  <link rel="stylesheet" href="study-quiz.css?v=33-study-studio">
+  <link rel="stylesheet" href="study-quiz.css?v=34-shared-vinyl">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1">
   <link rel="stylesheet" href="video-class.css?v=9-trucchi">
   <link rel="stylesheet" href="car-indicator.css?v=1">
@@ -49,6 +49,7 @@
     <div class="study-heading">
       <small>MAGICBOOK</small>
       <h1 id="study-title">Studia quiz</h1>
+      <span class="study-voice-credit" lang="bn">পিয়াল স্যারের কণ্ঠে</span>
       <p id="study-subtitle">Scegli un capitolo e studia tutte le domande.</p>
     </div>
     <a class="study-practice-link" href="/quiz">Fai quiz <img class="study-system-arrow" src="icons/next.png" alt=""></a>
@@ -77,25 +78,22 @@
     <section id="study-figures" class="figure-study hidden" aria-label="Studia segnali e figure"></section>
     <template id="study-bank-options">
       <div class="study-editions">
-        <a class="study-edition study-edition-all" href="/studia-quiz?bank=all">
-          <img class="study-road-art" src="/assets/video-class/study-road-book.webp" width="1260" height="840" alt="">
-          <div class="study-edition-heading">
-            <span class="study-volume" lang="bn">৭০০০+ কুইজ</span>
-            <strong>All Quiz</strong>
-          </div>
-          <span class="study-edition-action"><span lang="bn">অধ্যায় ও বিষয় বেছে নিন</span><img src="/icons/next.png" alt=""></span>
-        </a>
-        <a class="study-edition study-edition-magic" href="/studia-quiz?view=chapters&amp;bank=magic">
-          <div class="study-record" aria-hidden="true"><div class="study-record-label"><img src="/assets/video-class/study-pial.webp" alt=""></div></div>
-          <div class="study-edition-heading">
-            <span class="study-volume" lang="bn">৭০০+ কুইজ</span>
-            <strong>Magic Book</strong>
-            <span class="study-byline" lang="bn">পিয়াল স্যারের কণ্ঠে</span>
-          </div>
-          <span class="study-edition-action"><span lang="bn">কুইজ শিখুন</span><img src="/icons/next.png" alt=""></span>
-        </a>
-      </div>
-    </template>
+<a class="study-edition study-edition-all" href="/studia-quiz?bank=all" aria-label="All Quiz · Scegli un capitolo">
+  <div class="study-scene" aria-hidden="true">
+    <img class="study-road-art" src="/assets/video-class/study-road-book.webp?v=2" width="1200" height="800" alt="">
+    <canvas class="study-wind" data-tree="large"></canvas><canvas class="study-wind" data-tree="small"></canvas>
+    <i class="study-indicator study-near"></i><i class="study-indicator study-far"></i><i class="study-indicator study-side"></i>
+    <div class="study-tail"><i></i><i></i><i></i></div>
+  </div>
+  <div class="study-edition-heading"><span lang="bn">৭০০০+ কুইজ</span><strong>All Quiz</strong></div>
+  <span class="study-edition-action"><span lang="bn">অধ্যায় ও বিষয় বেছে নিন</span><img src="/icons/next.png" alt=""></span>
+</a>
+<a class="study-edition study-edition-magic" href="/studia-quiz?view=chapters&amp;bank=magic" aria-label="Magic Book · Scegli un capitolo">
+  <div class="study-edition-heading"><span lang="bn">৭০০+ কুইজ</span><strong>Magic Book</strong></div>
+  <span class="study-edition-action"><span lang="bn">কুইজ শিখুন</span><img src="/icons/next.png" alt=""></span>
+</a>
+  <div class="study-bridge" aria-hidden="true"><div class="study-record-window"><div class="study-record" aria-hidden="true"><div class="study-record-label"><img src="/assets/video-class/study-pial.webp" alt=""></div></div></div></div>
+</div>    </template>
     <section id="study-directory" class="hidden" aria-label="Percorsi di studio"></section>
     <section id="study-chapters" aria-labelledby="study-chapters-title">
       <div class="study-intro">
@@ -169,6 +167,6 @@
   <script src="/quiz-video-thumbnail.js?v=1"></script>
   <script src="/quiz-video.js?v=19-controls"></script>
   <script src="/quiz-audio-recorder.js?v=2-study-file"></script>
-  <script src="study-quiz.js?v=64-study-covers&art=2e0d6787e201&media=2"></script>
+  <script src="study-quiz.js?v=65-shared-vinyl&art=2e0d6787e201&media=2"></script>
 </body>
 </html>
