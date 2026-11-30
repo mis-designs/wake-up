@@ -224,3 +224,47 @@ body.study-trial-mode .study-header{border-bottom-color:rgba(217,155,22,.35);box
 #study-directory .study-system-arrow, #study-practice .study-system-arrow { width: 1.4rem; height: 1.4rem; flex: none; }
 
 #study-reader .quiz-audio-add[hidden] { display: none; }
+
+/* The two study editions share the chapter art and paper edge of the Home announcement. */
+#study-directory.study-bank-picker { max-width: 62rem; margin: clamp(.5rem, 3vh, 2rem) auto 0; }
+#study-directory.study-bank-picker h2 { font: 400 clamp(1.7rem, 3.4vw, 2.6rem)/1.35 var(--font-bn-title); margin: 0 0 1rem; color: #173c30; }
+.study-editions { display: grid; gap: 1.15rem; }
+.study-edition {
+  --paper: #fff6d8; --print: #113d32; --accent: #e2fb72;
+  display: block; min-width: 0; overflow: hidden; border-radius: 17px; color: var(--paper);
+  background: var(--print); text-decoration: none; isolation: isolate;
+  box-shadow: 0 2px 3px #1937291c, 0 9px 24px -11px #19372957;
+}
+.study-edition:focus-visible { outline: 3px solid #1d5bc4; outline-offset: 4px; }
+.study-cover { width: 100%; container-type: inline-size; position: relative; overflow: hidden; min-height: 10.6rem; aspect-ratio: 2.22; isolation: isolate; display: flex; align-items: center; }
+.study-edition-all .study-cover { background: radial-gradient(ellipse at 93% 60%, #45856d, transparent 62%), linear-gradient(120deg,#0d322b,#165746); }
+.study-cover::before { content: ""; position: absolute; inset: .55rem; border: 1px solid currentColor; border-radius: 10px; opacity: .21; pointer-events: none; }
+.study-cover-type { position: relative; z-index: 4; padding-left: 6%; display: grid; gap: .45rem; }
+.study-cover-type strong { font: 400 clamp(1.55rem, 8cqw, 3rem)/1.05 Norwester, Impact, sans-serif; }
+.study-cover-type span { color: var(--accent); font: 400 clamp(2.1rem, 11.6cqw, 4.1rem)/1.15 var(--font-bn-title); }
+.study-cover-deck { position: absolute; right: 5%; bottom: -7%; width: 41%; height: 93%; }
+.study-cover-deck img { position: absolute; bottom: 0; left: 18%; width: 64%; height: auto; border-radius: 5%; transform-origin: 50% 93%; box-shadow: 0 2px 9px #0a281f66; }
+.study-cover-deck img:nth-child(1) { transform: translateX(-24%) rotate(-18deg); animation-delay: -2.4s; }
+.study-cover-deck img:nth-child(2) { transform: translateX(24%) rotate(16deg); animation-delay: -4.8s; }
+.study-cover-deck img:nth-child(3) { transform: translateY(-5%) rotate(-4deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .study-cover-deck img { animation: study-deal 7.2s ease-in-out infinite; }
+  @keyframes study-deal {
+    0%,23%,100% { transform: translateY(-5%) rotate(-4deg); z-index: 3; }
+    29% { transform: translate(20%,-13%) rotate(10deg); z-index: 3; }
+    33.333%,57% { transform: translateX(24%) rotate(16deg); z-index: 1; }
+    66.667%,90% { transform: translateX(-24%) rotate(-18deg); z-index: 2; }
+  }
+}
+.study-edition-magic { --paper: #f9e3b2; --print: #43261c; --accent: #8a361c; color: var(--print); }
+.study-edition-magic .study-cover { background: radial-gradient(ellipse at 80% 80%,#e0a55c,transparent 58%),linear-gradient(112deg,#fff1ce,#f3d397 75%,#c88a50); }
+.study-cover-pial { position: absolute; right: 2%; bottom: -3%; height: 96%; width: 44%; object-fit: contain; object-position: center bottom; }
+.study-cover-foot { position: relative; display: flex; justify-content: space-between; align-items: center; gap: .7rem; color: var(--print); background: var(--paper); min-height: 3.2rem; padding: .5rem 5.5%; }
+.study-cover-foot::before { content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 6px; background: radial-gradient(circle at 5px 6px,var(--paper) 5px,transparent 5.5px) 0 0 / 10px 6px repeat-x; }
+.study-cover-foot span { font: 400 clamp(1rem,2.4vw,1.3rem)/1.5 var(--font-bn-title); }
+.study-cover-foot img { box-sizing: content-box; width: 1.25rem; height: 1.25rem; padding: .4rem; border: 1px solid currentColor; border-radius: 50%; }
+.study-edition-magic .study-cover-foot { --paper: #4a2e24; color: #fff0cf; }
+.study-edition-magic .study-cover-foot img { filter: brightness(0) invert(1); }
+@media (hover: hover) { .study-edition:hover .study-cover-foot img { transform: translateX(3px); } }
+@media (min-width: 720px) { .study-editions { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.5rem; } }
+.study-bank-picker > .study-chapter { margin-top: 1.2rem; }

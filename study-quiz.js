@@ -2329,15 +2329,17 @@
       heading.textContent = chooseBank ? "Quiz শিখুন" : chapter ? chapter.title : "All Quiz";
       const grid = document.createElement("div"); grid.className = "study-chapter-grid";
       if (chooseBank) {
-        grid.append(studyLink("All Quiz · ৭০০০+", "সব অধ্যায় ও বিষয় ধরে কুইজ শিখুন", studyUrl({}), true),
-          studyLink("Magic Book · ৭০০+", "পিয়াল স্যারের কণ্ঠে কুইজ শিখুন", "/studia-quiz?view=chapters&bank=magic", true));
+        heading.lang = "bn";
+        heading.textContent = "কীভাবে শিখবেন?";
       } else if (chapter) {
         grid.append(studyLink("Tutto il capitolo", chapter.count + " domande", studyUrl({chapter:chapter.id,read:"1"})));
         for (const topic of chapter.topics) grid.append(studyLink(topic.title, topic.count + " domande", studyUrl({chapter:chapter.id,topic:topic.id,read:"1"})));
       } else {
         for (const c of data.chapters) grid.append(studyLink(c.title, "Capitolo " + c.id + " · " + c.count + " domande", studyUrl({chapter:c.id})));
       }
-      root.replaceChildren(heading, grid);
+      root.classList.toggle("study-bank-picker", chooseBank);
+      const options = chooseBank ? document.getElementById("study-bank-options").content.cloneNode(true) : grid;
+      root.replaceChildren(heading, options);
       if (chooseBank && !new URLSearchParams(location.search).has("view")) {
         root.append(studyLink("Video Class", "ভিডিও ক্লাস", "/studia-quiz?view=videos", true));
       }
