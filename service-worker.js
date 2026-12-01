@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v356-shared-vinyl";
+const CACHE_NAME = "magicbook-pwa-v361-compact-home";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -50,7 +50,7 @@ const STATIC_ASSETS = [
   "/style.css?v=77-admin-editor",
   "/admin-user-editor.css?v=1",
   "/admin-panel.css?v=2-spacing",
-  "/web-study-actions.css?v=14-quiz-hub",
+  "/web-study-actions.css?v=15-compact-home",
   "/web-study-actions.js?v=10-quiz-hub",
   "/web-action-effects.js?v=4-lesson-cover",
   "/icons/easy_video.gif",
@@ -72,7 +72,7 @@ const STATIC_ASSETS = [
   // HOME_ANIMATION_ASSETS_END
   "/offer-frequency.mjs?v=3-allquiz",
   "/icons/New%20tag%20button.svg?v=26186f6f0240",
-  "/quizbank-home.css?v=4-inside-intro",
+  "/quizbank-home.css?v=5-mobile-caption",
   "/quizbank-home.js?v=4-direct-entry",
   "/quizbank-intro-policy.mjs?v=1",
   "/quizbank-intro.js?v=1-after-entry",

@@ -79,7 +79,7 @@ test("the app marker precedes styles; only named route variants may follow the t
       assert.ok(studyIndex > themeIndex);
       const modesIndex = html.indexOf("/android-mode-screens.css?v=3-headlight");
       assert.ok(modesIndex > studyIndex);
-      const introIndex = html.indexOf('/quizbank-home.css?v=4-inside-intro');
+      const introIndex = html.indexOf('/quizbank-home.css?v=5-mobile-caption');
       assert.ok(introIndex > modesIndex);
     } else if (page === "quiz.html") {
       const chromeIndex = html.indexOf("quiz-chrome.css?v=1-outline");

@@ -65,15 +65,16 @@ html:has(body.qb-intro-open) { overflow: hidden !important; }
   html:not(.android-webview) #home .qb-entry-tag img { width: 88px; height: 88px; }
 }
 @media (max-width: 620px) {
-  #home .qb-entry { min-height: 98px; padding: 16px 18px; gap: 15px; margin-bottom: 20px; border-radius: 19px; }
-  #home .qb-entry-name { font-size: 27px; gap: 9px; }
-  #home .qb-entry-tag { flex-basis: 52px; width: 52px; height: 44px; }
-  #home .qb-entry-tag img { width: 52px; height: 52px; }
-  #home .qb-entry-caption { font-size: 20px; }
-  .qb-sheet-emblem { width: 43px; height: 57px; }
-  #home .qb-sheet-emblem b { font-size: 25px; }
-  .qb-entry-arrow { width: 36px; height: 36px; }
-  .qb-entry-arrow img { width: 21px; height: 21px; }
+  #home .qb-entry { min-height: 68px; padding: 9px 12px; gap: 9px; margin-bottom: clamp(6px, 1.4dvh, 12px); border-radius: 17px; }
+  #home .qb-entry-copy { container-type: inline-size; }
+  #home .qb-entry-name { font-size: 24px; gap: 8px; }
+  #home .qb-entry-tag { flex-basis: 36px; width: 36px; height: 29px; }
+  #home .qb-entry-tag img { width: 36px; height: 36px; }
+  #home .qb-entry-caption { margin-top: 2px; font-size: 15px; font-size: clamp(.85rem, 7.65cqi, 1.125rem); line-height: 1.4; }
+  .qb-sheet-emblem { width: 34px; height: 44px; }
+  #home .qb-sheet-emblem b { font-size: 21px; }
+  .qb-entry-arrow { width: 30px; height: 30px; }
+  .qb-entry-arrow img { width: 18px; height: 18px; }
   .qb-intro-dialog { display: block; border-radius: 22px; }
   .qb-intro-cover { position: relative; min-height: 150px; padding: 22px; padding-right: 135px; }
   .qb-intro-new { margin-bottom: 8px; }
@@ -92,7 +93,7 @@ html:has(body.qb-intro-open) { overflow: hidden !important; }
   .qb-intro-features small { font-size: 11px; }
 }
 @media (max-width: 390px) { .qb-entry-arrow { display: none; } }
-@media (max-width: 355px) { #home .qb-entry { gap: 12px; padding-inline: 15px; } #home .qb-entry-name { font-size: 24px; } .qb-intro-cover { padding-left: 18px; padding-right: 110px; } .qb-intro-paper { right: 22px; width: 65px; } .qb-intro-body { padding: 16px; } }
+@media (max-width: 355px) { .qb-intro-cover { padding-left: 18px; padding-right: 110px; } .qb-intro-paper { right: 22px; width: 65px; } .qb-intro-body { padding: 16px; } }
 html[data-native-motion-paused] :is(.qb-entry, .qb-intro-overlay, .qb-intro-dialog, .qb-intro-features li), html[data-native-motion-paused] #home .qb-entry::after { animation: none; }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) { #home .qb-entry::after, .qb-intro-overlay, .qb-intro-dialog, .qb-intro-features li { animation: none; } }
 @media (forced-colors: active) { #home .qb-entry, .qb-intro-dialog, .qb-intro-cover, .qb-intro-paper { background: Canvas; color: CanvasText; border: 1px solid ButtonText; box-shadow: none; } .qb-intro-overlay { background: Canvas; } .qb-entry-arrow img { filter: none; } }

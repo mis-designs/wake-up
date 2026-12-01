@@ -517,6 +517,25 @@ html:not(.android-webview) body.app-mode #chapters .web-action-footer { min-heig
  html:not(.android-webview) body.app-mode #chapters .web-action-footer{margin-top:auto;padding-top:24px;min-height:68px;flex-shrink:0}
 }
 
+/* Keep the customer home in view on portrait phones. Artwork yields space first. */
+@media (max-width: 620px) and (max-height: 900px) and (orientation: portrait) {
+  html:not(.android-webview) body.app-mode #home:has(> .member-home):not(.hidden) {
+    padding-block: clamp(5px, 1dvh, 10px) max(4px, env(safe-area-inset-bottom));
+  }
+  html:not(.android-webview) #home .member-layout { gap: clamp(5px, 1.2dvh, 11px); }
+  #home .member-library { padding: clamp(5px, 1.2dvh, 11px) 12px; }
+  #home :is(.member-book, .member-book-fallback) { height: clamp(80px, calc(46dvh - 163px), 220px); }
+  #home .member-entry { width: min(100%, clamp(82px, calc(23dvh - 40px), 135px)); }
+  #home .member-open { min-height: clamp(44px, 7dvh, 56px); padding-block: 10px 6px; }
+  html:not(.android-webview) #home .member-learning-actions { gap: clamp(5px, 1.2dvh, 11px) 12px; padding: 0; }
+  html:not(.android-webview) #home .lesson-tool { min-height: clamp(44px, 7.4dvh, 62px); padding-block: 5px; }
+  html:not(.android-webview) #home .lesson-tool-class[data-visual="lesson-cover"] { min-height: clamp(48px, 8.5dvh, 68px); }
+  html:not(.android-webview) #home .member-link { min-height: clamp(44px, 8dvh, 62px); gap: 2px; padding-block: 4px; }
+  html:not(.android-webview) #home .member-footer { padding-top: clamp(4px, 1.2dvh, 11px); gap: 0; }
+  #home .member-utilities { padding: 2px; }
+  #home .member-utilities :is(#profileBtn, #whatsappBtn, #adminEntryBtn, .member-products) { min-height: 44px; height: 44px; }
+}
+
 /* Thumb-friendly chapter group; Back remains in the top navigation. */
 @media(max-width:820px){
  html:not(.android-webview) body.app-mode:has(#chapters:not(.hidden)) #appHeader :is(.header-center,#backBtn){transform:none}
