@@ -22,8 +22,11 @@ async function request(attrs, accessToken, method = "GET", quizSessionToken = ""
 test("every All Books row has a topic, unique id, graded answer and Bengali translation", () => {
   const ids = new Set();
   for (const chapter of studyChapters()) {
+    assert.match(chapter.titleBn, /[\u0980-\u09ff]/);
     assert.equal(chapter.count,chapter.topics.reduce((n,t)=>n+t.count,0));
     for (const topic of chapter.topics) {
+      assert.match(topic.titleBn, /[\u0980-\u09ff]/);
+      if (topic.title === "strada sei corsie") assert.equal(topic.titleBn, "ছয় লেনের রাস্তা");
       for (let i=1;i<=Math.ceil(topic.count/25);i++) {
         const {quiz}=studyPage(chapter.id,topic.id,i);
         assert.ok(quiz.length>0 && quiz.length<=25);

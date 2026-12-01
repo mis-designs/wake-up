@@ -617,4 +617,10 @@ The member Home announces All Quiz with the approved Bangla poster and a fan of 
 
 The verified Master admin study chooser uses two illustrated study routes. All Quiz features the open road-book sculpture on chartreuse. Magic Book uses a vinyl sleeve with Pial Sir at its center. Both use the local Bengali display face and dotted navigation arrow. Each entire cover is a single link.
 
-The verified Master admin study chooser shares one rotating Pial Sir record across both catalog cards and credits his voice in the header. Reduced motion keeps the scene still.
+The verified Master admin study chooser shows one shared Pial Sir record on stacked phone cards and one rotating record inside each side-by-side cover and credits his voice in the header. Reduced motion keeps the scene still.
+
+Study catalog rows pair the Italian title and its smaller count on one line, with a regular-weight Bengali title below. Omit repeated product-name eyebrows over section titles.
+
+On wide screens the illustrated chapter index has at most two columns, each with dedicated space for the bilingual title, artwork and navigation arrow.
+
+On the signed-in mobile home, keep the full Quiz Bank Bangla caption on one line at normal text size. On short portrait screens, reduce artwork and vertical spacing so the customer shortcuts and sponsor fit together. Allow scrolling with enlarged text.

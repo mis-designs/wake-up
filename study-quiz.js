@@ -2292,7 +2292,11 @@
     return "/studia-quiz?" + new URLSearchParams({bank: "all", ...params});
   }
 
-  function studyLink(title, detail, href, bn = false) {
+  function questionCountLabel(count) {
+    return count + (count === 1 ? " domanda" : " domande");
+  }
+
+  function studyLink(title, detail, href, bn = false, countLabel = "") {
     const link = document.createElement("a");
     link.className = "study-chapter";
     link.href = href;
@@ -2303,7 +2307,18 @@
     const small = document.createElement("small");
     small.textContent = detail;
     if (bn) small.lang = "bn";
-    copy.append(strong, small);
+    if (countLabel) {
+      link.classList.add("study-catalog-row");
+      const line = document.createElement("span");
+      line.className = "study-catalog-title";
+      const count = document.createElement("span");
+      count.className = "study-catalog-count";
+      count.textContent = countLabel;
+      line.append(strong, count);
+      copy.append(line, small);
+    } else {
+      copy.append(strong, small);
+    }
     const arrow = document.createElement("img");
     arrow.src = "/icons/next.png"; arrow.alt = ""; arrow.className = "study-system-arrow";
     link.append(copy, arrow);
@@ -2403,11 +2418,11 @@
         heading.lang = "bn";
         heading.textContent = "কীভাবে শিখবেন?";
       } else if (chapter) {
-        grid.append(studyLink("Tutto il capitolo", chapter.count + " domande", studyUrl({chapter:chapter.id,read:"1"})));
-        for (const topic of chapter.topics) grid.append(studyLink(topic.title, topic.count + " domande", studyUrl({chapter:chapter.id,topic:topic.id,read:"1"})));
+        grid.append(studyLink("Tutto il capitolo", "পুরো অধ্যায়", studyUrl({chapter:chapter.id,read:"1"}), true, questionCountLabel(chapter.count)));
+        for (const topic of chapter.topics) grid.append(studyLink(topic.title, topic.titleBn, studyUrl({chapter:chapter.id,topic:topic.id,read:"1"}), true, questionCountLabel(topic.count)));
       } else {
         for (const c of data.chapters) {
-          const link = studyLink(c.title, "Capitolo " + c.id + " · " + c.count + " domande", studyUrl({chapter:c.id}));
+          const link = studyLink(c.title, c.titleBn, studyUrl({chapter:c.id}), true, "Capitolo " + c.id + " · " + questionCountLabel(c.count));
           const art = new Image();
           art.alt = ""; art.loading = "lazy"; art.className = "study-catalog-art";
           art.src = "/assets/video-class/study-chapters/chapter-" + String(c.id).padStart(2, "0") + ".webp";
