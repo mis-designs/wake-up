@@ -615,12 +615,14 @@ Web Quiz opens the same bilingual Magic Book and All Quiz groups as Android. Fai
 
 The member Home announces All Quiz with the approved Bangla poster and a fan of 25 chapter covers. The cards advance after 1.7 seconds with a 650 ms deal. Close is immediate; the practice link appears after 2.9 seconds or immediately with reduced motion.
 
-The verified Master admin study chooser uses two illustrated study routes. All Quiz features the open road-book sculpture on chartreuse. Magic Book uses a vinyl sleeve with Pial Sir at its center. Both use the local Bengali display face and dotted navigation arrow. Each entire cover is a single link.
+The signed-in member study chooser uses two illustrated study routes. All Quiz features the open road-book sculpture on chartreuse. Magic Book uses a vinyl sleeve with Pial Sir at its center. Both use the local Bengali display face and dotted navigation arrow. Each entire cover is a single link.
 
-The verified Master admin study chooser shows one shared Pial Sir record on stacked phone cards and one rotating record inside each side-by-side cover and credits his voice in the header. Reduced motion keeps the scene still.
+The signed-in member study chooser shows one shared Pial Sir record on stacked phone cards and one rotating record inside each side-by-side cover and credits his voice in the header. Reduced motion keeps the scene still.
 
 Study catalog rows pair the Italian title and its smaller count on one line, with a regular-weight Bengali title below. Omit repeated product-name eyebrows over section titles.
 
 On wide screens the illustrated chapter index has at most two columns, each with dedicated space for the bilingual title, artwork and navigation arrow.
 
 On the signed-in mobile home, keep the full Quiz Bank Bangla caption on one line at normal text size. On short portrait screens, reduce artwork and vertical spacing so the customer shortcuts and sponsor fit together. Allow scrolling with enlarged text.
+
+Show the existing Video Class cover below both quiz covers at the chooser entry points. Keep its full artwork on mobile and desktop. Render the Bangla heading and its question mark with the same Hadi Rounded face.

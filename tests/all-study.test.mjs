@@ -40,13 +40,26 @@ test("every All Books row has a topic, unique id, graded answer and Bengali tran
   }
   assert.equal(ids.size,7139);
 });
-test("private catalog, scoped practice, audio and upload require a verified Master admin", async () => {
-  for (const auth of ["",token("user"),token("admin")]) {
-    for (const [attrs,method] of [[{action:"getAllStudyCatalog"}],[{action:"getAllStudyPage",chapters:"1"}],
-      [{action:"getQuiz",mode:"allstudy",chapters:"1"}],[{action:"saveQuizAudio",questionId:"all_0_0"},"POST"],
-      [{action:"getQuizAudioStatus",mode:"allstudy",questionId:"all_0_0"},"POST"]]) {
-      assert.equal((await request(attrs,auth,method)).code,403);
-    }
+test("catalog, study and practice accept signed member sessions; audio writes require Master admin", async () => {
+  for (const [attrs,method] of [[{action:"getAllStudyCatalog"}],[{action:"getAllStudyPage",chapters:"1"}],
+    [{action:"getQuiz",mode:"allstudy",chapters:"1"}],[{action:"saveQuizAudio",questionId:"all_0_0"},"POST"],
+    [{action:"getQuizAudioStatus",mode:"allstudy",questionId:"all_0_0"},"POST"]]) {
+    assert.equal((await request(attrs,"",method)).code,401);
+  }
+  for (const role of ["user","admin"]) {
+    const member = token(role);
+    assert.equal((await request({action:"getAllStudyCatalog"}, member)).code,200);
+    const page = await request({action:"getAllStudyPage",chapters:"1"}, member);
+    assert.equal(page.code,200);
+    assert.equal(page.data.canUploadAudio,false);
+    const audio = {action:"getQuizAudioStatus",mode:"allstudy",questionId:page.data.quiz[0].id,question:"Different question"};
+    assert.equal((await request(audio,member,"POST")).code,409);
+    const magic = await request({action:"getStudyQuiz",chapters:"1",chapter:"1"},member);
+    assert.equal(magic.data.canPracticeStudyChapter,true);
+    assert.equal((await request({action:"saveQuizAudio",questionId:page.data.quiz[0].id},member,"POST")).code,403);
+    const practice = await request({action:"getQuiz",mode:"allstudy",chapters:"1"},member);
+    assert.equal(practice.code,200);
+    assert.ok(practice.data.quiz.every(q=>!("correct" in q)));
   }
   const auth = token("admin",true);
   const catalog=await request({action:"getAllStudyCatalog"},auth);
@@ -55,6 +68,7 @@ test("private catalog, scoped practice, audio and upload require a verified Mast
   const selection={chapters:"1",topic};
   const page=await request({action:"getAllStudyPage",...selection},auth);
   assert.equal(page.code,200);
+  assert.equal(page.data.canUploadAudio,true);
   const data=await request({action:"getQuiz",mode:"allstudy",...selection},auth);
   assert.equal(data.code,200);
   assert.deepEqual(new Set(data.data.quiz.map(q=>q.id)),new Set(page.data.quiz.map(q=>q.id)));

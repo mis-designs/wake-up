@@ -237,8 +237,14 @@ body:has(.study-bank-picker:not(.hidden)) .study-heading p { display: none; }
 #study-directory.study-bank-picker { max-width: 67rem; margin: 0 auto; }
 #study-directory.study-bank-picker h2 {
   margin: .1rem 0 1.15rem; color: #152f29;
-  font: 400 clamp(1.9rem, 3.8vw, 3.15rem)/1.35 var(--font-bn-title);
+  font: 400 clamp(1.9rem, 3.8vw, 3.15rem)/1.35 StudyHeading, StudyHind, sans-serif;
 }
+@font-face {
+  font-family: StudyHeading;
+  src: url("/assets/fonts/hadi-rounded/hadi-rounded-regular.woff2?v=1") format("woff2");
+  font-display: swap;
+}
+.study-video-cover { margin-top: clamp(12px, 2vw, 24px); }
 @font-face{font-family:StudyHind;src:url("/assets/fonts/hind-siliguri/HindSiliguri-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
 .study-voice-credit{display:none}
 body:has(.study-bank-picker:not(.hidden)) .study-heading{display:flex;align-items:baseline;gap:.2rem .65rem;flex-wrap:wrap}
