@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v363-member-study";
+const CACHE_NAME = "magicbook-pwa-v364-centered-heading";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -147,7 +147,7 @@ const STATIC_ASSETS = [
   "/audio-player-ui.css?v=10-web-quiz-slim",
   "/script.js?v=20261130-master-study",
   "/study-quiz.html",
-  "/study-quiz.css?v=39-member-covers",
+  "/study-quiz.css?v=40-centered-heading",
   "/study-quiz.js?v=67-member-study&art=2e0d6787e201&media=2",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight",

@@ -586,4 +586,4 @@ On wide screens the illustrated chapter index has at most two columns, each with
 
 On the signed-in mobile home, keep the full Quiz Bank Bangla caption on one line at normal text size. On short portrait screens, reduce artwork and vertical spacing so the customer shortcuts and sponsor fit together. Allow scrolling with enlarged text.
 
-Show the existing Video Class cover below both quiz covers at the chooser entry points. Keep its full artwork on mobile and desktop. Render the Bangla heading and its question mark with the same Hadi Rounded face.
+Show the existing Video Class cover below both quiz covers at the chooser entry points. Keep its full artwork on mobile and desktop. Center the Bangla heading above the covers and render it and its question mark with the same Hadi Rounded face.
