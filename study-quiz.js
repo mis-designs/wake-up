@@ -1356,22 +1356,9 @@
     return section;
   }
 
-  function helpSection(labelText) {
-    const section = document.createElement("div");
-    section.className = "study-help-section";
-    const label = document.createElement("span");
-    label.className = "study-help-label";
-    label.textContent = labelText;
-    section.appendChild(label);
-    return section;
-  }
-
   function renderHelp(question, help) {
     const container = document.createElement("section");
     container.className = "study-help";
-    const translationSection = helpSection(help?.translationSource === "automatic"
-      ? "TRADUZIONE BANGLA · BACKUP AUTOMATICO"
-      : "TRADUZIONE BANGLA");
     const translation = document.createElement("p");
     translation.className = "study-translation";
     translation.lang = "bn";
@@ -1379,34 +1366,48 @@
     translation.classList.toggle("is-missing", !verifiedTranslation);
     translation.dataset.translationState = verifiedTranslation ? "ready" : "missing";
     translation.textContent = verifiedTranslation || "Traduzione non disponibile al momento.";
-    translationSection.appendChild(translation);
-    container.appendChild(translationSection);
-
-    let context = null;
-    if (help?.chapter?.italian || help?.topic?.italian) {
-      context = document.createElement("div");
-      context.className = "study-context";
-      context.setAttribute("aria-label", "Capitolo e argomento");
-      [
-        { value: help.chapter?.italian, language: "it" },
-        { value: help.topic?.italian, language: "it" },
-        { value: help.chapter?.bangla, language: "bn" },
-        { value: help.topic?.bangla, language: "bn" }
-      ].filter(item => item.value).forEach(item => {
-          const tag = document.createElement("span");
-          tag.lang = item.language;
-          tag.textContent = item.language === "it"
-            ? window.MagicItalianDisplay.uppercase(item.value)
-            : item.value;
-          context.appendChild(tag);
-        });
+    container.appendChild(translation);
+    if (verifiedTranslation && help?.translationSource === "automatic") {
+      const note = document.createElement("small");
+      note.className = "study-translation-source";
+      note.textContent = "Traduzione automatica";
+      container.appendChild(note);
     }
 
-    const wordsSection = helpSection("PAROLE CHIAVE");
+    const footer = document.createElement("footer");
+    footer.className = "study-help-footer";
+    const context = document.createElement("dl");
+    context.className = "study-help-location";
+    const chapter = allStudy && question.chapterTitleBn
+      ? {italian: question.chapterTitle, bangla: question.chapterTitleBn} : help?.chapter;
+    const topic = allStudy && question.topicTitleBn
+      ? {italian: question.topicTitle, bangla: question.topicTitleBn} : help?.topic;
+    for (const [label, entry] of [["Capitolo", chapter], ["Argomento", topic]]) {
+      if (!entry?.italian && !entry?.bangla) continue;
+      const group = document.createElement("div");
+      const term = document.createElement("dt");
+      term.textContent = label;
+      group.append(term);
+      for (const [lang, text] of [["it", entry.italian], ["bn", entry.bangla]]) {
+        if (!text) continue;
+        const value = document.createElement("dd");
+        value.lang = lang;
+        value.textContent = lang === "it" ? window.MagicItalianDisplay.initialUppercase(text) : text;
+        group.append(value);
+      }
+      context.append(group);
+    }
+    if (context.childElementCount) footer.append(context);
+
+    const wordsSection = document.createElement("div");
+    wordsSection.className = "study-help-words";
     const words = document.createElement("div");
     words.className = "study-words";
+    words.setAttribute("role", "group");
+    words.setAttribute("aria-label", "Parole chiave");
     const detail = document.createElement("div");
     detail.className = "study-word-detail hidden";
+    detail.id = "study-word-" + crypto.randomUUID();
     if (!help?.words?.length) {
       const empty = document.createElement("p");
       empty.className = "study-help-empty";
@@ -1423,14 +1424,39 @@
         bangla.lang = "bn";
         bangla.textContent = word.bangla;
         button.append(italian, bangla);
-        button.addEventListener("click", () => renderWordDetail(word, detail));
+        button.setAttribute("aria-controls", detail.id);
+        button.setAttribute("aria-expanded", "false");
+        button.addEventListener("click", () => {
+          const previous = words.querySelector('[aria-expanded="true"]');
+          if (previous) {
+            previous.setAttribute("aria-expanded", "false");
+            if (activeTtsPlayback?.button && detail.contains(activeTtsPlayback.button)) stopStudyTts();
+          }
+          if (previous === button) {
+            detail.classList.add("hidden");
+            detail.replaceChildren();
+            return;
+          }
+          button.setAttribute("aria-expanded", "true");
+          renderWordDetail(word, detail);
+        });
         words.appendChild(button);
       });
     }
     wordsSection.appendChild(words);
     wordsSection.appendChild(detail);
     container.appendChild(wordsSection);
-    if (context) container.appendChild(context);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "study-help-close";
+    close.setAttribute("aria-label", "Chiudi traduzione");
+    close.addEventListener("click", () => {
+      const trigger = container.closest(".study-question-card").querySelector(".study-action-help");
+      trigger.click();
+      trigger.focus();
+    });
+    footer.append(close);
+    container.append(footer);
     return container;
   }
 
@@ -1446,9 +1472,16 @@
     const listen = document.createElement("button");
     listen.type = "button";
     listen.className = "study-word-listen";
-    listen.textContent = "🔊 Ascolta";
+    const icon = document.createElement("span");
+    icon.className = "study-action-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = AUDIO_ACTION_ICON;
+    listen.append(icon, "Ascolta");
     listen.addEventListener("click", () => playBanglaWord(word, listen));
-    detail.append(heading, italian, bangla, listen);
+    const header = document.createElement("div");
+    header.className = "study-word-heading";
+    header.append(heading, listen);
+    detail.append(header, italian, bangla);
     detail.classList.remove("hidden");
   }
 
@@ -1456,6 +1489,7 @@
     const existing = card.querySelector(":scope > .study-help");
     if (existing) {
       const willShow = existing.classList.contains("hidden");
+      if (!willShow) existing.querySelector('.study-word[aria-expanded="true"]')?.click();
       existing.classList.toggle("hidden", !willShow);
       button.setAttribute("aria-expanded", String(willShow));
       return;
@@ -1463,19 +1497,22 @@
     button.setAttribute("aria-expanded", "true");
     const skeleton = helpSkeleton();
     card.appendChild(skeleton);
+    let help;
     try {
       const key = audioStatusKey(question);
-      let help = helpCache.get(key);
+      help = helpCache.get(key);
       if (!help) help = await getQuestionHelp(question);
       helpCache.set(key, help);
-      skeleton.replaceWith(renderHelp(question, help));
     } catch (_) {
-      skeleton.replaceWith(renderHelp(question, {
+      help = {
         translation: usableBanglaTranslation(question.question_bd || question.questionBD),
         translationSource: question.questionTranslationSource || "catalog",
         words: []
-      }));
+      };
     }
+    const panel = renderHelp(question, help);
+    panel.classList.toggle("hidden", skeleton.classList.contains("hidden"));
+    skeleton.replaceWith(panel);
   }
 
   function explanationDuration(playback) {

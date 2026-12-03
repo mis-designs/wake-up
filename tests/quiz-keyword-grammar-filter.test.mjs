@@ -144,9 +144,36 @@ test("the synchronized resolver and cache versions are deployed together", () =>
   const worker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
 
   for (const source of [quizPage, studyPage, worker]) {
-    assert.match(source, /patenteContextResolverV3\.js\?v=4\.0\.0-glossary-display/u);
+    assert.match(source, /patenteContextResolverV3\.js\?v=4\.1\.0-bangla-context/u);
   }
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/u);
-  assert.match(worker, /quiz-help\.js\?v=20260928-desktop/u);
-  assert.match(worker, /study-quiz\.js\?v=40-r2-figures/u);
+  for (const [page, name] of [[quizPage, "quiz-help"], [studyPage, "study-quiz"]]) {
+    const url = page.match(new RegExp('src="(' + name + '\\.js\\?[^"]+)"'))[1];
+    assert.ok(worker.includes(url));
+  }
+});
+
+test("Bangla modal gloss follows the Italian occurrence and the listening text", () => {
+  for (const [question, expected] of [
+    ["Il segnale può essere temporaneo", "হতে পারে"],
+    ["Il veicolo può sorpassare", "ওভারটেক করতে পারে"],
+    ["In curva si può sorpassare", "ওভারটেক করা যায়"],
+    ["In una carreggiata extraurbana del tipo rappresentato si può sempre marciare per file parallele", "চলা যায়"]
+  ]) {
+    const result = Resolver.create(runtimeFor(question, [entry("modal", "può")])).resolve({id:"q00220", question});
+    assert.equal(result.words[0].bangla, expected);
+    assert.ok(result.words[0].ttsBn.startsWith(expected));
+    assert.equal(result.ttsBn, result.words[0].ttsBn);
+  }
+});
+
+test("overtaking includes the familiar Bangla loanword in both catalog versions", () => {
+  const definition = "সামনের যানবাহনকে পাশ কাটিয়ে এগিয়ে যাওয়া ( ওভারটেক )।";
+  const question = "In una carreggiata del tipo rappresentato si può sorpassare anche in curva";
+  const result = Resolver.create(runtimeFor(question, [entry("verb", "sorpassare")])).resolve({id:"q00220", question});
+  assert.equal(result.words[0].bangla, "ওভারটেক করা");
+  assert.equal(result.words[0].simpleBn, definition);
+  assert.equal(result.words[0].ttsBn, definition);
+  const local = JSON.parse(fs.readFileSync(path.join(root, "data/patente/quiz-help-runtime-v2.json"), "utf8"));
+  assert.equal(local.words.w_sorpasso[3], definition);
+  assert.equal(local.words.w_sorpasso[5], definition);
 });

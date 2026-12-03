@@ -161,6 +161,37 @@
     return selected.sort((left, right) => left.start - right.start);
   }
 
+  // Use the matched occurrence: one quiz can use the same modal in two senses.
+  function reviewedKeyword(entry, question) {
+    const surface = normalizeItalian(entry.display_italian || entry.canonical_italian);
+    if (surface === "sorpassare" || surface === "sorpasso") {
+      const definition = "সামনের যানবাহনকে পাশ কাটিয়ে এগিয়ে যাওয়া ( ওভারটেক )।";
+      return { ...entry, bn: "ওভারটেক" + (surface === "sorpassare" ? " করা" : ""),
+        simple_bn: definition, tts_bn: definition };
+    }
+    if (surface !== "puo" && surface !== "puo essere" && surface !== "si puo") return entry;
+    const before = normalizeItalian(question.slice(0, entry.display_start));
+    const after = normalizeItalian(question.slice(entry.display_end))
+      .replace(/^(?:(?:sempre|anche|ancora|comunque|talvolta|quindi) )+/u, "");
+    const impersonal = surface === "si puo" || /(?:^| )si$/u.test(before);
+    let meaning = "করতে পারে";
+    let explanation = "বাক্যভেদে কোনো কাজ করার সামর্থ্য, অনুমতি বা সম্ভাবনা বোঝায়।";
+    if (surface === "puo essere" || /^essere\b/u.test(after)) {
+      meaning = "হতে পারে";
+      explanation = "কিছু হওয়ার সম্ভাবনা বোঝায়।";
+    } else if (impersonal) {
+      meaning = "করা যায়";
+      explanation = "এখানে বোঝায় যে কাজটি করা সম্ভব বা তার অনুমতি আছে।";
+      if (/^marciare\b/u.test(after)) meaning = "চলা যায়";
+      if (/^sorpassare\b/u.test(after)) meaning = "ওভারটেক করা যায়";
+    } else if (/^sorpassare\b/u.test(after)) {
+      meaning = "ওভারটেক করতে পারে";
+    } else if (/^(?:marciare|circolare)\b/u.test(after)) {
+      meaning = "চলতে পারে";
+    }
+    return { ...entry, bn: meaning, simple_bn: explanation, tts_bn: meaning + "। " + explanation };
+  }
+
   function shortBangla(entry) {
     const value = String(entry?.bn || "").trim().replace(/\s+/gu, " ");
     if (!value) return "";
@@ -289,7 +320,7 @@
         allEntries: runtime.entries,
         index: glossaryIndex
       });
-      const words = glossary.entries;
+      const words = glossary.entries.map(entry => reviewedKeyword(entry, questionText));
 
       return {
         quizId,

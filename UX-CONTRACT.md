@@ -597,3 +597,7 @@ In the All Quiz topic directory the chapter title is centered in the header. Eac
 In the All Quiz reader the top bar centers the chapter number and topic name at equal size in dark ink and green. Question and answer labels use complementary diagonal segments, with explicit Vero/Falso text. Center the question total above search and display pagination only for multiple pages.
 
 All Quiz groups the two audio languages into equal halves next to Traduzione. The question badge shares the Vero green and reserves a centered number segment.
+
+The translation panel opens directly with the Bengali text, followed by keyword buttons. The open keyword is highlighted and a second activation collapses its definition. Ascolta shares the definition heading row and uses the reader's audio icon. The footer pairs each chapter and topic with its translations and closes the panel with the TMM scalloped X.
+
+Alla fine del video di una figura, proporre un Vero/Falso facoltativo sulla stessa figura, con invito cortese in bangla, azione in italiano e bangla e possibilità di rivedere il video. Il ripasso resta nel lettore e non registra risposte nella simulazione in corso.

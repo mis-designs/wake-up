@@ -28,7 +28,7 @@
  function observeFigure(image,trigger,figure,title){
   const frame=trigger.closest('.study-figure-frame');if(!frame)return()=>{};
   frame.classList.add('figure-video-inline-frame');const anchor=document.createElement('span');anchor.className='figure-video-inline-anchor';frame.append(anchor);let dispose;
-  const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();dispose=attach({figure,title,before:anchor,quiet:true,buttonClass:'fvp-action figure-video-inline'});}});observer.observe(frame);
+  const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();dispose=attach({image,figure,title,before:anchor,quiet:true,buttonClass:'fvp-action figure-video-inline'});}});observer.observe(frame);
   const binding={trigger,dispose:()=>{observer.disconnect();dispose?.();anchor.remove();frame.classList.remove('figure-video-inline-frame');inlineBindings.delete(binding);}};inlineBindings.add(binding);return binding.dispose;
  }
  const removed=new MutationObserver(()=>{for(const binding of inlineBindings)if(!binding.trigger.isConnected)binding.dispose();});removed.observe(document.body,{childList:true,subtree:true});
@@ -37,6 +37,71 @@
   if(s.audioToken)void root.MagicAudioFocus?.completeTransient(s.audioToken,{resume:false});s.unmount();
   if(!fromHistory&&history.state?.figureVideoPlayer===s.key){returning=true;history.back();}
  }
+ function installEndCard(video, options, practice, status) {
+  const panel = document.createElement('section');
+  panel.className = 'fvp-finale';
+  panel.hidden = true;
+  panel.innerHTML = `<div class="fvp-flashcard" aria-hidden="true"><canvas width="380" height="250"></canvas></div>
+    <div class="fvp-finale-copy"><h3 lang="bn" tabindex="-1">চলুন, একটি কুইজ হয়ে যাক!</h3>
+    <p class="fvp-invite">Una domanda sulla figura appena vista.</p>
+    <button class="fvp-start" type="button"><span lang="bn">কুইজ শুরু করুন</span><span>Inizia il quiz</span></button>
+    <div class="fvp-exercise" hidden><p class="fvp-question" tabindex="-1"></p>
+    <div class="fvp-choices"><button type="button" value="true">Vero</button><button type="button" value="false">Falso</button></div>
+    <p class="fvp-result" aria-live="polite"></p></div>
+    <button class="fvp-replay" type="button">Rivedi il video</button></div>`;
+  video.after(panel);
+  const title = panel.querySelector('h3'), intro = panel.querySelector('.fvp-invite');
+  const start = panel.querySelector('.fvp-start'), exercise = panel.querySelector('.fvp-exercise');
+  const question = panel.querySelector('.fvp-question'), result = panel.querySelector('.fvp-result');
+  const choices = [...panel.querySelectorAll('.fvp-choices button')];
+  const replay = panel.querySelector('.fvp-replay');
+  const art = panel.querySelector('canvas'), image = options.image;
+  if (image?.complete && image.naturalWidth) {
+    const scale = Math.min(art.width / image.naturalWidth, art.height / image.naturalHeight);
+    const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+    art.getContext('2d').drawImage(image, (art.width-w)/2, (art.height-h)/2, w, h);
+  } else {
+    art.parentElement.hidden = true;
+  }
+  const hasQuiz = Boolean(practice?.question && typeof practice.correct === 'boolean');
+  video.addEventListener('ended', () => {
+    if (!video.isConnected) return;
+    video.hidden = true;
+    panel.hidden = false;
+    status.textContent = '';
+    title.textContent = hasQuiz ? 'চলুন, একটি কুইজ হয়ে যাক!' : 'ভিডিওটি শেষ হয়েছে।';
+    title.hidden = false;
+    intro.hidden = start.hidden = !hasQuiz;
+    exercise.hidden = true;
+    result.textContent = '';
+    for (const button of choices) { button.disabled = false; delete button.dataset.result; }
+    title.focus({preventScroll:true});
+  });
+  start.onclick = () => {
+    start.hidden = intro.hidden = title.hidden = true;
+    question.textContent = practice.question;
+    exercise.hidden = false;
+    question.focus({preventScroll:true});
+  };
+  for (const button of choices) button.onclick = () => {
+    const right = button.value === String(practice.correct);
+    for (const choice of choices) {
+      choice.disabled = true;
+      if (choice.value === String(practice.correct)) choice.dataset.result = 'correct';
+      else if (choice === button) choice.dataset.result = 'wrong';
+    }
+    result.textContent = right ? 'Corretto! উত্তরটি সঠিক।' :
+      (practice.correct ? 'La risposta corretta è Vero.' : 'La risposta corretta è Falso.');
+    replay.focus({preventScroll:true});
+  };
+  replay.onclick = () => {
+    panel.hidden = true;
+    video.hidden = false;
+    video.currentTime = 0;
+    video.focus();
+    void video.play().catch(() => { status.textContent = 'Premi play per rivedere il video.'; });
+  };
+ }
  function open(options,value,trigger){
   if(active||returning)return;
   const overlay=document.createElement('div');overlay.className='fvp-overlay';
@@ -44,6 +109,13 @@
   overlay.querySelector('h2').textContent=options.title;const video=overlay.querySelector('video'),exit=overlay.querySelector('.fvp-action'),status=overlay.querySelector('[role=status]'),retry=overlay.querySelector('.fvp-retry');
   video.addEventListener('contextmenu',event=>event.preventDefault());
   const s={video,trigger,controller:new AbortController(),key:crypto.randomUUID()};active=s;
+  video.addEventListener('ended', () => {
+    if (s.audioToken) void root.MagicAudioFocus?.completeTransient(s.audioToken,{resume:false});
+    s.audioToken = null;
+    if (document.fullscreenElement === video) void document.exitFullscreen().catch(() => {});
+    if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
+  });
+  installEndCard(video,options,value.practice,status);
   exit.onclick=()=>close();video.src=value.url;
   video.addEventListener('play',()=>{if(s.audioToken&&root.MagicAudioFocus?.isCurrent(s.audioToken))return;document.querySelectorAll('audio,video').forEach(media=>{if(media!==video)media.pause();});root.speechSynthesis?.cancel();s.audioToken=root.MagicAudioFocus?.beginTransient({key:'figure-video',stop:()=>video.pause()});});
   video.onerror=()=>{status.textContent='Il video non si apre. Controlla la connessione e riprova.';retry.hidden=false;};

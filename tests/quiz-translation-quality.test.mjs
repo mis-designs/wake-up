@@ -102,7 +102,7 @@ test("study mode treats synchronized V3 translations as authoritative before aut
   assert.match(source, /fingerprint\(row\) === fingerprint\(question\)/);
   assert.match(source, /resolved\.questionBnStandard \|\| resolved\.questionBnEasy \|\| resolved\.questionBn/);
   assert.match(source, /if \(!usableBanglaTranslation\(help\.translation\)\)[\s\S]*?loadAutomaticTranslation\(question\)/);
-  assert.match(source, /TRADUZIONE BANGLA · BACKUP AUTOMATICO/);
+  assert.match(source, /if \(verifiedTranslation && help\?\.translationSource === "automatic"\)[\s\S]*?note\.textContent = "Traduzione automatica"/);
   assert.doesNotMatch(source, /loadOnDemandTranslation/);
   assert.match(source, /requestIdleCallback\(prewarmHelpLibrary/);
   assert.doesNotMatch(source, /REMOTE_HELP_TIMEOUT_MS|Promise\.race/);

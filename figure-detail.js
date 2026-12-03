@@ -108,7 +108,7 @@ function open(image, trigger) {
   });
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'hidden', 'class'] });
   active = { routeHref: location.href, image, trigger, spacer, unmount, observer, ownsHistory, historyKey, scroll };
-  active.videoDispose=window.MagicFigureVideo?.attach({figure:id,title:detail?.italian||'Video della figura',before:closeButton,buttonClass:'figure-detail-close'});
+  active.videoDispose=window.MagicFigureVideo?.attach({image,figure:id,title:detail?.italian||'Video della figura',before:closeButton,buttonClass:'figure-detail-close'});
 }
 
 function enhance(image) {

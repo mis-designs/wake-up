@@ -32,7 +32,7 @@ test("shared Italian display casing preserves source spelling after the first le
   assert.equal(display.uppercase("pedoni ciclisti"), "PEDONI CICLISTI");
 });
 
-test("keywords precede uppercase chapter and topic tags across help surfaces", () => {
+test("keywords precede chapter and topic context across help surfaces", () => {
   const reviewPanel = section(quizScript, "function renderReviewTranslationPanel", "function fallbackReviewTranslationHelp");
   const studyHelp = section(studyScript, "function renderHelp", "function renderWordDetail");
 
@@ -40,19 +40,22 @@ test("keywords precede uppercase chapter and topic tags across help surfaces", (
   assert.ok(reviewPanel.indexOf("panel.appendChild(wordsGroup)") < reviewPanel.indexOf("panel.appendChild(context)"));
   assert.equal((reviewPanel.match(/panel\.appendChild\(context\)/gu) || []).length, 1);
   assert.ok(studyHelp.indexOf("wordsSection.appendChild(words)") < studyHelp.indexOf("wordsSection.appendChild(detail)"));
-  assert.ok(studyHelp.indexOf("container.appendChild(wordsSection)") < studyHelp.indexOf("if (context) container.appendChild(context)"));
+  assert.ok(studyHelp.indexOf("container.appendChild(wordsSection)") < studyHelp.indexOf("container.append(footer)"));
   assert.match(helpStyles, /\.quiz-help-context\s*\{[^}]*margin-top:\s*8px;/u);
-  assert.match(readFileSync(new URL("../study-quiz.css", import.meta.url), "utf8"), /\.study-context span\[lang="it"\]\s*\{\s*text-transform:\s*uppercase;/u);
+  assert.match(studyHelp, /createElement\("dl"\)/);
+  assert.match(studyHelp, /\["Capitolo", chapter\], \["Argomento", topic\]/);
 });
 
 test("quiz and study renderers use the shared Italian case owner", () => {
   for (const source of [quizScript, helpScript, studyScript]) {
     assert.match(source, /MagicItalianDisplay\.initialUppercase/u);
-    assert.match(source, /MagicItalianDisplay\.uppercase/u);
+    if (source !== studyScript) assert.match(source, /MagicItalianDisplay\.uppercase/u);
   }
 
-  assert.ok(quizPage.indexOf("italian-display.js?v=1") < quizPage.indexOf("quiz.js?v=88-headlight"));
-  assert.ok(studyPage.indexOf("italian-display.js?v=1") < studyPage.indexOf("study-quiz.js?v=40-r2-figures"));
-  assert.match(worker, /CACHE_NAME = "magicbook-pwa-v242-desktop-help"/u);
+  for (const [page, file] of [[quizPage, "quiz.js"], [studyPage, "study-quiz.js"]]) {
+    const script = page.match(new RegExp('src="(' + file.replace(".", "\\.") + '\\?[^"]+)"'))?.[1];
+    assert.ok(script && page.indexOf("italian-display.js?v=1") < page.indexOf(script));
+    assert.ok(worker.includes("/" + script));
+  }
   assert.match(worker, /\/italian-display\.js\?v=1/u);
 });

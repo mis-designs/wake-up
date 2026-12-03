@@ -1,5 +1,5 @@
 import { studyChapters, studyPage, studySelection, allAudioIdentity } from "../lib/all-study.mjs";
-import { drawAllQuiz, allQuizClaims, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
+import { figureVideoPractice, drawAllQuiz, allQuizClaims, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
 import figureVideos from '../lib/figure-video.cjs';
 import crypto from "crypto";
 import { gallerySnapshot, resolveGalleryRow, invalidateGallery } from '../lib/video-gallery.mjs';
@@ -65,7 +65,8 @@ export async function serveFigureVideo(figure, req, res) {
   const match=/^(?:fig)?([1-9][0-9]{0,4})$/.exec(String(figure||''));
   const row=match&&figureVideos.resolveFigureVideoRow('fv_'+match[1]);
   if(!row)return {available:false};
-  return serveQuizVideo({action:'getQuizVideo',row,master:false,allowFigureRead:true},req,res);
+  const video = await serveQuizVideo({action:'getQuizVideo',row,master:false,allowFigureRead:true},req,res);
+  return video.available ? { ...video, practice: figureVideoPractice(row.number) } : video;
 }
 const {
   QUIZ_AUDIO_IDENTITY_VERSION,

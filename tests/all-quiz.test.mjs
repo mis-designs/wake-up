@@ -45,3 +45,14 @@ test("included catalogue draws and grades the issued questions in every selectio
   }
   assert.equal((await call("POST",{action:"refreshQuizSession",mode:"allquiz"})).statusCode,401);
 });
+
+test("every video figure offers a practice question from that exact illustration", async () => {
+  const { figureVideoPractice } = await import("../lib/all-quiz.mjs");
+  const figures = JSON.parse(readFileSync(new URL("../lib/figure-video-catalog.json", import.meta.url)));
+  for (const {number} of figures) {
+    const prompt = figureVideoPractice(number);
+    assert.ok(rows.some(row => row.figure === "/img_sign/" + number + ".png" &&
+      row.question === prompt.question && row.correct === prompt.correct));
+  }
+  assert.equal(figureVideoPractice(999999), null);
+});
