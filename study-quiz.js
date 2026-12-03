@@ -5,6 +5,7 @@
   const TRIAL_MODE = window.location.pathname.replace(/\/+$/, "") === "/studia-quiz/prova-gratis";
   const studyParams = new URLSearchParams(location.search);
   let chooserMotion;
+  let studyPageSummary = "";
   const allStudy = !TRIAL_MODE && !QUIZBANK_MODE && studyParams.get("bank") === "all";
   const studyTopic = studyParams.get("topic") || "";
   const studyPageNumber = studyParams.get("page") || "1";
@@ -618,7 +619,7 @@
   }
 
   function showPicker({ updateHistory = false, scroll = true } = {}) {
-    document.body.classList.remove("study-topic-directory");
+    document.body.classList.remove("study-topic-directory", "study-topic-reader");
     clearStudyTheory();
     chooserMotion?.abort();
     document.getElementById("study-directory")?.classList.add("hidden");
@@ -882,6 +883,14 @@
     return controls;
   }
 
+  function setSplitBadge(badge, label, value) {
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    const result = document.createElement("strong");
+    result.textContent = value;
+    badge.append(caption, " ", result);
+  }
+
   function renderQuestion(question, index) {
     const card = document.createElement("article");
     card.className = "study-question-card";
@@ -894,8 +903,14 @@
     meta.className = "study-question-meta";
     const number = document.createElement("span");
     number.className = "study-question-number";
-    number.textContent = QUIZBANK_MODE ? String(index + 1).padStart(2, "0") : `DOMANDA ${(allStudy ? (Number(studyPageNumber) - 1) * 25 : 0) + index + 1}`;
-    if (QUIZBANK_MODE) number.setAttribute("aria-label", `Domanda ${index + 1}`);
+    if (allStudy) {
+      setSplitBadge(number, "Domanda", (Number(studyPageNumber) - 1) * 25 + index + 1);
+    } else if (QUIZBANK_MODE) {
+      number.textContent = String(index + 1).padStart(2, "0");
+      number.setAttribute("aria-label", "Domanda " + (index + 1));
+    } else {
+      number.textContent = "DOMANDA " + (index + 1);
+    }
     meta.appendChild(number);
     const answer = answerLabel(question.correct);
     if (answer && QUIZBANK_MODE && window.MagicQuizBankSheet) {
@@ -903,7 +918,8 @@
     } else if (answer) {
       const badge = document.createElement("span");
       badge.className = `study-answer ${answer === "Vero" ? "is-true" : "is-false"}`;
-      badge.textContent = `RISPOSTA: ${answer.toUpperCase()}`;
+      if (allStudy) setSplitBadge(badge, "Risposta", answer);
+      else badge.textContent = `RISPOSTA: ${answer.toUpperCase()}`;
       meta.appendChild(badge);
     }
     main.appendChild(meta);
@@ -965,7 +981,9 @@
       window.location.href = trialOfferUrl("Spiegazioni audio complete");
     });
     const help = actionButton("study-action-help", "Traduzione e parole chiave", "文");
-    if (document.documentElement.classList.contains("android-webview")) {
+    if (allStudy) {
+      help.lastElementChild.textContent = "Traduzione";
+    } else if (document.documentElement.classList.contains("android-webview")) {
       help.lastElementChild.textContent = "বাংলা";
       help.lastElementChild.lang = "bn";
       help.setAttribute("aria-label", "বাংলা · Traduzione e parole chiave");
@@ -1009,6 +1027,17 @@
       explanation.surface._uploadButton = upload;
       upload.addEventListener("click", () => openQuizBankAudioRecorder(question, explanation, upload));
       actions.insertBefore(upload, help);
+    }
+    if (allStudy) {
+      const row = document.createElement("div");
+      row.className = "study-reader-controls";
+      const languages = document.createElement("div");
+      languages.className = "study-reader-languages";
+      languages.setAttribute("role", "group");
+      languages.setAttribute("aria-label", "Lingua di ascolto");
+      languages.append(italian, bangla);
+      row.append(languages, help);
+      actions.prepend(row);
     }
     main.appendChild(actions);
     card.appendChild(main);
@@ -2193,7 +2222,7 @@
     });
     elements.count.textContent = query
       ? `${visible} di ${questions.length} domande`
-      : `${questions.length} domande da studiare`;
+      : studyPageSummary || `${questions.length} domande da studiare`;
     elements.emptySearch.classList.toggle("hidden", visible !== 0);
     if (QUIZBANK_MODE) {
       const clear = document.getElementById("quizbank-clear-search");
@@ -2511,9 +2540,26 @@
     }
     bar.replaceChildren(...links);
     bar.hidden = false;
-    elements.search.placeholder = "Cerca in questa pagina";
-    elements.readerTitle.textContent = data.title;
-    elements.count.textContent = data.total + " domande · Pagina " + studyPageNumber + " di " + data.pages;
+    const rawTitle = data.title.trim();
+    const topicTitle = rawTitle === "isola traffico" ? "Isola di traffico"
+      : rawTitle.charAt(0).toLocaleUpperCase("it") + rawTitle.slice(1);
+    const chapterLabel = document.createElement("span");
+    chapterLabel.className = "study-reader-chapter-label";
+    chapterLabel.textContent = "Capitolo " + String(currentChapter).padStart(2, "0");
+    const name = document.createElement("span");
+    name.textContent = topicTitle;
+    elements.title.replaceChildren(chapterLabel, " ", name);
+    document.title = topicTitle + " | " + chapterLabel.textContent;
+    document.body.classList.add("study-topic-reader");
+    elements.reader.setAttribute("aria-labelledby", "study-title");
+
+    elements.search.placeholder = "Cerca quiz";
+    const searchLabel = elements.search.closest("label").querySelector(".sr-only");
+    searchLabel.textContent = data.pages > 1 ? "Cerca quiz nella pagina corrente" : "Cerca quiz";
+    studyPageSummary = data.total + (data.total === 1 ? " domanda" : " domande")
+      + " · " + toBanglaNumber(data.total) + "টি প্রশ্ন";
+    if (data.pages > 1) studyPageSummary += " · Pagina " + studyPageNumber + " di " + data.pages;
+    elements.count.textContent = studyPageSummary;
   }
 
   function renderStudyRoute(options = {}) {

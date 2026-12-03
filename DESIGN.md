@@ -632,3 +632,7 @@ Use the topic’s own quiz figure next to its bilingual title. Preserve the silh
 All Quiz catalog cards display Italian and Bangla question counts together. The chapter accent follows the subject across the catalog and reader. Topic signs keep their silhouettes and the card itself is the navigation target.
 
 In the All Quiz topic directory the chapter title is centered in the header. Each card uses its own quiz figure, a reviewed subject illustration or the chapter artwork, in that order. These catalog illustrations never change the figure used to grade a question.
+
+In the All Quiz reader the top bar centers the chapter number and topic name at equal size in dark ink and green. Question and answer labels use complementary diagonal segments, with explicit Vero/Falso text. Center the question total above search and display pagination only for multiple pages.
+
+All Quiz groups the two audio languages into equal halves next to Traduzione. The question badge shares the Vero green and reserves a centered number segment.
