@@ -1,6 +1,7 @@
 import { normalizeExplanationFigureKey } from "./quiz-explanation-availability.mjs";
 import {
   QUIZ_FIGURE_PRESENTATION_VERSION,
+  TOPIC_FIGURE_PRESENTATION,
   renderNumberlessQuizFigure
 } from "./quiz-figure-image.mjs";
 import {
@@ -89,7 +90,7 @@ function getDynamicAsset(query = {}) {
       path: `Figure/${figure}.jpg`,
       contentType: "image/png",
       figure,
-      figurePresentation: QUIZ_FIGURE_PRESENTATION_VERSION
+      figurePresentation: query.presentation === TOPIC_FIGURE_PRESENTATION ? TOPIC_FIGURE_PRESENTATION : QUIZ_FIGURE_PRESENTATION_VERSION
     };
   }
 
@@ -159,8 +160,8 @@ export default async function handler(req, res) {
       return res.status(204).end();
     }
 
-    const responseBuffer = selectedAsset.figurePresentation === QUIZ_FIGURE_PRESENTATION_VERSION
-      ? await renderNumberlessQuizFigure(selectedObject.buffer, { figure: selectedAsset.figure })
+    const responseBuffer = selectedAsset.figurePresentation
+      ? await renderNumberlessQuizFigure(selectedObject.buffer, { figure: selectedAsset.figure, presentation: selectedAsset.figurePresentation })
       : selectedObject.buffer;
 
     res.setHeader("Content-Type", selectedAsset.contentType);

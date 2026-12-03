@@ -618,6 +618,7 @@
   }
 
   function showPicker({ updateHistory = false, scroll = true } = {}) {
+    document.body.classList.remove("study-topic-directory");
     clearStudyTheory();
     chooserMotion?.abort();
     document.getElementById("study-directory")?.classList.add("hidden");
@@ -780,11 +781,11 @@
     return "";
   }
 
-  function assetUrl(figure) {
+  function assetUrl(figure, presentation = "numberless-v2") {
     return `/api/asset?${new URLSearchParams({
       kind: "figure",
       figure: String(figure || "").trim(),
-      presentation: "numberless-v2"
+      presentation
     })}`;
   }
 
@@ -2283,11 +2284,24 @@
     return "/studia-quiz?" + new URLSearchParams({bank: "all", ...params});
   }
 
-  function questionCountLabel(count) {
-    return count + (count === 1 ? " domanda" : " domande");
+  // Chapter IDs are shared with the All Quiz catalog and its reader.
+  function chapterAccent(id) {
+    const groups = {
+      blue: [4, 8, 20],
+      red: [2, 3, 5, 11, 14, 21, 22],
+      amber: [7, 9, 18],
+      slate: [1, 6, 10, 13, 16, 25],
+      teal: [12, 15, 17, 19, 24],
+      violet: [23]
+    };
+    return Object.keys(groups).find(color => groups[color].includes(Number(id))) || "slate";
   }
 
-  function studyLink(title, detail, href, bn = false, countLabel = "") {
+  if (allStudy && studyParams.has("chapter")) {
+    document.body.dataset.studyAccent = chapterAccent(studyParams.get("chapter"));
+  }
+
+  function studyLink(title, detail, href, bn = false, total = null, chapterId = "") {
     const link = document.createElement("a");
     link.className = "study-chapter";
     link.href = href;
@@ -2298,21 +2312,32 @@
     const small = document.createElement("small");
     small.textContent = detail;
     if (bn) small.lang = "bn";
-    if (countLabel) {
+    link.append(copy);
+    if (total !== null) {
       link.classList.add("study-catalog-row");
       const line = document.createElement("span");
       line.className = "study-catalog-title";
       const count = document.createElement("span");
       count.className = "study-catalog-count";
-      count.textContent = countLabel;
+      const italian = document.createElement("span");
+      italian.textContent = total + (total === 1 ? " domanda" : " domande");
+      const bangla = document.createElement("span");
+      bangla.lang = "bn";
+      bangla.textContent = toBanglaNumber(total) + "টি প্রশ্ন";
+      count.append(italian, bangla);
+      if (chapterId) {
+        const chapter = document.createElement("span");
+        chapter.textContent = "Capitolo " + chapterId;
+        count.prepend(chapter);
+      }
       line.append(strong, count);
       copy.append(line, small);
     } else {
       copy.append(strong, small);
+      const arrow = document.createElement("img");
+      arrow.src = "/icons/next.png"; arrow.alt = ""; arrow.className = "study-system-arrow";
+      link.append(arrow);
     }
-    const arrow = document.createElement("img");
-    arrow.src = "/icons/next.png"; arrow.alt = ""; arrow.className = "study-system-arrow";
-    link.append(copy, arrow);
     return link;
   }
 
@@ -2385,6 +2410,28 @@
     syncMotion();
   }
 
+  function catalogArt(chapter, figure, overview = false) {
+    const image = new Image();
+    const cover = "/assets/video-class/study-chapters/chapter-" + String(chapter).padStart(2, "0") + ".webp";
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    const coverClass = overview ? "study-catalog-art" : "study-topic-cover";
+    if (figure) {
+      image.className = "study-topic-figure";
+      if (/\/5\d{2}\.png$/.test(figure)) image.classList.add("study-road-diagram");
+      image.addEventListener("error", () => {
+        image.className = coverClass;
+        image.src = cover;
+      }, {once: true});
+      image.src = assetUrl(figure, "topic-cutout-v1");
+    } else {
+      image.className = coverClass;
+      image.src = cover;
+    }
+    return image;
+  }
+
   async function showStudyDirectory(chooseBank) {
     showPicker({scroll: false});
     const ownRequest = loadRequestId;
@@ -2417,26 +2464,30 @@
       saveAccessToken(data.accessToken, data.accessTokenExpiresAt);
       const chapter = data.chapters.find(c => c.id === studyParams.get("chapter"));
       if (studyParams.has("chapter") && !chapter) throw new Error("invalid_study_selection");
-      const heading = document.createElement("h2");
-      heading.textContent = chapter ? chapter.title : "All Quiz";
       const grid = document.createElement("div"); grid.className = "study-chapter-grid";
       if (chapter) {
-        grid.append(studyLink("Tutto il capitolo", "পুরো অধ্যায়", studyUrl({chapter:chapter.id,read:"1"}), true, questionCountLabel(chapter.count)));
-        for (const topic of chapter.topics) grid.append(studyLink(topic.title, topic.titleBn, studyUrl({chapter:chapter.id,topic:topic.id,read:"1"}), true, questionCountLabel(topic.count)));
+        const entire = studyLink("Tutto il capitolo", "পুরো অধ্যায়", studyUrl({chapter:chapter.id,read:"1"}), true, chapter.count);
+        entire.append(catalogArt(chapter.id, chapter.id === "1" ? "/img_sign/558.png" : ""));
+        grid.append(entire);
+        for (const topic of chapter.topics) {
+          const link = studyLink(topic.title, topic.titleBn, studyUrl({chapter:chapter.id,topic:topic.id,read:"1"}), true, topic.count);
+          link.append(catalogArt(chapter.id, topic.figure || topic.referenceFigure));
+          grid.append(link);
+        }
       } else {
         for (const c of data.chapters) {
-          const link = studyLink(c.title, c.titleBn, studyUrl({chapter:c.id}), true, "Capitolo " + c.id + " · " + questionCountLabel(c.count));
-          const art = new Image();
-          art.alt = ""; art.loading = "lazy"; art.className = "study-catalog-art";
-          art.src = "/assets/video-class/study-chapters/chapter-" + String(c.id).padStart(2, "0") + ".webp";
-          link.insertBefore(art, link.lastElementChild);
+          const link = studyLink(c.title, c.titleBn, studyUrl({chapter:c.id}), true, c.count, c.id);
+          link.dataset.studyAccent = chapterAccent(c.id);
+          link.append(catalogArt(c.id, "", true));
           grid.append(link);
         }
       }
       root.classList.remove("study-bank-picker");
-      root.replaceChildren(heading, grid);
+      root.replaceChildren(grid);
       root.classList.remove("hidden");
-      elements.title.textContent = "All Quiz";
+      document.body.classList.toggle("study-topic-directory", Boolean(chapter));
+      elements.title.textContent = chapter ? chapter.title : "All Quiz";
+      document.title = chapter ? chapter.title + " | All Quiz" : "All Quiz";
     } catch (error) {
       if (ownRequest !== loadRequestId) return;
       elements.error.classList.remove("hidden");

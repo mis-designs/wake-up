@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { getFigureDetail } from "../figure-catalog.mjs";
 import { createHmac } from "node:crypto";
 import master from "../lib/master-admin.cjs";
 import { allAudioIdentity, studyChapters, studyPage } from "../lib/all-study.mjs";
@@ -19,8 +21,24 @@ async function request(attrs, accessToken, method = "GET", quizSessionToken = ""
     [method==="GET"?"query":"body"]:{phone,deviceId,...attrs}},res);
   return res;
 }
+test("catalog artwork covers every chapter and never assigns a reference diagram to a quiz question", () => {
+  for (const chapter of studyChapters()) {
+    const cover = new URL("../assets/video-class/study-chapters/chapter-" + chapter.id.padStart(2, "0") + ".webp", import.meta.url);
+    assert.ok(existsSync(cover), chapter.title);
+    for (const topic of chapter.topics.filter(t => t.referenceFigure)) {
+      assert.ok(getFigureDetail(topic.referenceFigure), topic.title);
+      assert.equal(topic.figure, "");
+    }
+  }
+  const road = studyChapters().find(c => c.id === "1").topics.find(t => t.title === "strada definizione");
+  assert.equal(road.referenceFigure, "/img_sign/558.png");
+  assert.ok(studyPage("1", road.id).quiz.every(q => !q.figure));
+});
+
 test("every All Books row has a topic, unique id, graded answer and Bengali translation", () => {
   const ids = new Set();
+  const obligation = studyChapters().find(chapter => chapter.id === "4");
+  assert.equal(obligation.topics.find(topic => topic.title === "direzione destra").figure, "/img_sign/95.png");
   for (const chapter of studyChapters()) {
     assert.match(chapter.titleBn, /[\u0980-\u09ff]/);
     assert.equal(chapter.count,chapter.topics.reduce((n,t)=>n+t.count,0));

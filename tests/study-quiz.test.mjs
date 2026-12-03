@@ -72,7 +72,7 @@ test("study figures use the shared numberless source and keep their failure reco
 
   assert.match(source, /figure\.className = "study-figure-frame"[\s\S]*?figure\.appendChild\(image\)[\s\S]*?main\.appendChild\(figure\)/u);
   assert.match(source, /image\.addEventListener\("error", \(\) => figure\.remove\(\), \{ once: true \}\)/u);
-  assert.match(source, /kind:\s*"figure"[\s\S]*?presentation:\s*"numberless-v2"/u);
+  assert.match(source, /function assetUrl\(figure, presentation = "numberless-v2"\)[\s\S]*?kind: "figure",[\s\S]*?\bpresentation\s*\}/u);
   assert.match(styles, /\.study-figure-frame\s*\{[^}]*position:\s*relative;[^}]*overflow:\s*hidden;[^}]*background:\s*#fff;/u);
   assert.doesNotMatch(styles, /\.study-figure-frame::after/u);
 });

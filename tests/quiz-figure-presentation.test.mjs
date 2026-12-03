@@ -87,16 +87,30 @@ test("figure delivery stays in the shared API and returns the correct lossless m
   assert.equal(QUIZ_FIGURE_PRESENTATION_VERSION, "numberless-v2");
   await assert.rejects(renderNumberlessQuizFigure(Buffer.from("not-an-image")));
   const api = source("../api/asset.js");
-  assert.match(api, /figurePresentation:\s*QUIZ_FIGURE_PRESENTATION_VERSION/u);
-  assert.match(api, /selectedAsset\.figurePresentation === QUIZ_FIGURE_PRESENTATION_VERSION/u);
-  assert.match(api, /await renderNumberlessQuizFigure\(selectedObject\.buffer, \{ figure: selectedAsset\.figure \}\)/u);
+  assert.ok(api.includes("query.presentation === TOPIC_FIGURE_PRESENTATION ? TOPIC_FIGURE_PRESENTATION : QUIZ_FIGURE_PRESENTATION_VERSION"));
+  assert.ok(api.includes("renderNumberlessQuizFigure(selectedObject.buffer, { figure: selectedAsset.figure, presentation: selectedAsset.figurePresentation })"));
   assert.match(api, /`Figure\/\$\{figure\}\.jpg`,\s*contentType: "image\/png"/u);
 });
 
 test("every figure consumer bypasses cached rectangular covers", () => {
-  for (const path of ["../quiz.js", "../study-quiz.js", "../src/learning-insights.js", "../aggiungi-spiegazioni.js"]) {
+  assert.ok(source("../study-quiz.js").includes('function assetUrl(figure, presentation = "numberless-v2")'));
+  for (const path of ["../quiz.js", "../src/learning-insights.js", "../aggiungi-spiegazioni.js"]) {
     assert.match(source(path), /kind:\s*"figure"[\s\S]{0,180}presentation:\s*(?:QUIZ_FIGURE_PRESENTATION|"numberless-v2")/u, path);
     assert.doesNotMatch(source(path), /numberless-v1/u);
   }
   assert.doesNotMatch(source("../study-quiz.css"), /\.study-figure-frame::after/u);
+});
+
+test("topic thumbnails remove exterior paper and preserve the enclosed white inside a sign", async () => {
+  const original = readFileSync(new URL("fixtures/quiz-figures/fig40.jpg", import.meta.url));
+  const options = {figure: "fig40", presentation: "topic-cutout-v1"};
+  const rendered = await renderNumberlessQuizFigure(original, options);
+  assert.equal(await renderNumberlessQuizFigure(original, options), rendered);
+  const {data, info} = await sharp(rendered).raw().toBuffer({resolveWithObject: true});
+  assert.equal(info.channels, 4);
+  assert.ok(info.width <= 384 && info.height <= 384);
+  assert.equal(data.at(-1), 0);
+  const center = 4 * (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2));
+  assert.equal(data[center + 3], 255);
+  assert.ok(Math.min(...data.subarray(center, center + 3)) >= 250);
 });

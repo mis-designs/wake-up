@@ -100,13 +100,59 @@ function numberRegions(data, width, height, expectedDigits) {
   return regions;
 }
 
-export async function renderNumberlessQuizFigure(input, { figure = "" } = {}) {
-  const digest = createHash("sha256").update(input).digest("hex");
-  const key = JSON.stringify([QUIZ_FIGURE_PRESENTATION_VERSION, String(figure), digest]);
-  return figureRenderCache.run(key, () => transformNumberlessQuizFigure(input, figure));
+export const TOPIC_FIGURE_PRESENTATION = "topic-cutout-v1";
+
+// Remove only light paper connected to an outer edge. Enclosed white arrows, symbols
+// and sign interiors retain their original colour. Bound the fill queue to thumbnail size.
+async function topicCutout(rgb, info) {
+  const {data, info: thumb} = await sharp(rgb, {raw: info})
+    .resize({width: 384, height: 384, fit: "inside", withoutEnlargement: true})
+    .ensureAlpha().raw().toBuffer({resolveWithObject: true});
+  const {width, height} = thumb;
+  const queue = new Uint32Array(width * height);
+  let head = 0, tail = 0;
+  function clearPaper(i) {
+    const k = i * 4;
+    if (data[k + 3] && Math.min(data[k], data[k + 1], data[k + 2]) >= 238) {
+      data[k + 3] = 0;
+      queue[tail++] = i;
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    clearPaper(x);
+    clearPaper((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    clearPaper(y * width);
+    clearPaper(y * width + width - 1);
+  }
+  while (head < tail) {
+    const i = queue[head++], x = i % width;
+    if (x > 0) clearPaper(i - 1);
+    if (x + 1 < width) clearPaper(i + 1);
+    if (i >= width) clearPaper(i - width);
+    if (i + width < queue.length) clearPaper(i + width);
+  }
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!data[(y * width + x) * 4 + 3]) continue;
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+  }
+  const image = sharp(data, {raw: thumb});
+  if (right >= left) image.extract({left, top, width: right - left + 1, height: bottom - top + 1});
+  return image.png().toBuffer();
 }
 
-async function transformNumberlessQuizFigure(input, figure) {
+export async function renderNumberlessQuizFigure(input, { figure = "", presentation = QUIZ_FIGURE_PRESENTATION_VERSION } = {}) {
+  const digest = createHash("sha256").update(input).digest("hex");
+  const key = JSON.stringify([presentation, String(figure), digest]);
+  return figureRenderCache.run(key, () => transformNumberlessQuizFigure(input, figure, presentation));
+}
+
+async function transformNumberlessQuizFigure(input, figure, presentation) {
   const image = sharp(input, { failOn: "error", limitInputPixels: MAX_INPUT_PIXELS }).autoOrient();
   const metadata = await image.metadata();
   if (!metadata.width || !metadata.height || !["jpeg", "png"].includes(metadata.format)) {
@@ -122,6 +168,7 @@ async function transformNumberlessQuizFigure(input, figure) {
       data.fill(255, (y * info.width + region.left) * 3, (y * info.width + region.right + 1) * 3);
     }
   }
+  if (presentation === TOPIC_FIGURE_PRESENTATION) return topicCutout(data, info);
   // Lossless output preserves every decoded source pixel outside the digits.
   // If the label cannot be separated confidently, preserve the whole figure.
   return sharp(data, { raw: info }).png().toBuffer();

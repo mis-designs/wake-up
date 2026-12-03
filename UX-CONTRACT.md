@@ -587,3 +587,9 @@ On wide screens the illustrated chapter index has at most two columns, each with
 On the signed-in mobile home, keep the full Quiz Bank Bangla caption on one line at normal text size. On short portrait screens, reduce artwork and vertical spacing so the customer shortcuts and sponsor fit together. Allow scrolling with enlarged text.
 
 Show the existing Video Class cover below both quiz covers at the chooser entry points. Keep its full artwork on mobile and desktop. Center the Bangla heading above the covers and render it and its question mark with the same Hadi Rounded face.
+
+Use the topic’s own quiz figure next to its bilingual title. Preserve the silhouette and enclosed whites on a transparent background. Omit the thumbnail when the topic lacks a representative figure.
+
+All Quiz catalog cards display Italian and Bangla question counts together. The chapter accent follows the subject across the catalog and reader. Topic signs keep their silhouettes and the card itself is the navigation target.
+
+In the All Quiz topic directory the chapter title is centered in the header. Each card uses its own quiz figure, a reviewed subject illustration or the chapter artwork, in that order. These catalog illustrations never change the figure used to grade a question.
