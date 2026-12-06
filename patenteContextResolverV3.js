@@ -192,22 +192,81 @@
     return { ...entry, bn: meaning, simple_bn: explanation, tts_bn: meaning + "। " + explanation };
   }
 
+  // Keep the entire meaning, including a negation at the end of a Bangla clause.
   function shortBangla(entry) {
-    const value = String(entry?.bn || "").trim().replace(/\s+/gu, " ");
-    if (!value) return "";
-    const words = value.split(/\s+/u).filter(Boolean);
-    if (value.length <= 64 && words.length <= 7) return value;
-
-    const firstClause = value
-      .split(/[,،;:।.!?]/u)
-      .map(part => part.trim())
-      .find(Boolean);
-    if (firstClause && firstClause.length <= 48 && firstClause.split(/\s+/u).length <= 5) {
-      return firstClause;
-    }
-
-    return words.slice(0, 4).join(" ");
+    return String(entry?.bn || "").trim().replace(/\s+/gu, " ");
   }
+
+  function reviewWord(word, questionText, position) {
+    const term = normalizeItalian(word.italian);
+    const beam = term.match(/^(?:(?:fari|proiettori|luci|luce)(?: a luce)? )?(anabbagliant[ei]|abbagliant[ei])$/u);
+    if (beam && (term.includes(" ") || /বিম/u.test(word.bangla))) {
+      const dipped = beam[1].startsWith("an");
+      const bangla = dipped ? "লো বিম" : "হাই বিম";
+      const simpleBn = dipped ? "হেডলাইটের যে আলো নিচের দিকে পড়ে ( লো বিম )।"
+        : "দূরের রাস্তা দেখার জন্য হেডলাইটের আলো ( হাই বিম )।";
+      return { ...word, bangla, simpleBn, simpleIt: dipped ? "Il fascio anabbagliante dei fari." : "Il fascio di profondità dei fari.", ttsBn: simpleBn };
+    }
+    if (!REVIEWED_TERMS.has(term)) return word;
+    let before, after;
+    if (Number.isInteger(position)) {
+      before = normalizeItalian(questionText.slice(0, position));
+      after = normalizeItalian(questionText.slice(position + word.italian.length));
+    } else {
+      // The offline catalog has aliases but no offsets. Require a unique match.
+      const phrase = " " + normalizeItalian(questionText) + " ";
+      const token = " " + term + " ";
+      const at = phrase.indexOf(token);
+      if (at < 0 || at !== phrase.lastIndexOf(token)) return word;
+      before = phrase.slice(0, at).trim();
+      after = phrase.slice(at + token.length).trim();
+    }
+    const meaning = (bangla, simpleBn, simpleIt) => ({...word, bangla, simpleBn, simpleIt, ttsBn: simpleBn});
+    switch (term) {
+      case "superare":
+        if (/^(?:(?:il|i) limit[ei]|la velocita|la massa|il peso|(?:(?:i|gli|le) )?[0-9]+ (?:km|metri|tonnellate))\b/u.test(after)) {
+          return meaning("সীমা ছাড়ানো", "এখানে নির্দিষ্ট মাপ, ওজন বা গতির সীমা ছাড়ানোর কথা বলা হয়েছে।", "Andare oltre il valore indicato.");
+        }
+        break;
+      case "fermata":
+      case "fermate": {
+        const stop = after.match(/^(?:del |degli |dei |dell'|di (?:un |uno )?)(tram|autobus|filobus|scuolabus)\b/u);
+        if (!stop || !/(?:^| )(?:alla|alle|delle|la|le|di)$/u.test(before)) break;
+        const vehicle = {tram:"ট্রাম", autobus:"বাস", filobus:"ট্রলিবাস", scuolabus:"স্কুলবাস"}[stop[1]];
+        const plural = term === "fermate";
+        return meaning(vehicle + (plural ? " স্টপগুলো" : " স্টপ"), "যেখানে যাত্রীরা " + vehicle + " থেকে নামেন বা তাতে ওঠেন।",
+          plural ? "I punti dove salgono e scendono i passeggeri." : "Il punto dove salgono e scendono i passeggeri.");
+      }
+      case "marcia":
+        if (/^(?:bassa|alta|superiore|inferiore|inserita)\b/u.test(after) ||
+            /(?:^| )(?:cambiare|innestare|prima|seconda|terza|quarta|quinta|sesta)$/u.test(before)) {
+          return meaning("গিয়ার", "এখানে গাড়ির গিয়ার বোঝানো হয়েছে।", "Un rapporto del cambio del veicolo.");
+        }
+        break;
+      case "basse":
+      case "bassa":
+        if (/(?:^| )marc(?:ia|e)$/u.test(before)) return meaning("কম নম্বরের", "কম নম্বরের গিয়ার, যেমন প্রথম বা দ্বিতীয় গিয়ার।", "Di un rapporto basso del cambio.");
+        break;
+      case "telepass":
+        return meaning("টেলিপাস", "টেলিপাস দিয়ে টোলের টাকা স্বয়ংক্রিয়ভাবে পরিশোধ করা যায়।", "Il sistema per pagare il pedaggio in modo automatico.");
+      case "alt polizia":
+        return meaning("পুলিশের থামার নির্দেশ", "এখানে পুলিশ থামার নির্দেশ দিচ্ছে।", "L’ordine di fermarsi al posto di controllo della polizia.");
+      case "carreggiate":
+        return meaning("যান চলাচলের অংশগুলো", "রাস্তার যে অংশগুলো দিয়ে যানবাহন চলাচল করে।", "Le parti della strada destinate alla circolazione dei veicoli.");
+      case "abbagliare":
+        return meaning("আলোয় চোখ ধাঁধিয়ে দেওয়া", "তীব্র আলো চোখে পড়লে কিছুক্ষণের জন্য দেখতে অসুবিধা হয়।", "Rendere difficile la vista per qualche istante con una luce intensa.");
+      case "abbagliamento":
+        return meaning("আলোয় চোখ ধাঁধিয়ে যাওয়া", "তীব্র আলোয় চোখ ধাঁধিয়ে গেলে কিছুক্ষণের জন্য ভালো দেখা যায় না।", "La difficoltà momentanea a vedere a causa di una luce intensa.");
+      case "bastone bianco rosso":
+        return meaning("সাদা-লাল ছড়ি", "দৃষ্টি ও শ্রবণ উভয় ক্ষেত্রেই প্রতিবন্ধকতা আছে এমন পথচারী এই ছড়ি ব্যবহার করেন।", "Il bastone usato dai pedoni sordociechi.");
+      case "attraversamento pedonale non regolato":
+        return meaning("ট্রাফিক লাইট বা পুলিশের নিয়ন্ত্রণ ছাড়া পথচারী পারাপার", "এখানে পথচারী পারাপার নিয়ন্ত্রণের জন্য ট্রাফিক লাইট বা ট্রাফিক পুলিশ নেই।", "Un attraversamento senza semaforo o agente che regoli il traffico.");
+    }
+    return word;
+  }
+
+  const REVIEWED_TERMS = new Set(["superare", "fermata", "fermate", "marcia", "bassa", "basse",
+    "telepass", "alt polizia", "carreggiate", "abbagliare", "abbagliamento", "bastone bianco rosso", "attraversamento pedonale non regolato"]);
 
   function entrySemanticKey(entry) {
     if (String(entry?.id || "").startsWith("ai_kw_")) {
@@ -322,6 +381,27 @@
       });
       const words = glossary.entries.map(entry => reviewedKeyword(entry, questionText));
 
+      const visibleWords = words.map(entry => reviewWord({
+        id: entry.id,
+        meaningId: entry.meaning_id,
+        italian: entry.display_italian || displayForm(questionText, entry),
+        canonicalItalian: entry.canonical_italian,
+        canonicalKey: entry.canonical_key || normalizeItalian(entry.canonical_italian),
+        learningKey: entry.learning_key || entry.id,
+        bangla: shortBangla(entry),
+        simpleIt: entry.simple_it || "",
+        simpleBn: entry.simple_bn || "",
+        ttsBn: entry.tts_bn || "",
+        translationAuthority: entry.translation_authority || "",
+        type: entry.type,
+        mode: entry.glossary_mode || "word",
+        position: Number(entry.display_start) || 0,
+        endPosition: Number(entry.display_end) || 0,
+        hasMultipleMeanings: Boolean(entry.has_multiple_meanings),
+        confidence: entry.confidence,
+        status: entry.status
+      }, questionText, entry.display_start));
+
       return {
         quizId,
         chapter: runtime.chapters?.[quiz.chapter_id] || null,
@@ -329,28 +409,9 @@
         questionBn: quiz.question_bn_easy || quiz.question_bn || "",
         questionBnEasy: quiz.question_bn_easy || quiz.question_bn || "",
         questionBnStandard: quiz.question_bn_standard || quiz.question_bn || "",
-        ttsBn: words.map(entry => entry.tts_bn || [entry.bn, entry.simple_bn].filter(Boolean).join("। ")).join(" "),
+        ttsBn: visibleWords.map(word => word.ttsBn || [word.bangla, word.simpleBn].filter(Boolean).join("। ")).join(" "),
         glossaryAudit: glossary.audit,
-        words: words.map(entry => ({
-          id: entry.id,
-          meaningId: entry.meaning_id,
-          italian: entry.display_italian || displayForm(questionText, entry),
-          canonicalItalian: entry.canonical_italian,
-          canonicalKey: entry.canonical_key || normalizeItalian(entry.canonical_italian),
-          learningKey: entry.learning_key || entry.id,
-          bangla: shortBangla(entry),
-          simpleIt: entry.simple_it || "",
-          simpleBn: entry.simple_bn || "",
-          ttsBn: entry.tts_bn || "",
-          translationAuthority: entry.translation_authority || "",
-          type: entry.type,
-          mode: entry.glossary_mode || "word",
-          position: Number(entry.display_start) || 0,
-          endPosition: Number(entry.display_end) || 0,
-          hasMultipleMeanings: Boolean(entry.has_multiple_meanings),
-          confidence: entry.confidence,
-          status: entry.status
-        }))
+        words: visibleWords
       };
     }
 
@@ -370,6 +431,7 @@
     findLongestPhraseMatches,
     isPublishableEntry,
     shortBangla,
+    reviewWord,
     dedupeSemanticEntries
   };
 });

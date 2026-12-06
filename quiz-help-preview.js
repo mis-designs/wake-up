@@ -176,7 +176,7 @@
         simpleBn: word[3],
         ttsBn: word[5]
       }, id);
-    }));
+    }).map(word => word && (root.PatenteContextResolverV3?.reviewWord?.(word, questionText(question)) || word)));
 
     const translation = usableBangla(question?.question_bd || question?.questionBD);
     return {

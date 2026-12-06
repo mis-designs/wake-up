@@ -91,3 +91,25 @@ test("duplicate and invalid events do not inflate totals", () => {
   assert.equal(model.summary.totalAnswers, 1);
   assert.equal(model.dataQuality.rejectedEvents, 2);
 });
+
+test("personal review counts distinct questions, exposes first mistakes and follows later corrections", () => {
+  const miss = event(1, "cap3_q3", "WRONG", 8);
+  const once = buildLearningInsights([miss, miss], { now: NOW });
+  assert.equal(once.reviewQueue.length, 1);
+  assert.equal(once.reviewQueue[0].wrong, 1);
+  assert.equal(once.reviewQueue[0].answer, false);
+  assert.equal(once.reviewQueue[0].figureId, "fig57");
+  assert.equal(once.reviewQueue[0].note.kind, "example");
+  assert.match(once.reviewQueue[0].note.it, /dal veicolo che precede/);
+  assert.match(once.reviewQueue[0].translation, /[ঀ-৿]/u);
+  const events = [miss, event(2, "cap3_q3", "WRONG", 5), event(3, "cap1_q1", "WRONG", 4)];
+  const repeat = buildLearningInsights(events, { now: NOW });
+  assert.deepEqual(repeat.reviewQueue.map(q => q.wrong), [2, 1]);
+  assert.equal(repeat.reviewQueue[1].note.kind, "explanation");
+  events.push(event(4, "cap3_q3", "CORRECT", 2));
+  assert.deepEqual(buildLearningInsights(events).reviewQueue.map(q => q.id), ["cap1_q1"]);
+  assert.equal(buildLearningInsights(events).correctedQuestions, 1);
+  events.push(event(5, "cap3_q3", "WRONG", 1));
+  assert.equal(buildLearningInsights(events).correctedQuestions, 0);
+  assert.equal(buildLearningInsights(events).reviewQueue[0].wrong, 3);
+});

@@ -11,6 +11,10 @@ const studyPractice = ALL_QUIZ_MODE && new URLSearchParams(location.search).get(
 const studySelectionParams = new URLSearchParams(location.search);
 const studyReturn = new URLSearchParams({ bank: "all", chapter: studySelectionParams.get("chapters") || "1", read: "1" });
 if (studySelectionParams.has("topic")) studyReturn.set("topic", studySelectionParams.get("topic"));
+if (studySelectionParams.has("topics")) {
+  studyReturn.delete("read");
+  studyReturn.set("topics", studySelectionParams.get("topics"));
+}
 const HOME_ROUTE = studyPractice ? "/studia-quiz?" + studyReturn : ALL_QUIZ_MODE ? "/home" : QUIZBANK_MODE ? (QUIZBANK_VALID_SHEET ? `/quizbank?scheda=${Number(QUIZBANK_SHEET)}` : "/quizbank") : "/magic-book";
 if (QUIZBANK_MODE) document.querySelector(".exit-btn")?.setAttribute("aria-label", "Torna alla scheda");
 const TRIAL_MODE = window.location.pathname.replace(/\/+$/, "") === "/quiz/prova-gratis";
@@ -509,7 +513,7 @@ function buildQuizApiUrl(action, params = {}) {
   }
 
   Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
+    if (value !== undefined && value !== null && (value !== "" || key === "topics")) {
       query.set(key, value);
     }
   });
@@ -2456,7 +2460,13 @@ async function loadQuiz() {
     if (TRIAL_MODE && !TRIAL_ALLOWED_CHAPTERS.has(chapters)) throw new Error("trial_chapter_forbidden");
     quizMode = getRequestedQuizMode();
     syncNativeQuizSection();
-    const url = buildQuizApiUrl("getQuiz", { chapters, ...(studyPractice ? { topic: studySelectionParams.get("topic") || "" } : {}), mode: studyPractice ? "allstudy" : ALL_QUIZ_MODE ? "allquiz" : quizMode === "default" ? "" : quizMode });
+    const practiceScope = {};
+    if (studyPractice) {
+      for (const key of ["topic", "topics"]) {
+        if (studySelectionParams.has(key)) practiceScope[key] = studySelectionParams.get(key);
+      }
+    }
+    const url = buildQuizApiUrl("getQuiz", { chapters, ...practiceScope, mode: studyPractice ? "allstudy" : ALL_QUIZ_MODE ? "allquiz" : quizMode === "default" ? "" : quizMode });
     const data = await fetchQuizJson(url, { cache: "no-store" });
 
     if (data.accessToken && data.accessTokenExpiresAt) {

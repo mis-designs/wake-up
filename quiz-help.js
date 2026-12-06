@@ -242,7 +242,7 @@
         simpleBn: word[3] || "",
         ttsBn: word[5] || ""
       };
-    }));
+    }).map(word => word && (window.PatenteContextResolverV3?.reviewWord?.(word, question.question) || word)));
     return {
       quizId,
       contextBn: String(contextBn || "").trim(),

@@ -1362,10 +1362,29 @@ export default async function handler(req, res) {
         return await saveQuizBankAudio({ data: { phone }, identity, upload, req }, res);
       }
       const topic = req.query?.topic || "";
+      const topics = req.query?.topics;
       const selection = studySelection(chapters, topic);
-      const result = action === "getAllStudyPage" ? studyPage(chapters, topic, req.query?.page) : {
+      let draw;
+      if (topics !== undefined) {
+        if (action !== "getQuiz" || topic || typeof topics !== "string" || !topics || topics.length > 6000) {
+          return res.status(400).json({error: "invalid_study_selection"});
+        }
+        const ids = [...new Set(topics.split(","))];
+        if (ids.some(id => !selection.topics.has(id))) {
+          return res.status(400).json({error: "invalid_study_selection"});
+        }
+        // Give each chosen subject a place before filling the rest of the sheet.
+        const first = [], remaining = [];
+        for (const id of ids) {
+          const [one, ...rest] = shuffleQuestions(selection.topics.get(id).rows);
+          first.push(one);
+          remaining.push(...rest);
+        }
+        draw = shuffleQuestions([...shuffleQuestions(first), ...shuffleQuestions(remaining)].slice(0, 30));
+      }
+      const result = action === "getAllStudyPage" ? studyPage(chapters, topic, req.query?.page, req.query?.layout === "topic") : {
         title: selection.title,
-        quiz: shuffleQuestions(selection.rows).slice(0, 30)
+        quiz: (draw || shuffleQuestions(selection.rows).slice(0, 30))
           .map(({id, question, figure, chapter}) => ({id, question, figure, chapter, hasSharedAudioSource: true}))
       };
       const session = createSignedToken({phone, deviceId, purpose:"quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(result.quiz)});

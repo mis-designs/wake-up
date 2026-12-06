@@ -100,3 +100,43 @@ test("catalog, study and practice accept signed member sessions; audio writes re
   assert.throws(()=>allAudioIdentity(row.id,"Un'altra domanda",row.figure));
   assert.equal((await request({action:"saveQuizAudio",questionId:row.id,question:row.question,figure:row.figure,audioBase64:"abcd"},auth,"POST")).code,415);
 });
+
+test("a member can practice selected topics together and grade the same draw", async () => {
+  const member = token("user");
+  const chapter = studyChapters().find(c => c.id === "3");
+  const [a, b] = chapter.topics;
+  const get = topics => request({action: "getQuiz", mode: "allstudy", chapters: chapter.id, topics}, member);
+  const rows = [a, b].map(t => studyPage(chapter.id, t.id).quiz);
+  const allowed = new Map(rows.flat().map(q => [q.id, q.correct]));
+  const result = await get([a.id, b.id, a.id].join(","));
+  assert.equal(result.code, 200);
+  const ids = result.data.quiz.map(q => q.id);
+  assert.equal(new Set(ids).size, 30);
+  assert.ok(ids.every(id => allowed.has(id)));
+  assert.ok(rows.every(group => group.some(q => ids.includes(q.id))));
+  const grade = await request({action: "checkQuiz", answers: ids.map(id => ({id, answer: Number(allowed.get(id))}))}, member, "POST", result.data.quizSessionToken);
+  assert.equal(grade.data.correct, ids.length);
+  assert.equal((await get(a.id)).data.quiz.length, a.count);
+  for (const topics of ["", a.id + ",", studyChapters()[0].topics[0].id]) {
+    assert.equal((await get(topics)).code, 400);
+  }
+});
+
+test("topic layout checks every original association before joining pages", async () => {
+  for (const [chapter, topic, count, figure] of [
+    ["4", "tp0132_preavviso-direzione-destra", 29, "/img_sign/96.png"],
+    ["23", "tp0611_psicologia-traffico", 54, ""]
+  ]) {
+    const expected = [];
+    for (let p = 1; p <= Math.ceil(count / 25); p++) expected.push(...studyPage(chapter, topic, p).quiz);
+    const res = await request({action:"getAllStudyPage", chapters:chapter, topic, page:"2", layout:"topic"}, token("user"));
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.data.quiz, expected);
+    assert.deepEqual([res.data.offset, res.data.pages, res.data.total], [0, 1, count]);
+    assert.equal(res.data.sharedTopic.figure, figure);
+    assert.ok(res.data.sharedTopic.titleBn);
+  }
+  for (const topic of ["tp0091_divieto-sorpasso", ""]) {
+    assert.deepEqual(studyPage("3", topic, 1, true), studyPage("3", topic));
+  }
+});

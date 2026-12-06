@@ -22,6 +22,7 @@
     isRefreshing: false,
     selectedKey: "",
     selectedChapter: 0,
+    reviewChapter: 0,
     visibleCount: CONFIG.pageSize,
     userId: "",
     deviceId: "",
@@ -371,7 +372,7 @@
 
   function renderLocalReport(report) {
     const model = localStudyModel(report);
-    return state.mode === "errors" ? renderLocalErrors(model) : renderStudyDashboard(model);
+    return state.mode === "errors" ? renderReviewNotebook(model) : renderStudyDashboard(model);
   }
 
   // Presentation only: never upload this bounded, graded snapshot as a server model.
@@ -386,6 +387,7 @@
       item && typeof item.correct === "boolean" && item.quizId && Number.isFinite(item.at)
     ).map(item => [item.key || `${item.at}:${item.quizId}`, item])).values()].sort((a, b) => a.at - b.at);
     const latest = new Map();
+    const misses = new Map();
     const batches = new Map();
     const titles = typeof CHAPTER_TITLES !== "undefined" ? CHAPTER_TITLES : [];
     const chapters = Array.from({ length: 25 }, (_, index) => ({ chapter: index + 1,
@@ -393,6 +395,7 @@
       accuracyPct: null, status: "non_iniziato", localOnly: true }));
     entries.forEach(item => {
       latest.set(item.quizId, item);
+      if (!item.correct) misses.set(item.quizId, (misses.get(item.quizId) || 0) + 1);
       const chapter = chapters[localChapter(item.quizId) - 1];
       if (chapter) { chapter.attempts++; chapter[item.correct ? "correct" : "wrong"]++; }
       const suffix = `:${item.quizId}`;
@@ -408,9 +411,15 @@
       chapter.accuracyPct = chapter.correct / chapter.attempts * 100;
       chapter.status = "in_pratica"; // No mastery classification from a short local history.
     });
+    for (const item of latest.values()) {
+      const chapter = chapters[localChapter(item.quizId) - 1];
+      if (chapter) chapter.quizzesSeen = (chapter.quizzesSeen || 0) + 1;
+    }
+    const reviewQueue = errors.map(item => ({id:item.quizId, chapter:localChapter(item.quizId),
+      question:item.question, figureId:item.figureId, wrong:misses.get(item.quizId)})).sort((a,b) => b.wrong-a.wrong);
     const correct = entries.filter(item => item.correct).length;
     return { localOnly: true, storage: report?.storage, generatedAt: entries.at(-1)?.at || null,
-      chapters, localErrors: errors, batches: [...batches.values()].sort((a, b) => a.at - b.at),
+      chapters, reviewQueue, correctedQuestions: misses.size - errors.length, localErrors: errors, batches: [...batches.values()].sort((a, b) => a.at - b.at),
       summary: { totalAnswers: entries.length, totalCorrect: correct, totalWrong: entries.length - correct,
         overallAccuracyPct: entries.length ? correct / entries.length * 100 : null,
         uniqueQuizSeen: latest.size, activeErrors: errors.length },
@@ -481,23 +490,91 @@
         const pct = total ? clampPercent(chapter.accuracyPct) : 0;
         const value = errorsOnly ? Number(chapter.activeErrors || 0) : pct;
         const width = errorsOnly ? value / maxErrors * 100 : value;
-        return `<li><button type="button" class="li-chapter-bar ${state.selectedChapter === chapter.chapter ? "is-selected" : ""}" data-li-chapter="${chapter.chapter}" onclick="MagicBookLearningInsights.handleClick(event)" aria-expanded="${state.selectedChapter === chapter.chapter}" ${state.selectedChapter === chapter.chapter ? 'aria-controls="liChapterDetail"' : ""}><span class="li-chart-chapter-number">${String(chapter.chapter).padStart(2, "0")}</span><span class="li-chart-chapter-copy"><strong>${escapeHtml(chapter.title)}</strong><small>${errorsOnly ? `${value} ${plural(value, ...reviewNoun)}` : total ? `${Number(chapter.correct || 0)} corrette su ${total}` : model.localOnly ? "Nessun risultato recente" : "Non ancora affrontato"}</small><span class="li-chart-track ${errorsOnly ? "is-review" : ""}" aria-hidden="true"><span style="width:${width}%"></span></span></span><b>${errorsOnly ? value : total ? `${Math.round(pct)}%` : "—"}</b></button></li>`;
+        return `<li><button type="button" class="li-chapter-bar ${state.selectedChapter === chapter.chapter ? "is-selected" : ""}" data-li-chapter="${chapter.chapter}" onclick="MagicBookLearningInsights.handleClick(event)" aria-expanded="${state.selectedChapter === chapter.chapter}" ${state.selectedChapter === chapter.chapter ? 'aria-controls="liChapterDetail"' : ""}><span class="li-chart-chapter-number">${String(chapter.chapter).padStart(2, "0")}</span><span class="li-chart-chapter-copy"><strong>${escapeHtml(chapter.title)}${chapter.titleBn ? `<span class="li-road-map-bn" lang="bn">${escapeHtml(chapter.titleBn)}</span>` : ""}</strong><small>${errorsOnly ? `${value} ${plural(value, ...reviewNoun)}` : total ? `${Number(chapter.correct || 0)} corrette su ${total}` : model.localOnly ? "Nessun risultato recente" : "Non ancora affrontato"}</small><span class="li-chart-track ${errorsOnly ? "is-review" : ""}" aria-hidden="true"><span style="width:${width}%"></span></span></span><b>${errorsOnly ? value : total ? `${Math.round(pct)}%` : "—"}</b></button></li>`;
       }).join("")}</ol>` : `<div class="li-chart-empty"><p>${Number(model.summary.totalAnswers || 0) ? "Nei capitoli riconosciuti non ci sono domande da rivedere." : "Concludi un quiz per scoprire quali capitoli ripassare."}</p></div>`}
       ${model.unknownChapterAnswers ? `<p class="li-chart-footnote">${model.unknownChapterAnswers} ${plural(model.unknownChapterAnswers, "risposta è inclusa", "risposte sono incluse")} nel totale ma non nel grafico per capitolo: il capitolo non è disponibile.</p>` : ""}${chapterDetail(selected)}</section>`;
   }
 
-  function renderStudyDashboard(model) {
-    return `${dashboardHeading(model)}<div class="li-dashboard-grid">${scorePanel(model)}${activityPanel(model)}${nextStudyPanel(model)}</div>${chapterCharts(model)}`;
+  function bnCount(n) { return Number(n).toLocaleString("bn-BD"); }
+
+  function chapterName(chapter) {
+    const name = String(chapter?.title || "").toLocaleLowerCase("it");
+    return escapeHtml(name.charAt(0).toLocaleUpperCase("it") + name.slice(1));
   }
 
-  function renderLocalErrors(model) {
-    const errors = model.localErrors;
-    return `${dashboardHeading(model, true)}<div class="li-dashboard-grid">${scorePanel(model)}<section class="li-chart-card li-review-intro"><p class="li-kicker">Il tuo ripasso</p><h2>${model.summary.totalAnswers ? errors.length : "—"}<span> ${errors.length === 1 ? "domanda da rivedere" : "domande da rivedere"}</span></h2><p>Una domanda esce da questa lista quando l’ultima risposta disponibile è corretta.</p><p>Le risposte sbagliate ripetute alla stessa domanda contano una sola volta nella lista.</p></section>${nextStudyPanel(model)}</div>${chapterCharts(model, true)}
-      <section class="li-chart-card li-local-review" aria-labelledby="liReviewQuestions"><header class="li-section-heading"><div><p class="li-kicker">Rileggi e riprova</p><h2 id="liReviewQuestions">Le domande da rivedere</h2></div><span class="li-scope-tag">${Math.min(errors.length, state.visibleCount)} di ${errors.length}</span></header>${errors.length ? `<ol class="li-review-grid">${errors.slice(0, state.visibleCount).map(item => {
-        const chapter = localChapter(item.quizId);
-        const figure = reviewFigure(item.figureId);
-        return `<li class="li-local-error">${figure}<small>${chapter ? `Capitolo ${chapter}` : "Quiz"} · ${escapeHtml(formatDate(item.at))}</small><p>${escapeHtml(item.question)}</p><button class="li-secondary-action d-btn d-btn-ghost" type="button" data-li-action="${chapter ? "start-quiz" : "home"}" ${chapter ? `data-chapter="${chapter}"` : ""} onclick="MagicBookLearningInsights.handleClick(event)">${chapter ? "Allenati su questo capitolo" : "Torna a studiare"}</button></li>`;
-      }).join("")}</ol>${errors.length > state.visibleCount ? '<button class="li-secondary-action li-more d-btn d-btn-ghost" type="button" data-li-action="more" onclick="MagicBookLearningInsights.handleClick(event)">Mostra altre domande</button>' : ""}` : `<div class="li-chart-empty"><strong>${model.summary.totalAnswers ? "Nessuna domanda da rivedere nelle correzioni disponibili." : "Il tuo ripasso comincia con la prossima correzione."}</strong><p>${model.summary.totalAnswers ? "Puoi continuare con un altro capitolo." : "Se hai già fatto quiz in passato, potrebbero non essere ancora presenti in questa vista."}</p></div>`}</section>`;
+  function rankedReviewChapters(model) {
+    return model.chapters.map(chapter => {
+      const questions = model.reviewQueue.filter(q => q.chapter === chapter.chapter);
+      return {chapter, count: questions.length, repeated: questions.filter(q => q.wrong > 1).length};
+    }).filter(row => row.count).sort((a,b) => b.count - a.count || b.repeated - a.repeated || a.chapter.chapter - b.chapter.chapter);
+  }
+
+  function roadHeading(model, errors) {
+    const partial = model.localOnly ? "Su questo dispositivo · এই ডিভাইসে গত ২৪ ঘণ্টা" : model.dataQuality?.sourceTruncated ? "Storico parziale · সাম্প্রতিক ফলাফল" : state.isCached ? "Ultimi risultati salvati · সংরক্ষিত ফলাফল" : "";
+    return `<header class="li-road-heading"><h1 id="learningInsightsHeading" tabindex="-1">${errors ? "I tuoi errori" : "Statistiche"} <span lang="bn">${errors ? "আপনার ভুলগুলো" : "আপনার অগ্রগতি"}</span></h1><p>Quiz Magic Book <span lang="bn">· ম্যাজিক বুকের কুইজের ফল</span>${partial ? ` · ${partial}` : ""}</p>${resultScope(model)}</header>`;
+  }
+
+  function reviewAction(chapter, text, bangla) {
+    return `<button type="button" class="li-road-action" data-li-review-chapter="${Number(chapter)}" onclick="MagicBookLearningInsights.handleClick(event)">${text} <span lang="bn">${bangla}</span></button>`;
+  }
+
+  function practiceAction(chapter) {
+    return `<button type="button" class="li-road-action" data-li-action="start-quiz" data-chapter="${Number(chapter)}" onclick="MagicBookLearningInsights.handleClick(event)">Fai il quiz <span lang="bn">কুইজ করুন</span></button>`;
+  }
+
+  function studyRoadmap(model) {
+    const ranked = rankedReviewChapters(model);
+    const first = ranked[0];
+    const attempted = model.summary.totalAnswers;
+    const ungrouped = !first && model.reviewQueue.length > 0;
+    const next = first?.chapter || model.chapters.find(ch => !ch.attempts) || model.chapters[0];
+    const strength = model.chapters.filter(ch => ch.quizzesSeen >= 5 && ch.accuracyPct >= 80 &&
+      (ch.recentAccuracyPct ?? ch.accuracyPct) >= 80 && !ranked.some(r => r.chapter.chapter === ch.chapter))
+      .sort((a,b) => b.quizzesSeen - a.quizzesSeen || b.accuracyPct - a.accuracyPct)[0];
+    const fixed = model.correctedQuestions;
+    return `<section class="li-road-layout" aria-label="Percorso di studio"><article class="li-road-lead">
+      <p class="li-road-label">${first ? "Da ripassare per primo" : attempted ? "Prossimo allenamento" : "Il tuo primo quiz"} <span lang="bn">${first ? "আগে ঝালিয়ে নিন" : "এখান থেকে শুরু করুন"}</span></p>
+      <h2>${ungrouped ? "Le tue domande" : chapterName(next)}</h2>${!ungrouped && next.titleBn ? `<p class="li-road-chapter-bn" lang="bn">${escapeHtml(next.titleBn)}</p>` : ""}
+      ${ungrouped ? `<p>Rivedi le domande salvate su questo dispositivo.</p><p lang="bn">এই ডিভাইসে সংরক্ষিত ভুল প্রশ্নগুলো আবার দেখুন।</p>${reviewAction(0,"Apri gli errori","ভুলগুলো দেখুন")}` : first ? `<p class="li-road-reason">${first.count} ${plural(first.count,"domanda da rivedere","domande da rivedere")}${first.repeated ? ` · ${first.repeated} ${plural(first.repeated,"sbagliata","sbagliate")} più volte` : ""}.</p><p lang="bn">এই অধ্যায়ে ${bnCount(first.count)}টি প্রশ্নে আপনার শেষ উত্তর ভুল ছিল।${first.repeated ? ` এর মধ্যে ${bnCount(first.repeated)}টিতে একাধিকবার ভুল হয়েছে।` : ""}</p>${reviewAction(next.chapter,"Rivedi gli errori","ভুলগুলো দেখুন")}` :
+      `<p>${attempted ? "Nessuna domanda da rivedere nei risultati disponibili. Puoi proseguire con questo capitolo." : "Dopo il primo quiz troverai qui le domande su cui esercitarti."}</p><p lang="bn">${attempted ? "এখন ভুলের তালিকা খালি। এই অধ্যায়ে অনুশীলন করুন।" : "প্রথম কুইজের পর কোন প্রশ্নগুলো আবার অনুশীলন করবেন, তা এখানে দেখতে পাবেন।"}</p>${practiceAction(next.chapter)}`}
+      </article><aside class="li-road-strength"><p class="li-road-label">Dove vai bene <span lang="bn">যেখানে আপনি ভালো করছেন</span></p>
+      ${strength ? `<h2>${chapterName(strength)}</h2><p lang="bn">${escapeHtml(strength.titleBn || "")}</p><p>${strength.correct} risposte corrette su ${strength.attempts}.</p><p lang="bn">${bnCount(strength.quizzesSeen)}টি আলাদা প্রশ্নে অনুশীলন করেছেন। ${bnCount(strength.attempts)}টি উত্তরের মধ্যে ${bnCount(strength.correct)}টি সঠিক।</p>` :
+      `<p>Servono più domande diverse per individuare un punto di forza.</p><p lang="bn">কোন অধ্যায়ে আপনি ভালো করছেন, তা বুঝতে আরও কয়েকটি আলাদা প্রশ্নের উত্তর দিন।</p>`}
+      ${fixed ? `<div class="li-road-recovered"><strong>${fixed} ${plural(fixed,"domanda corretta","domande corrette")} al nuovo tentativo · in totale</strong><span lang="bn">সব অধ্যায় মিলিয়ে, আগে ভুল হয়েছিল এমন ${bnCount(fixed)}টি প্রশ্নের সঠিক উত্তর দিয়েছেন।</span></div>` : ""}
+      </aside></section>${ranked.length > 1 ? `<section class="li-road-follow"><h2>Poi ripassa <span lang="bn">এরপর অনুশীলন করুন</span></h2>${ranked.slice(1,3).map(row => reviewAction(row.chapter.chapter,chapterName(row.chapter) + " · " + row.count, escapeHtml(row.chapter.titleBn || "") + " · " + bnCount(row.count) + "টি প্রশ্ন")).join("")}</section>` : ""}`;
+  }
+
+  function reviewQuestion(q) {
+    const count = q.wrong > 1 ? `${q.wrong} volte · <span lang="bn">${bnCount(q.wrong)} বার ভুল</span>` : `Un errore · <span lang="bn">একবার ভুল</span>`;
+    const example = q.note?.kind === "example";
+    const note = q.note ? `<aside class="li-road-note" hidden>
+      <strong>${example ? "Una frase vera sullo stesso segnale" : "Perché"} <span lang="bn">${example ? "এই সংকেত সম্পর্কে সঠিক তথ্য" : "কারণ"}</span></strong>
+      <p>${escapeHtml(q.note.it)}</p><p lang="bn">${escapeHtml(q.note.bn)}</p></aside>` : "";
+    return `<li><small class="${q.wrong > 1 ? "li-road-repeat" : ""}">${count}</small>
+      <h3>${escapeHtml(q.question)}</h3>${reviewFigure(q.figureId)}
+      ${q.translation ? `<p lang="bn">${escapeHtml(q.translation)}</p>` : ""}
+      ${typeof q.answer === "boolean" ? `<div class="li-road-recall" data-answer="${q.answer}">
+        <button type="button" data-li-recall="true" onclick="MagicBookLearningInsights.handleClick(event)">Vero · <span lang="bn">সত্য</span></button>
+        <button type="button" data-li-recall="false" onclick="MagicBookLearningInsights.handleClick(event)">Falso · <span lang="bn">মিথ্যা</span></button>
+        <p role="status"></p>${note}</div>` : ""}</li>`;
+  }
+
+  function renderReviewNotebook(model) {
+    const ranked = rankedReviewChapters(model);
+    const selected = model.chapters.find(ch => ch.chapter === state.reviewChapter);
+    const questions = selected ? model.reviewQueue.filter(q => q.chapter === selected.chapter) : model.reviewQueue;
+    const target = selected || ranked[0]?.chapter || (!questions.length ? model.chapters[0] : null);
+    const shown = questions.slice(0, state.visibleCount);
+    return `${roadHeading(model,true)}<section class="li-road-notebook"><header><h2 id="liReviewListTitle" tabindex="-1">${selected ? chapterName(selected) : "Domande da rivedere"} <span lang="bn">${selected ? escapeHtml(selected.titleBn || "") : "আবার অনুশীলন করুন"}</span></h2><p><strong>${questions.length} ${plural(questions.length,"domanda","domande")} · <span lang="bn">${bnCount(questions.length)}টি প্রশ্ন</span></strong></p>${model.localOnly && model.summary.totalAnswers ? `<p>Risposte corrette su questo dispositivo · ${model.summary.totalCorrect} / ${model.summary.totalAnswers}</p>` : ""}<p lang="bn">একাধিকবার ভুল হওয়া প্রশ্নগুলো আগে দেখুন। কুইজে সঠিক উত্তর দিলে সেই প্রশ্নটি এই তালিকা থেকে সরে যাবে।</p></header>
+    ${selected || ranked.length > 1 ? `<div class="li-road-filters" aria-label="Filtra per capitolo">${selected ? reviewAction(0,"Vedi tutti gli errori","সব ভুল দেখুন") : ranked.map(row=>reviewAction(row.chapter.chapter,chapterName(row.chapter),escapeHtml(row.chapter.titleBn || ""))).join("")}</div>` : ""}
+    ${shown.length ? `<ol class="li-road-questions">${shown.map(reviewQuestion).join("")}</ol>` : `<p>${model.summary.totalAnswers ? "La lista di ripasso è vuota per i risultati selezionati." : "Qui compariranno le domande sbagliate nel tuo primo quiz."}</p>`}
+    ${shown.length < questions.length ? `<button type="button" class="li-road-action" data-li-action="more" onclick="MagicBookLearningInsights.handleClick(event)">Altre domande <span lang="bn">আরও দেখুন</span></button>` : ""}
+    ${target ? `<footer><strong>${chapterName(target)}</strong>${practiceAction(target.chapter)}</footer>` : ""}</section>`;
+  }
+
+  function renderStudyDashboard(model) {
+    if (Array.isArray(model.reviewQueue)) return `${roadHeading(model, false)}${studyRoadmap(model)}<div class="li-road-charts">${scorePanel(model)}${activityPanel(model)}</div>${chapterCharts(model)}`;
+    return `${dashboardHeading(model)}<div class="li-dashboard-grid">${scorePanel(model)}${activityPanel(model)}${nextStudyPanel(model)}</div>${chapterCharts(model)}`;
   }
 
   const LENSES = Object.freeze([
@@ -626,10 +703,10 @@
     const selected = resolveItem(state.selectedKey);
     const improvingCount = (model.chapters || []).filter(chapter => chapter.status === "in_miglioramento").length;
     return `
-      ${dashboardHeading(model, true)}
+      ${model.reviewQueue ? renderReviewNotebook(model) : `${dashboardHeading(model, true)}
       <div class="li-dashboard-grid">${scorePanel(model)}<section class="li-chart-card li-review-intro"><p class="li-kicker">Il tuo ripasso</p><h2>${Number(model.summary.activeErrors || 0)}<span> elementi da ripassare</span></h2><p>Domande, figure e parole individuate nelle tue risposte.</p><p>${improvingCount} capitoli in miglioramento · ${Number(model.summary.recoveredThisWeek || 0)} elementi recuperati questa settimana.</p></section>${nextStudyPanel(model)}</div>
-      ${chapterCharts(model, true)}
-      ${renderEmerging(model)}
+      ${chapterCharts(model, true)}`}
+      ${(!model.reviewQueue || emergingSignals(model).length) ? renderEmerging(model) : ""}
       <div class="li-errors-layout">
         <section class="li-error-explorer" aria-labelledby="liLensHeading">
           <header class="li-lens-head"><div><p class="li-kicker">Scegli cosa vedere</p><h2 id="liLensHeading">${escapeHtml(lens.label)}</h2></div><span>${itemsForLens(model, lens).length} ${plural(itemsForLens(model, lens).length, "elemento", "elementi")}</span></header>
@@ -640,7 +717,7 @@
           ${LENSES.filter(item => item.id !== state.lens).map(item => `<div id="li-panel-${item.id}" role="tabpanel" aria-labelledby="li-tab-${item.id}" hidden></div>`).join("")}
           <div class="li-explorer-body"><div id="li-panel-${state.lens}" class="li-list-pane" role="tabpanel" aria-labelledby="li-tab-${state.lens}" tabindex="0">${renderErrorList(model)}</div><div class="li-detail-pane">${renderErrorDetail(selected)}</div></div>
         </section>
-        ${renderPlan(model)}
+        ${!model.reviewQueue || model.plan.length ? renderPlan(model) : ""}
       </div>
       ${renderRecovered(model)}`;
   }
@@ -668,7 +745,7 @@
 
   function focusSelectorFor(element) {
     if (!element) return "";
-    const attributes = ["data-li-route", "data-li-lens", "data-li-chapter", "data-li-detail", "data-li-emerging", "data-li-plan-action", "data-li-action", "data-entity-id", "data-chapter", "data-query"];
+    const attributes = ["data-li-review-chapter", "data-li-route", "data-li-lens", "data-li-chapter", "data-li-detail", "data-li-emerging", "data-li-plan-action", "data-li-action", "data-entity-id", "data-chapter", "data-query"];
     const selector = attributes
       .filter(attribute => element.hasAttribute?.(attribute))
       .map(attribute => `[${attribute}="${cssEscape(element.getAttribute(attribute))}"]`)
@@ -1002,8 +1079,44 @@
     root.requestAnimationFrame?.(() => root.document?.querySelector(selector)?.focus({ preventScroll: true }));
   }
 
+  function recallHandler(event) {
+    const choice = event.target.closest("[data-li-recall]");
+    if (choice) {
+      const row = choice.closest(".li-road-recall");
+      const answer = row.dataset.answer;
+      const right = answer === choice.dataset.liRecall;
+      row.querySelectorAll("button").forEach(button => {
+        button.classList.toggle("is-answer", button.dataset.liRecall === answer);
+        button.classList.toggle("is-missed", !right && button === choice);
+      });
+      const note = row.querySelector(".li-road-note");
+      if (note) note.hidden = false;
+      const solution = answer === "true" ? "Vero · সত্য" : "Falso · মিথ্যা";
+      row.querySelector('[role="status"]').textContent = right ? `Corretto · সঠিক উত্তর` : `La risposta è ${solution}`;
+      return true;
+    }
+    return false;
+  }
+
   function handleClick(event) {
+    if (recallHandler(event)) return;
     if (event.currentTarget?.tagName === "A") event.preventDefault();
+    const pick = event.target.closest("[data-li-review-chapter]");
+    if (pick) {
+      const chapter = Number(pick.dataset.liReviewChapter);
+      if (state.mode !== "errors") root.showLearningErrors?.({reviewChapter: chapter});
+      else {
+        const url = new URL(root.location.href);
+        if (chapter) url.searchParams.set("capitolo", chapter);
+        else url.searchParams.delete("capitolo");
+        root.history.replaceState(root.history.state, "", url);
+        state.reviewChapter = chapter;
+        state.visibleCount = CONFIG.pageSize;
+        render();
+        focusControl("#liReviewListTitle");
+      }
+      return;
+    }
     const route = event.target.closest("[data-li-route]");
     if (route) {
       route.dataset.liRoute === "errors" ? root.showLearningErrors?.() : root.showLearningStatistics?.();
@@ -1119,6 +1232,7 @@
     state.userId = auth?.userId || "";
     state.deviceId = auth?.deviceId || "";
     state.mode = mode === "errors" ? "errors" : "statistics";
+    state.reviewChapter = Number(new URL(root.location.href).searchParams.get("capitolo")) || 0;
     state.focusHeading = options.focus !== false;
     state.selectedChapter = 0;
     state.selectedKey = "";

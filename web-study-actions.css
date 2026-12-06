@@ -564,3 +564,29 @@ html:not(.android-webview) body.app-mode #chapters .web-action-footer { min-heig
 @media (max-width: 620px) {
   #quizModeOverlay[data-quiz-view="hub"] .qms-sheet { height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top); }
 }
+
+/* Share the available height between the visible rows of the portrait member home. */
+@media (max-width: 620px) and (orientation: portrait) {
+  html:not(.android-webview) body.app-mode #home:has(> .member-home):not(.hidden) {
+    min-height: calc(100dvh - var(--member-header-height));
+    padding-block: 0 max(4px, env(safe-area-inset-bottom));
+  }
+  html:not(.android-webview) #home > .member-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: space-between;
+    row-gap: 5px;
+  }
+  html:not(.android-webview) #home > .member-home::before { content: ""; }
+  html:not(.android-webview) #home :is(.member-study, .member-layout) { display: contents; }
+  html:not(.android-webview) #home .qb-entry { margin-block: 0; }
+  html:not(.android-webview) #home .member-learning-actions:not(:empty) {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: normal;
+    margin: 0;
+    padding: 0;
+  }
+  html:not(.android-webview) #home .member-footer { padding-block-start: 0; gap: 0; }
+}

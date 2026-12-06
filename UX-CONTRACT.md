@@ -601,3 +601,18 @@ All Quiz groups the two audio languages into equal halves next to Traduzione. Th
 The translation panel opens directly with the Bengali text, followed by keyword buttons. The open keyword is highlighted and a second activation collapses its definition. Ascolta shares the definition heading row and uses the reader's audio icon. The footer pairs each chapter and topic with its translations and closes the panel with the TMM scalloped X.
 
 Alla fine del video di una figura, proporre un Vero/Falso facoltativo sulla stessa figura, con invito cortese in bangla, azione in italiano e bangla e possibilità di rivedere il video. Il ripasso resta nel lettore e non registra risposte nella simulazione in corso.
+
+In All Quiz, le schede degli argomenti aprono il lettore. Il quadratino vuoto accanto a ogni argomento diventa una rosetta con la spunta nel colore del capitolo quando lo si seleziona per il quiz. Il resto della scheda apre sempre il lettore, anche con una selezione attiva. La barra flottante è compatta e centrata. Mostra il numero di argomenti selezionati accanto ad «Avvia quiz».
+
+Nella home mobile dell'utente, lo spazio verticale disponibile viene ripartito in parti uguali tra il titolo, le righe delle schede e la barra dei servizi. Il logo sponsor resta sotto la barra, visibile nella stessa schermata.
+
+### Anteprima del ripasso personale Magic Book
+
+- Ogni domanda con ultima risposta valutata errata entra una volta nella lista, anche al primo errore. L’ultima risposta corretta nel quiz la toglie. La prova dentro Errori serve al ripasso e non aggiorna i risultati.
+- La priorità va al capitolo con più domande ancora aperte. A parità prevalgono le domande sbagliate più volte, poi il numero di capitolo. Nel capitolo si vedono prima gli errori ripetuti.
+- Un punto di forza richiede cinque domande diverse, almeno l’80% di risposte corrette complessive e recenti e nessuna domanda ancora aperta in quel capitolo. La copia locale dichiara il periodo limitato.
+- La spiegazione viene dal catalogo editoriale. Per una domanda falsa con figura si può proporre una frase verificata vera sullo stesso segnale e argomento. Una traduzione mancante resta assente. I dati personali e i tentativi restano nel flusso autenticato esistente.
+
+## All Quiz · studio per figura condivisa
+
+Nel lettore di un singolo argomento, usare una sola figura quando tutte le domande originali condividono la stessa associazione. L’intero gruppo si legge in sequenza. La figura si riduce sotto la navigazione e si può ingrandire conservando la posizione. Per un argomento privo di figura mostrare il titolo. I gruppi misti conservano le immagini delle singole domande. Una sola domanda può aprire i propri strumenti alla volta. Il comando mostra solo l’occhio e parte barrato a ogni ingresso. Toccando una domanda, le altre si attenuano e restano leggibili. L’occhio aperto ridà risalto a tutte. Un suggerimento italiano e bangla sotto la prima domanda accompagna al massimo i primi due ingressi per profilo sul dispositivo e scompare al primo utilizzo. Su PC il cartello poggia direttamente sulla pagina. Durante lo scorrimento la barra compatta mantiene 12 px di distanza dalla navigazione.

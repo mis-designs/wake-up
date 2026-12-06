@@ -3444,6 +3444,11 @@ function showLearningInsightsScreen(mode, options = {}) {
     setProfileIconVisible(false);
     setLoggedInChrome();
     setAppRoute({ screen: currentScreen }, { replace: options.replace === true });
+    if (mode === "errors" && options.reviewChapter > 0) {
+      const url = new URL(location.href);
+      url.searchParams.set("capitolo", String(options.reviewChapter));
+      history.replaceState(history.state, "", url);
+    }
     window.MagicBookLearningInsights?.show(mode, { focus: options.focus !== false });
   });
 }

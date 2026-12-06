@@ -79,6 +79,13 @@
 
   let currentChapter = null;
   let questions = [];
+  let sharedTopic = null;
+  let topicReader = null;
+  function leaveSharedTopic() {
+    topicReader?.destroy();
+    topicReader = null;
+    sharedTopic = null;
+  }
   let quizSessionToken = "";
   let quizSessionTokenExpiresAt = 0;
   let quizSessionRefreshPromise = null;
@@ -619,6 +626,7 @@
   }
 
   function showPicker({ updateHistory = false, scroll = true } = {}) {
+    leaveSharedTopic();
     document.body.classList.remove("study-topic-directory", "study-topic-reader");
     clearStudyTheory();
     chooserMotion?.abort();
@@ -662,6 +670,7 @@
   }
 
   async function openChapter(chapter, { updateHistory = true } = {}) {
+    leaveSharedTopic();
     clearStudyTheory();
     if (!Number.isInteger(chapter) || chapter < 1 || chapter > CHAPTERS.length) return;
     if (TRIAL_MODE && !TRIAL_ALLOWED_CHAPTERS.has(chapter)) {
@@ -713,7 +722,10 @@
       });
       if (allStudy) {
         query.set("action","getAllStudyPage"); query.set("page",studyPageNumber);
-        if (studyTopic) query.set("topic",studyTopic);
+        if (studyTopic) {
+          query.set("topic", studyTopic);
+          if (window.MagicStudyTopic) query.set("layout", "topic");
+        }
       }
       if (QUIZBANK_MODE) query.set("mediaIndex", "1");
       const data = await fetchStudyJson(`${API}?${query}`, {
@@ -745,6 +757,7 @@
         if (!studyVideoIdentity()) { location.replace("/home"); return; }
         setQuizBankCapabilities(data);
       }
+      sharedTopic = allStudy && data.sharedTopic || null;
       renderQuestions();
       if (allStudy) showStudyPractice(data);
       else {
@@ -757,6 +770,14 @@
       }
       elements.loading.classList.add("hidden");
       elements.reader.classList.remove("hidden");
+      if (sharedTopic) {
+        topicReader = window.MagicStudyTopic.mount({
+          reader: elements.reader, list: elements.list, learner: session.phone, topic: sharedTopic, summary: studyPageSummary,
+          imageUrl: sharedTopic.figure ? assetUrl(sharedTopic.figure, "topic-cutout-v1") : "",
+          fullSource: sharedTopic.figure ? assetUrl(sharedTopic.figure) : "", requestFigureStudy,
+          stopAudio() { stopPlayback(); closeQuizBankAudioRecorder(); }
+        });
+      }
       if (QUIZBANK_MODE) {
         quizBankReady = true;
         elements.search.value = new URLSearchParams(location.search).get("q") || "";
@@ -904,7 +925,7 @@
     const number = document.createElement("span");
     number.className = "study-question-number";
     if (allStudy) {
-      setSplitBadge(number, "Domanda", (Number(studyPageNumber) - 1) * 25 + index + 1);
+      setSplitBadge(number, "Domanda", (sharedTopic ? 0 : (Number(studyPageNumber) - 1) * 25) + index + 1);
     } else if (QUIZBANK_MODE) {
       number.textContent = String(index + 1).padStart(2, "0");
       number.setAttribute("aria-label", "Domanda " + (index + 1));
@@ -924,7 +945,7 @@
     }
     main.appendChild(meta);
 
-    if (String(question.figure || "").trim()) {
+    if (!sharedTopic && String(question.figure || "").trim()) {
       const figure = document.createElement("div");
       figure.className = "study-figure-frame";
       const image = document.createElement("img");
@@ -942,7 +963,7 @@
       main.appendChild(figure);
     }
 
-    const text = document.createElement("p");
+    const text = document.createElement(sharedTopic ? "button" : "p");
     text.className = "study-question-text notranslate";
     text.translate = false;
     text.lang = "it";
@@ -1041,7 +1062,24 @@
     }
     main.appendChild(actions);
     card.appendChild(main);
-    if (!TRIAL_MODE) observeAudioAvailability(card, question, explanation.surface);
+    if (sharedTopic) {
+      text.type = "button";
+      text.setAttribute("aria-expanded", "false");
+      actions.id = "topic-controls-" + index;
+      text.setAttribute("aria-controls", actions.id);
+      actions.hidden = true;
+      let observed = false;
+      card.setTopicOpen = open => {
+        text.setAttribute("aria-expanded", String(open));
+        actions.hidden = !open;
+        card.classList.toggle("topic-current", open);
+        if (open && !observed) {
+          observeAudioAvailability(card, question, explanation.surface);
+          observed = true;
+        }
+        if ((help.getAttribute("aria-expanded") === "true") !== open) help.click();
+      };
+    } else if (!TRIAL_MODE) observeAudioAvailability(card, question, explanation.surface);
     return card;
   }
 
@@ -1278,7 +1316,7 @@
         simpleBn: word[3] || "",
         ttsBn: word[5] || ""
       };
-    }));
+    }).map(word => word && (window.PatenteContextResolverV3?.reviewWord?.(word, question.question) || word)));
     return {
       quizId,
       translation: usableBanglaTranslation(question.question_bd || question.questionBD),
@@ -2260,6 +2298,7 @@
     elements.count.textContent = query
       ? `${visible} di ${questions.length} domande`
       : studyPageSummary || `${questions.length} domande da studiare`;
+    topicReader?.filter(Boolean(query));
     elements.emptySearch.classList.toggle("hidden", visible !== 0);
     if (QUIZBANK_MODE) {
       const clear = document.getElementById("quizbank-clear-search");
@@ -2498,6 +2537,68 @@
     return image;
   }
 
+  function enableTopicQuiz(root, grid, chapter) {
+    const links = [...grid.children];
+    const saved = new URL(location.href).searchParams.get("topics");
+    const savedIds = new Set((saved || "").split(","));
+    const chosen = new Set(chapter.topics.filter(t => savedIds.has(t.id)).map(t => t.id));
+    const footer = document.createElement("div");
+    footer.className = "study-quiz-dock";
+    const summary = document.createElement("span");
+    summary.setAttribute("role", "status");
+    const start = document.createElement("button");
+    start.type = "button";
+    start.textContent = "Avvia quiz";
+    footer.append(summary, start);
+    root.append(footer);
+
+    const options = links.map((link, index) => {
+      const topic = chapter.topics[index - 1];
+      const row = document.createElement("div");
+      row.className = "study-topic-row";
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.className = "study-topic-check";
+      check.setAttribute("aria-label", topic ? "Seleziona per il quiz: " + topic.title : "Seleziona tutto il capitolo per il quiz");
+      link.replaceWith(row);
+      row.append(check, link);
+      check.addEventListener("change", () => {
+        if (topic) {
+          if (check.checked) chosen.add(topic.id);
+          else chosen.delete(topic.id);
+        } else {
+          chosen.clear();
+          if (check.checked) chapter.topics.forEach(t => chosen.add(t.id));
+        }
+        const url = new URL(location.href);
+        if (chosen.size) url.searchParams.set("topics", [...chosen].join(","));
+        else url.searchParams.delete("topics");
+        history.replaceState(history.state, "", url);
+        updateSelection();
+      });
+      return check;
+    });
+    function updateSelection() {
+      summary.textContent = chosen.size === 1 ? "1 argomento selezionato" : chosen.size + " argomenti selezionati";
+      footer.hidden = chosen.size === 0;
+      const selection = [...chosen].join(",");
+      options.forEach((check, index) => {
+        check.checked = index ? chosen.has(chapter.topics[index - 1].id) : chosen.size === chapter.topics.length;
+        check.indeterminate = !index && chosen.size > 0 && !check.checked;
+        const url = new URL(links[index].href);
+        if (selection) url.searchParams.set("picked", selection);
+        else url.searchParams.delete("picked");
+        links[index].href = url.href;
+      });
+    }
+    start.addEventListener("click", () => {
+      if (!chosen.size) return;
+      const query = new URLSearchParams({source: "all", study: "1", chapters: chapter.id, topics: [...chosen].join(",")});
+      location.assign("/quiz?" + query);
+    });
+    updateSelection();
+  }
+
   async function showStudyDirectory(chooseBank) {
     showPicker({scroll: false});
     const ownRequest = loadRequestId;
@@ -2550,6 +2651,7 @@
       }
       root.classList.remove("study-bank-picker");
       root.replaceChildren(grid);
+      if (chapter && chapter.topics.length) enableTopicQuiz(root, grid, chapter);
       root.classList.remove("hidden");
       document.body.classList.toggle("study-topic-directory", Boolean(chapter));
       elements.title.textContent = chapter ? chapter.title : "All Quiz";
@@ -2565,7 +2667,7 @@
   }
 
   function showStudyPractice(data) {
-    const base = {chapter:String(currentChapter), ...(studyTopic ? {topic:studyTopic} : {}), read:"1"};
+    const base = {chapter:String(currentChapter), ...(studyParams.get("picked") ? {picked:studyParams.get("picked")} : {}), ...(studyTopic ? {topic:studyTopic} : {}), read:"1"};
     const bar = document.getElementById("study-practice");
     const practice = new URLSearchParams({source:"all",study:"1",chapters:base.chapter, ...(studyTopic ? {topic:studyTopic} : {})});
     document.querySelector(".study-practice-link").href = "/quiz?" + practice;
@@ -2584,7 +2686,7 @@
     chapterLabel.className = "study-reader-chapter-label";
     chapterLabel.textContent = "Capitolo " + String(currentChapter).padStart(2, "0");
     const name = document.createElement("span");
-    name.textContent = topicTitle;
+    name.textContent = sharedTopic ? CHAPTERS[currentChapter - 1] : topicTitle;
     elements.title.replaceChildren(chapterLabel, " ", name);
     document.title = topicTitle + " | " + chapterLabel.textContent;
     document.body.classList.add("study-topic-reader");
@@ -2644,6 +2746,15 @@
     history.replaceState({ ...history.state, screen: 'study' }, '', url.pathname + url.search + url.hash);
   }
 
+  async function requestFigureStudy(action, params, options) {
+    const current = getSession();
+    if (current?.phone !== session.phone || current?.deviceId !== session.deviceId) throw new Error('unauthorized');
+    const query = new URLSearchParams({ action, phone: session.phone, deviceId: session.deviceId, ...params });
+    const data = await fetchStudyJson(`${API}?${query}`, { ...options, headers: authHeaders(), cache: 'no-store' });
+    saveAccessToken(data.accessToken, data.accessTokenExpiresAt);
+    return data;
+  }
+
   async function showFigureStudy() {
     if (!FIGURE_STUDY_ENABLED) { normalizeFigureStudyLocation(); showPicker(); return; }
     showPicker({ scroll: false });
@@ -2665,14 +2776,7 @@
         if (ownRequest !== loadRequestId || !figureView) return;
         figureStudy ||= module.createFigureStudy({ root,
           identity: () => { const current = getSession(); return `${current?.phone || ''}:${current?.deviceId || ''}`; },
-          request: async (action, params, options) => {
-            const current = getSession();
-            if (current?.phone !== session.phone || current?.deviceId !== session.deviceId) throw new Error('unauthorized');
-            const query = new URLSearchParams({ action, phone: session.phone, deviceId: session.deviceId, ...params });
-            const data = await fetchStudyJson(`${API}?${query}`, { ...options, headers: authHeaders(), cache: 'no-store' });
-            saveAccessToken(data.accessToken, data.accessTokenExpiresAt);
-            return data;
-          },
+          request: requestFigureStudy,
           navigate: path => { history.pushState({ screen: 'studyFigures' }, '', path); void showFigureStudy(); },
           header: (title, subtitle) => { elements.title.textContent = title; elements.subtitle.textContent = subtitle; }
         });
@@ -2697,7 +2801,7 @@
 
   elements.back.addEventListener("click", () => {
     if (allStudy) {
-      location.href = studyParams.has("read") ? studyUrl({chapter:studyParams.get("chapter")}) :
+      location.href = studyParams.has("read") ? studyUrl({chapter:studyParams.get("chapter"), ...(studyParams.get("picked") ? {topics:studyParams.get("picked")} : {})}) :
         studyParams.has("chapter") ? studyUrl({}) : "/studia-quiz?view=chapters";
       return;
     }
@@ -2747,6 +2851,7 @@
   window.addEventListener("pagehide", event => {
     resetStudyTheory();
     sheetRequest?.abort();
+    if (!event.persisted) leaveSharedTopic();
     if (event.persisted) videoClass?.pause();
     else videoClass?.destroy();
     if (event.persisted) figureStudy?.suspend();

@@ -144,7 +144,7 @@ test("the synchronized resolver and cache versions are deployed together", () =>
   const worker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
 
   for (const source of [quizPage, studyPage, worker]) {
-    assert.match(source, /patenteContextResolverV3\.js\?v=4\.1\.0-bangla-context/u);
+    assert.match(source, /patenteContextResolverV3\.js\?v=4\.2\.0-word-senses/u);
   }
   for (const [page, name] of [[quizPage, "quiz-help"], [studyPage, "study-quiz"]]) {
     const url = page.match(new RegExp('src="(' + name + '\\.js\\?[^"]+)"'))[1];
@@ -176,4 +176,27 @@ test("overtaking includes the familiar Bangla loanword in both catalog versions"
   const local = JSON.parse(fs.readFileSync(path.join(root, "data/patente/quiz-help-runtime-v2.json"), "utf8"));
   assert.equal(local.words.w_sorpasso[3], definition);
   assert.equal(local.words.w_sorpasso[5], definition);
+});
+
+test("the full Italian context selects the Bangla sense in both glossary paths", () => {
+  for (const [question, term, expected] of [
+    ["Il carico non deve superare il limite di sagoma stabilito per ogni tipo di veicolo", "superare", "সীমা ছাড়ানো"],
+    ["La fermata del veicolo è la temporanea sospensione della marcia", "fermata", null],
+    ["Occorre prestare attenzione ai pedoni presenti alla fermata del tram", "fermata", "ট্রাম স্টপ"],
+    ["È opportuno innestare una marcia superiore", "marcia", "গিয়ার"],
+    ["Durante la marcia si accendono i fari", "marcia", null],
+    ["Il conducente può superare un autobus", "superare", null],
+    ["In discesa è opportuno procedere con marce basse", "basse", "কম নম্বরের"],
+    ["La strada è composta da due carreggiate", "carreggiate", "যান চলাচলের অংশগুলো"],
+    ["Le luci anabbaglianti sono accese", "luci anabbaglianti", "লো বিম"]
+  ]) {
+    const item = entry("w", term);
+    const word = Resolver.create(runtimeFor(question,[item])).resolve({id:"q00220",question}).words[0];
+    const legacy = Resolver.reviewWord({italian:term,bangla:item.bn}, question);
+    assert.equal(word.bangla, expected || item.bn, question);
+    assert.equal(legacy.bangla, word.bangla);
+    if (expected) assert.equal(word.ttsBn, word.simpleBn);
+  }
+  const whole = "ট্রাফিক লাইট বা ট্রাফিক পুলিশ দিয়ে নিয়ন্ত্রিত নয় এমন পথচারী পারাপার";
+  assert.equal(Resolver.shortBangla({bn: whole}), whole);
 });

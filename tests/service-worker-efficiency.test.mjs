@@ -55,7 +55,8 @@ function harness({ cacheBroken = false } = {}) {
 
 test("warm versioned files avoid network calls without changing bytes", async () => {
   const h = harness();
-  const asset = "/learning-sync.js?v=6-local-review";
+  const asset = h.versioned.find(url => url.startsWith("/learning-sync.js?"));
+  assert.ok(asset);
   const first = await (await h.dispatch(asset)).text();
   for (let i = 0; i < 10; i++) assert.equal(await (await h.dispatch(asset)).text(), first);
   assert.equal(h.requests.length, 1);
@@ -63,10 +64,12 @@ test("warm versioned files avoid network calls without changing bytes", async ()
 
 test("new versions, explicit reloads and unversioned assets still use the network", async () => {
   const h = harness();
-  await h.dispatch("/learning-sync.js?v=6-local-review");
+  const asset = h.versioned.find(url => url.startsWith("/learning-sync.js?"));
+  assert.ok(asset);
+  await h.dispatch(asset);
   await h.dispatch("/learning-sync.js?v=4-new-release");
-  await h.dispatch("/learning-sync.js?v=6-local-review", { cache: "reload" });
-  await h.dispatch("/learning-sync.js?v=6-local-review", { cache: "no-store" });
+  await h.dispatch(asset, { cache: "reload" });
+  await h.dispatch(asset, { cache: "no-store" });
   await h.dispatch("/icons/mg_logo.png");
   await h.dispatch("/icons/mg_logo.png");
   assert.equal(h.requests.length, 6);

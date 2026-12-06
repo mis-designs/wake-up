@@ -37,5 +37,6 @@ test('desktop presentation is shipped before the help controller and precached c
   const html = read('quiz.html'), worker = read('service-worker.js');
   assert.ok(html.indexOf('quiz-help-desktop.js?v=1-allbooks') < html.indexOf('quiz-help.js?v=20261030-quizbank'));
   assert.match(worker, /"\/quiz-help-desktop.js\?v=1-allbooks"/);
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/);
+  const controller = html.match(/src="(quiz-help\.js\?v=[^"]+)"/)[1];
+  assert.ok(worker.includes('"/' + controller + '"'));
 });

@@ -1205,3 +1205,67 @@ body.learning-insights-mode :where(
   #learningInsightsScreen .li-error-row > button > .li-state { grid-area: state; }
   #learningInsightsScreen .li-error-row > button > .li-disclosure { grid-area: disclosure; }
 }
+
+/* Guided study and the personal mistake notebook share one reading order. */
+#learningInsightsScreen .li-road-heading h1 {display:flex;align-items:baseline;gap:.45em;flex-wrap:wrap;font-size:clamp(1.65rem,3vw,2.4rem);line-height:1.15;letter-spacing:-.04em}
+#learningInsightsScreen .li-road-heading h1 span,
+#learningInsightsScreen .li-road-follow h2 span,
+#learningInsightsScreen .li-road-notebook h2 span {font-size:.7em;color:#406254;letter-spacing:normal}
+#learningInsightsScreen .li-road-heading>p {font-size:.85rem;color:#486054;margin:.4rem 0}
+#learningInsightsScreen .li-road-heading .li-result-scope {margin:0;border:0;background:transparent;padding:0}
+#learningInsightsScreen .li-road-layout,#learningInsightsScreen .li-road-charts {display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+#learningInsightsScreen .li-road-layout>*,
+#learningInsightsScreen .li-road-notebook {padding:clamp(18px,3vw,32px);border-radius:20px;min-width:0}
+#learningInsightsScreen .li-road-lead {background:#123d32;color:#fff9e6;border-top:4px solid #c8db70}
+#learningInsightsScreen .li-road-layout h2 {font-size:clamp(1.5rem,3vw,2.4rem);line-height:1.13;color:inherit;margin:10px 0 4px;letter-spacing:-.025em}
+#learningInsightsScreen .li-road-layout p {line-height:1.5}
+#learningInsightsScreen .li-road-layout .li-road-label {font-size:.86rem;font-weight:650}
+#learningInsightsScreen .li-road-label span {display:inline-block;padding-inline-start:.5rem;border-inline-start:1px solid currentColor;margin-inline-start:.3rem}
+#learningInsightsScreen .li-road-lead .li-road-label {color:#dcf0b1}
+#learningInsightsScreen .li-road-layout .li-road-chapter-bn {font-size:1.2rem;color:#e3eacc}
+#learningInsightsScreen .li-road-lead h2~p:not([lang]),#learningInsightsScreen .li-road-strength h2~p:not([lang]) {margin-top:16px}
+#learningInsightsScreen .li-road-strength {color:#20382c;background:#eff4e9;border:1px solid #c9d8bd}
+#learningInsightsScreen .li-road-recovered {display:grid;gap:3px;border-top:1px solid #bdcdb4;margin-top:16px;padding-top:12px}
+#learningInsightsScreen .li-road-action {display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;border-radius:12px;font-size:.92rem;font-weight:650;min-height:44px;background:#1a4939;color:white;padding:9px 16px;text-align:center;line-height:1.35}
+#learningInsightsScreen .li-road-action span {font-weight:500}
+#learningInsightsScreen .li-road-lead .li-road-action {margin-top:18px;background:#ddefa5;color:#142e23}
+#learningInsightsScreen .li-road-follow,.li-road-notebook {background:#fff;border:1px solid #d5e0d8}
+#learningInsightsScreen .li-road-follow {padding:16px 20px;border-radius:16px}
+#learningInsightsScreen .li-road-follow h2,#learningInsightsScreen .li-road-notebook h2 {font-size:clamp(1.16rem,2.1vw,1.6rem)}
+#learningInsightsScreen .li-road-follow .li-road-action,#learningInsightsScreen .li-road-filters .li-road-action {margin:6px 6px 0 0;background:#f0f5f0;color:#214635;border:1px solid #ccdbcf}
+#learningInsightsScreen .li-road-notebook header {max-width:70ch;line-height:1.55}
+#learningInsightsScreen .li-road-notebook header p {margin-top:.35rem}
+#learningInsightsScreen .li-road-questions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+#learningInsightsScreen .li-road-questions>li {min-width:0;align-content:start;display:grid;gap:10px;padding:clamp(15px,2vw,24px);background:#fcfbf6;border:1px solid #e1dfd2;border-radius:14px}
+#learningInsightsScreen .li-road-questions small {font-size:.85rem;color:#536556}
+#learningInsightsScreen .li-road-questions .li-road-repeat {color:#833f15;font-weight:650}
+#learningInsightsScreen .li-road-questions h3 {font-size:1.12rem;line-height:1.4;color:#142d22}
+#learningInsightsScreen .li-road-questions .li-media-frame {height:auto;min-height:0;max-width:300px;justify-self:start}
+#learningInsightsScreen .li-road-questions .li-figure-image {height:auto;max-height:160px}
+#learningInsightsScreen .li-road-questions p[lang] {font-size:1.06rem;line-height:1.5}
+#learningInsightsScreen .li-road-recall {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#learningInsightsScreen .li-road-recall button {border:1px solid #bdcbbf;padding:8px 14px;min-height:44px;border-radius:10px;color:#213d30;background:white;font-weight:650}
+#learningInsightsScreen .li-road-recall button.is-answer {background:#194b38;border-color:#194b38;color:white}
+#learningInsightsScreen .li-road-recall button.is-missed {border-color:#a34332;color:#843224;background:#fff2eb}
+#learningInsightsScreen .li-road-recall p {flex-basis:100%;font-weight:650;color:#234c38}
+#learningInsightsScreen .li-road-recall p:empty {display:none}
+#learningInsightsScreen .li-road-notebook footer {border-top:1px solid #d7dfd8;padding-top:12px;margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+@media (max-width:720px) {
+  #learningInsightsScreen .li-road-layout,#learningInsightsScreen .li-road-charts,#learningInsightsScreen .li-road-questions {grid-template-columns:minmax(0,1fr)}
+  #learningInsightsScreen .li-road-layout {gap:10px}
+  #learningInsightsScreen .li-road-questions>li {padding:14px}
+}
+
+#learningInsightsScreen :is(.li-road-heading,.li-road-layout,.li-road-follow,.li-road-notebook) [lang="bn"] {font-family:var(--font-bn-support);letter-spacing:normal}
+
+#learningInsightsScreen .li-road-lead .li-road-action,
+#learningInsightsScreen .li-road-follow .li-road-action,
+#learningInsightsScreen .li-road-filters .li-road-action,
+#learningInsightsScreen .li-road-notebook footer .li-road-action {width:fit-content;max-width:100%}
+#learningInsightsScreen .li-road-recall {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#learningInsightsScreen .li-road-recall button {width:100%;text-align:center;box-shadow:none}
+#learningInsightsScreen .li-road-recall p[role="status"],#learningInsightsScreen .li-road-note {grid-column:1/-1}
+#learningInsightsScreen .li-road-note {border-inline-start:3px solid #6c9074;padding:8px 0 8px 12px;color:#234332;line-height:1.55}
+#learningInsightsScreen .li-road-note[hidden] {display:none}
+#learningInsightsScreen .li-road-note p {margin-top:5px}
+#learningInsightsScreen .li-road-map-bn {display:block;font:400 .9rem/1.5 var(--font-bn-support);color:#445e51}

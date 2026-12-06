@@ -642,3 +642,15 @@ The translation panel opens directly with the Bengali text, followed by keyword 
 Nel glossario italiano–bangla, tradurre i verbi modali secondo il verbo e la costruzione della domanda. Per «sorpassare» spiegare il movimento e affiancare il termine di uso comune in Bangladesh, scritto in caratteri bengalesi come ( ওভারটেক ). Usare la stessa spiegazione per l’ascolto.
 
 Alla fine del video di una figura, proporre un Vero/Falso facoltativo sulla stessa figura, con invito cortese in bangla, azione in italiano e bangla e possibilità di rivedere il video. Il ripasso resta nel lettore e non registra risposte nella simulazione in corso.
+
+In All Quiz, le schede degli argomenti aprono il lettore. Il quadratino vuoto accanto a ogni argomento diventa una rosetta con la spunta nel colore del capitolo quando lo si seleziona per il quiz. Il resto della scheda apre sempre il lettore, anche con una selezione attiva. La barra flottante è compatta e centrata. Mostra il numero di argomenti selezionati accanto ad «Avvia quiz».
+
+Nella home mobile dell'utente, lo spazio verticale disponibile viene ripartito in parti uguali tra il titolo, le righe delle schede e la barra dei servizi. Il logo sponsor resta sotto la barra, visibile nella stessa schermata.
+
+### Statistiche ed Errori · anteprima del 5 dicembre 2026
+
+Nelle viste di ripasso la domanda viene prima del grafico. Statistiche presenta il capitolo da ripassare, il motivo espresso in domande e il collegamento al quaderno personale già filtrato. Un secondo riquadro mostra un punto di forza con le risposte che lo giustificano. Il testo bangla affianca l’italiano e usa il carattere di lettura dell’app. Nel quaderno si prova Vero/Falso prima di leggere la spiegazione, quando disponibile.
+
+## All Quiz · studio per figura condivisa
+
+Nel lettore di un singolo argomento, usare una sola figura quando tutte le domande originali condividono la stessa associazione. L’intero gruppo si legge in sequenza. La figura si riduce sotto la navigazione e si può ingrandire conservando la posizione. Per un argomento privo di figura mostrare il titolo. I gruppi misti conservano le immagini delle singole domande. Una sola domanda può aprire i propri strumenti alla volta. Il comando mostra solo l’occhio e parte barrato a ogni ingresso. Toccando una domanda, le altre si attenuano e restano leggibili. L’occhio aperto ridà risalto a tutte. Un suggerimento italiano e bangla sotto la prima domanda accompagna al massimo i primi due ingressi per profilo sul dispositivo e scompare al primo utilizzo. Su PC il cartello poggia direttamente sulla pagina. Durante lo scorrimento la barra compatta mantiene 12 px di distanza dalla navigazione.

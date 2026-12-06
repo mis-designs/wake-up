@@ -38,7 +38,8 @@ function close({ fromHistory = false, restoreFocus = true } = {}) {
   state.observer.disconnect();
   // Restore the exact node: image requests, lazy-load/error listeners and pixels
   // stay with their original owner. The measured spacer kept its layout stable.
-  state.spacer.replaceWith(state.image);
+  if (state.spacer) state.spacer.replaceWith(state.image);
+  state.topicCleanup?.();
   state.trigger.setAttribute('aria-expanded', 'false');
   state.unmount({ restoreFocus });
   restoreScroll(state.scroll);
@@ -51,14 +52,14 @@ function close({ fromHistory = false, restoreFocus = true } = {}) {
   return true;
 }
 
-function open(image, trigger) {
+function open(image, trigger, topic = null) {
   if (active || consumingBack || navigator.onLine === false || document.body.classList.contains('magic-offline-active')) return;
-  const id = identity(image);
-  if (!id || !image.complete || !image.naturalWidth || trigger.closest('[inert]')) return;
+  const id = image ? identity(image) : '';
+  if ((!topic && (!id || !image.complete || !image.naturalWidth)) || trigger.closest('[inert]')) return;
   const detail = getFigureDetail(id);
   // Finish a decorative flip before measuring the thumbnail, so its placeholder
   // cannot collapse when the figure happens to be edge-on.
-  image.closest('.is-sheet-flipping')?.classList.remove('is-sheet-flipping');
+  image?.closest('.is-sheet-flipping')?.classList.remove('is-sheet-flipping');
   routeHref = location.href;
   const scroll = { href: routeHref, x: scrollX, y: scrollY, mode: history.scrollRestoration, parents: [] };
   for (let node = trigger.parentElement; node; node = node.parentElement) {
@@ -74,25 +75,41 @@ function open(image, trigger) {
     <footer><button type="button" class="figure-detail-close" aria-label="Chiudi figura"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></footer>
   </section>`;
   const card = overlay.firstElementChild;
-  if (image.classList.contains('quizbank-figure-rotated') || image.style.transform === 'rotate(90deg)') {
+  if (image?.classList.contains('quizbank-figure-rotated') || image?.style.transform === 'rotate(90deg)') {
     overlay.classList.add('figure-detail-overlay--rotated');
   }
-  overlay.querySelector('#figureDetailTitle').textContent = detail?.italian || 'Nome della figura non ancora disponibile';
-  overlay.querySelector('#figureDetailBangla').textContent = detail?.bangla || 'এই ছবির নাম এখনো যোগ করা হয়নি';
-  const spacer = document.createElement('span');
-  spacer.className = 'figure-detail-spacer';
-  spacer.setAttribute('aria-hidden', 'true');
-  const bounds = image.getBoundingClientRect();
-  spacer.style.width = `${bounds.width}px`;
-  spacer.style.height = `${bounds.height}px`;
-  image.replaceWith(spacer);
-  overlay.querySelector('.figure-detail-media').append(image);
+  overlay.querySelector('#figureDetailTitle').textContent = topic?.title || detail?.italian || 'Nome della figura non ancora disponibile';
+  overlay.querySelector('#figureDetailBangla').textContent = topic?.titleBn || detail?.bangla || 'এই ছবির নাম এখনো যোগ করা হয়নি';
+  let spacer = null;
+  if (topic?.fullSource) {
+    // The catalogue thumbnail is trimmed to the sign. Request the original resolution only on zoom.
+    const original = new Image();
+    original.alt = topic.title;
+    const media = overlay.querySelector('.figure-detail-media');
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Riprova figura';
+    original.onerror = () => media.replaceChildren(retry);
+    retry.onclick = () => { media.replaceChildren(original); original.src = topic.fullSource; };
+    media.append(original);
+    original.src = topic.fullSource;
+  } else if (image) {
+    spacer = document.createElement('span');
+    spacer.className = 'figure-detail-spacer';
+    spacer.setAttribute('aria-hidden', 'true');
+    const bounds = image.getBoundingClientRect();
+    spacer.style.width = `${bounds.width}px`;
+    spacer.style.height = `${bounds.height}px`;
+    image.replaceWith(spacer);
+    overlay.querySelector('.figure-detail-media').append(image);
+  } else overlay.querySelector('.figure-detail-media').remove();
+  const topicCleanup = topic?.addTheory(card);
   document.body.append(overlay);
   trigger.setAttribute('aria-expanded', 'true');
   const closeButton = overlay.querySelector('.figure-detail-close');
   closeButton.addEventListener('click', () => close());
   const unmount = window.MagicBookPopup.mount(overlay, {
-    focusable: () => overlay.querySelectorAll('button:not([hidden])'), initialFocus: card, returnFocus: trigger,
+    focusable: () => overlay.querySelectorAll('button:not([hidden]), summary, a[href]'), initialFocus: card, returnFocus: trigger,
     bodyClass: 'figure-detail-open', onDismiss: () => close()
   });
   const historyKey = `${Date.now()}-${id}`;
@@ -102,13 +119,13 @@ function open(image, trigger) {
     history.scrollRestoration = 'manual';
     ownsHistory = true;
   } catch { /* X/Escape still work. */ }
-  const source = image.getAttribute('src');
+  const source = image?.getAttribute('src');
   const observer = new MutationObserver(() => {
-    if (!trigger.isConnected || trigger.closest('.hidden, [hidden]') || image.getAttribute('src') !== source) close({ restoreFocus: false });
+    if (!trigger.isConnected || trigger.closest('.hidden, [hidden]') || image?.getAttribute('src') !== source) close({ restoreFocus: false });
   });
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'hidden', 'class'] });
-  active = { routeHref: location.href, image, trigger, spacer, unmount, observer, ownsHistory, historyKey, scroll };
-  active.videoDispose=window.MagicFigureVideo?.attach({image,figure:id,title:detail?.italian||'Video della figura',before:closeButton,buttonClass:'figure-detail-close'});
+  active = { routeHref: location.href, image, trigger, spacer, unmount, observer, ownsHistory, historyKey, scroll, topicCleanup };
+  if (id) active.videoDispose=window.MagicFigureVideo?.attach({image,figure:id,title:detail?.italian||'Video della figura',before:closeButton,buttonClass:'figure-detail-close'});
 }
 
 function enhance(image) {

@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { getCuratedQuizTranslation } from "./quiz-translations.mjs";
 import { LOCAL_MAGIC_BOOK_ROWS } from "./local-quiz-bank.mjs";
 
 const require = createRequire(import.meta.url);
@@ -99,6 +100,7 @@ function buildCatalog() {
         simpleBangla: String(wordRuntime[id]?.[3] || "")
       })),
       figureId,
+      answer: Number(row.correct) === 1,
       question: String(row.question || "")
     });
     rows.set(item.quizId, item);
@@ -391,6 +393,32 @@ function buildInsight({ diagnosticReady, totalAnswers, activeItems, recoveredIte
   };
 }
 
+// Use an exact question/figure/answer match before attaching bilingual study material.
+let studyIndex;
+function reviewMaterial(row) {
+  if (!studyIndex) {
+    const byQuestion = new Map();
+    const examples = new Map();
+    const study = require("./_all-study.json").questions;
+    for (const candidate of require("./_video-gallery-allbooks.json")) {
+      const [, topic, bn] = study[candidate.id] || [];
+      const figure = figureNumber(candidate.figure);
+      const lesson = JSON.stringify([topic, figure]);
+      byQuestion.set(JSON.stringify([candidate.question, figure, candidate.correct]), {bn, lesson});
+      if (figure && topic && bn && candidate.correct === true && !examples.has(lesson)) {
+        examples.set(lesson, {it: candidate.question, bn});
+      }
+    }
+    studyIndex = {byQuestion, examples};
+  }
+  const match = studyIndex.byQuestion.get(JSON.stringify([row.question, figureNumber(row.figureId), row.answer]));
+  const translation = getCuratedQuizTranslation({question: row.question}) || match?.bn || "";
+  const theory = !row.figureId && require("../lib/quiz-theory.cjs").findQuizTheory({question:row.question, correct:row.answer});
+  const contrast = !row.answer && match && studyIndex.examples.get(match.lesson);
+  const note = theory ? {kind:"explanation", ...theory.explanation} : contrast ? {kind:"example", ...contrast} : null;
+  return {translation, note};
+}
+
 export function buildLearningInsights(rawEvents, options = {}) {
   const now = Number(options.now) || Date.now();
   const events = normalizeAnswerEvents(rawEvents);
@@ -498,6 +526,15 @@ export function buildLearningInsights(rawEvents, options = {}) {
     topics: sortRisk(topics.filter(item => item.status === "attenzione")),
     recovered: recoveredItems.sort((left, right) => Date.parse(right.lastSeenAt) - Date.parse(left.lastSeenAt))
   };
+  // One currently missed question contributes one review, even with multiple linked words.
+  const reviewQueue = questions.filter(q => q.lastResult === "WRONG")
+    .sort((a, b) => b.wrong - a.wrong || Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt))
+    .map(q => {
+      const row = LEARNING_CATALOG.rows.get(q.id);
+      return {id: q.id, chapter: q.chapter, question: row.question, figureId: row.figureId,
+        answer: row.answer, ...reviewMaterial(row), wrong: q.wrong};
+    });
+  const correctedQuestions = questions.filter(q => q.wrong && q.lastResult === "CORRECT").length;
   const plan = buildPlan(activeItems, chapters, diagnosticReady);
 
   return {
@@ -520,7 +557,7 @@ export function buildLearningInsights(rawEvents, options = {}) {
     },
     journey: buildJourney(totalAnswers),
     insight: buildInsight({ diagnosticReady, totalAnswers, activeItems, recoveredItems, recentAccuracy }),
-    chapters,
+    chapters, reviewQueue, correctedQuestions,
     errors,
     plan,
     dataQuality: {
