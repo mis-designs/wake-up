@@ -7,7 +7,7 @@
 }
 .shared-topic .study-reader-toolbar > div:first-child { display: none; }
 .shared-topic.topic-searching .study-reader-toolbar > div:first-child { display: block; }
-.shared-topic .study-question-list { gap: .65rem; }
+#study-reader.shared-topic .study-question-list { gap: 8px; }
 .topic-dock {
   --topic-nav-gap: 12px;
   --topic-canvas: var(--app-palette-background, #f5f7fa);
@@ -15,7 +15,7 @@
   top: calc(var(--topic-nav-height, 0px) + var(--topic-nav-gap));
 }
 .topic-dock.topic-compact::before {
-  content: ""; position: absolute; inset: calc(0px - var(--topic-nav-gap)) 0 0;
+  content: ""; position: absolute; inset: calc(0px - var(--topic-nav-gap)) 0;
   background: var(--topic-canvas); pointer-events: none;
 }
 .topic-surface {
@@ -81,29 +81,68 @@
 .topic-compact :is(.topic-mini-all,.topic-zoom) { border-color: transparent; background: transparent; }
 .topic-compact .topic-mini-all[aria-pressed=true] { background: #17513b; }
 .topic-surface [hidden],#study-reader.shared-topic .study-actions[hidden] { display: none !important; }
-#study-reader.shared-topic .study-question-card { border-radius: 17px; box-shadow: 0 2px 6px #183e2d08; }
-#study-reader.shared-topic .study-question-main { padding: clamp(14px, 2.4vw, 21px); }
-#study-reader.shared-topic .study-question-meta { margin-bottom: 5px; }
+#study-reader.shared-topic .study-question-card {
+  --row-text: #182b23; --row-edge: #d3dad6; --row-paper: #fff;
+  --index-text: #465158;
+  background: var(--row-paper); border: 1px solid var(--row-edge); border-radius: 14px;
+  box-shadow: none;
+}
+#study-reader.shared-topic [data-verdict="true"] { --glow: 18 153 89; }
+#study-reader.shared-topic [data-verdict="false"] { --glow: 208 51 67; }
+#study-reader.shared-topic .topic-current[data-verdict] {
+  z-index: 1;
+  /* The Android theme suppresses card shadows; this halo sits outside the left edge. */
+  box-shadow: -4px 0 7px -4px rgb(var(--glow) / .58) !important;
+}
+#study-reader.shared-topic .topic-current[data-verdict]::after {
+  content: ""; pointer-events: none; position: absolute; inset: 0 auto 0 0; width: 10px;
+  background:
+    radial-gradient(ellipse 3px 52% at left center, rgb(var(--glow) / .84), transparent),
+    radial-gradient(ellipse 10px 59% at left center, rgb(var(--glow) / .38), transparent);
+}
+#study-reader.shared-topic:not(.topic-all) .study-question-card:not(.topic-current) {
+  --row-text: #586168; --row-edge: #cbd1d4; --row-paper: #e7eaec;
+  --index-text: #586168;
+}
+body.study-page.study-topic-reader #study-reader.shared-topic .study-question-main { padding: 5px 7px 5px 12px; }
+.topic-question-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px auto; align-items: center; column-gap: 2px; }
 #study-reader.shared-topic .study-question-text {
-  display: block; width: 100%; min-height: 44px; padding: .2rem 0; border: 0; border-radius: 4px;
-  background: transparent; box-shadow: none; color: #47574e; text-align: left; cursor: pointer;
-  font-family: inherit; font-size: clamp(1rem, 2vw, 1.12rem); font-weight: 590; line-height: 1.48;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline;
+  column-gap: clamp(6px, 1.5vw, 11px); width: 100%; min-height: 44px; margin: 0; padding: 5px 0;
+  border: 0; border-radius: 5px; background: transparent; box-shadow: none;
+  color: var(--row-text); cursor: pointer; text-align: left; align-content: center;
+  font: 520 clamp(1rem, 1.4vw, 1.1rem)/1.4 var(--font-ui, system-ui);
 }
-#study-reader.shared-topic :is(.topic-current .study-question-text),
-#study-reader.shared-topic.topic-all .study-question-text { color: #16271e; font-weight: 700; }
-#study-reader.shared-topic .study-question-card.topic-current { border-color: #50906f; box-shadow: inset 3px 0 #29714f, 0 4px 13px #23553f0c; }
-#study-reader.topic-focusing:not(.topic-all) .study-question-card:not(.topic-current) {
-  background: #f1f4f2; border-color: #d3ddd6; box-shadow: none;
+#study-reader.shared-topic .study-question-text span:nth-child(2) { overflow-wrap: anywhere; }
+#study-reader.shared-topic .topic-current .study-question-text,
+#study-reader.shared-topic.topic-all .study-question-text { font-weight: 690; }
+.topic-index {
+  min-width: 2.45ch; text-align: center; color: var(--index-text);
+  text-shadow: 0 1px 1px rgb(61 66 70 / .16);
+  font: 650 .82rem/1.2 var(--font-ui, system-ui); font-variant-numeric: tabular-nums;
 }
-#study-reader.topic-focusing:not(.topic-all) .study-question-card:not(.topic-current) .study-question-text { color: #53625a; }
-#study-reader.topic-focusing:not(.topic-all) .study-question-card:not(.topic-current) .study-question-meta > span {
-  --badge-ink: #546a5d; --badge-rule: #c1ccc5;
+.topic-verdict { width: 21px; height: 21px; margin-inline-end: 5px; object-fit: contain; align-self: center; }
+#study-reader.shared-topic:not(.topic-all) .study-question-card:not(.topic-current) .topic-verdict {
+  filter: saturate(.35); opacity: .8;
 }
-#study-reader.topic-focusing:not(.topic-all) .study-question-card:not(.topic-current) .study-answer.is-false {
-  --badge-ink: #80515b; --badge-rule: #d8c8cc;
+.topic-listen {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  background: transparent; border: 0; border-radius: 5px; box-shadow: none; cursor: pointer;
 }
+.topic-listen img {
+  display: block; width: 17px; height: 17px; object-fit: contain; opacity: .76;
+}
+#study-reader.shared-topic:not(.topic-all) .study-question-card:not(.topic-current) .topic-listen img {
+  opacity: .60;
+}
+#study-reader.shared-topic .topic-listen:is(:hover,:focus-visible,.is-playing,.is-loading) img {
+  opacity: 1;
+}
+.topic-listen.is-playing img { filter: invert(32%) sepia(43%) saturate(750%) hue-rotate(98deg); }
+.topic-listen.is-loading { cursor: progress; }
+#study-reader.shared-topic .study-actions:not([hidden]) { margin-block: 6px 4px; }
 .topic-focus-hint {
-  display: grid; gap: .1rem; margin-top: .3rem; padding: .2rem .7rem;
+  display: grid; gap: .1rem; margin: 3px 0 5px 2rem; padding: .12rem .6rem;
   border-inline-start: 2px solid #68a485; color: #315a46; cursor: pointer;
   font: 550 .84rem/1.45 var(--font-ui, system-ui);
 }

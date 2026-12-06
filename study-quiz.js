@@ -920,30 +920,32 @@
 
     const main = document.createElement("div");
     main.className = "study-question-main";
-    const meta = document.createElement("div");
-    meta.className = "study-question-meta";
-    const number = document.createElement("span");
-    number.className = "study-question-number";
-    if (allStudy) {
-      setSplitBadge(number, "Domanda", (sharedTopic ? 0 : (Number(studyPageNumber) - 1) * 25) + index + 1);
-    } else if (QUIZBANK_MODE) {
-      number.textContent = String(index + 1).padStart(2, "0");
-      number.setAttribute("aria-label", "Domanda " + (index + 1));
-    } else {
-      number.textContent = "DOMANDA " + (index + 1);
-    }
-    meta.appendChild(number);
     const answer = answerLabel(question.correct);
-    if (answer && QUIZBANK_MODE && window.MagicQuizBankSheet) {
-      main.appendChild(window.MagicQuizBankSheet.answerMark(answer === "Vero"));
-    } else if (answer) {
-      const badge = document.createElement("span");
-      badge.className = `study-answer ${answer === "Vero" ? "is-true" : "is-false"}`;
-      if (allStudy) setSplitBadge(badge, "Risposta", answer);
-      else badge.textContent = `RISPOSTA: ${answer.toUpperCase()}`;
-      meta.appendChild(badge);
+    if (!sharedTopic) {
+      const meta = document.createElement("div");
+      meta.className = "study-question-meta";
+      const number = document.createElement("span");
+      number.className = "study-question-number";
+      if (allStudy) {
+        setSplitBadge(number, "Domanda", ((Number(studyPageNumber) - 1) * 25) + index + 1);
+      } else if (QUIZBANK_MODE) {
+        number.textContent = String(index + 1).padStart(2, "0");
+        number.setAttribute("aria-label", "Domanda " + (index + 1));
+      } else {
+        number.textContent = "DOMANDA " + (index + 1);
+      }
+      meta.appendChild(number);
+      if (answer && QUIZBANK_MODE && window.MagicQuizBankSheet) {
+        main.appendChild(window.MagicQuizBankSheet.answerMark(answer === "Vero"));
+      } else if (answer) {
+        const badge = document.createElement("span");
+        badge.className = `study-answer ${answer === "Vero" ? "is-true" : "is-false"}`;
+        if (allStudy) setSplitBadge(badge, "Risposta", answer);
+        else badge.textContent = `RISPOSTA: ${answer.toUpperCase()}`;
+        meta.appendChild(badge);
+      }
+      main.appendChild(meta);
     }
-    main.appendChild(meta);
 
     if (!sharedTopic && String(question.figure || "").trim()) {
       const figure = document.createElement("div");
@@ -967,8 +969,42 @@
     text.className = "study-question-text notranslate";
     text.translate = false;
     text.lang = "it";
-    text.textContent = String(question.question || "");
-    main.appendChild(text);
+    const sentence = String(question.question || "");
+    if (sharedTopic) {
+      const row = document.createElement("div");
+      row.className = "topic-question-row";
+      const number = document.createElement("span");
+      number.className = "topic-index";
+      number.textContent = String(index + 1).padStart(2, "0");
+      number.setAttribute("aria-hidden", "true");
+      const wording = document.createElement("span");
+      wording.textContent = sentence;
+      text.append(number, wording);
+      text.setAttribute("aria-label", ["Domanda " + (index + 1), sentence, answer].filter(Boolean).join(". "));
+      const listen = document.createElement("button");
+      listen.type = "button";
+      listen.className = "topic-listen";
+      listen.setAttribute("aria-label", "Ascolta in italiano la domanda " + (index + 1));
+      listen.title = "Ascolta in italiano";
+      const speaker = new Image(17, 17);
+      speaker.alt = "";
+      speaker.src = "/icons/topic-listen.webp?v=2";
+      listen.append(speaker);
+      listen.addEventListener("click", () => playTts(question, "it", listen, card));
+      row.append(text, listen);
+      if (answer) {
+        card.dataset.verdict = answer === "Vero" ? "true" : "false";
+        const mark = new Image(21, 21);
+        mark.alt = "";
+        mark.className = "topic-verdict";
+        mark.src = answer === "Vero" ? "/icons/topic-vero.webp" : "/icons/topic-falso.webp?v=2";
+        row.append(mark);
+      }
+      main.append(row);
+    } else {
+      text.textContent = sentence;
+      main.appendChild(text);
+    }
 
     const actions = document.createElement("div");
     actions.className = "study-actions";
@@ -1072,7 +1108,6 @@
       card.setTopicOpen = open => {
         text.setAttribute("aria-expanded", String(open));
         actions.hidden = !open;
-        card.classList.toggle("topic-current", open);
         if (open && !observed) {
           observeAudioAvailability(card, question, explanation.surface);
           observed = true;

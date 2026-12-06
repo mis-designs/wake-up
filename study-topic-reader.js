@@ -41,7 +41,7 @@
     bn.lang = "bn";
     bn.textContent = "যে প্রশ্নটি পড়তে চান, সেটিতে ট্যাপ করুন।";
     hint.append(it, bn);
-    question.after(hint);
+    question.closest(".topic-question-row").after(hint);
     question.setAttribute("aria-describedby", hint.id);
     return function dismiss(learned) {
       if (!hint.isConnected) return;
@@ -82,6 +82,13 @@
     }
     for (const b of [all, smallAll]) b.onclick = () => toggleAll(!reader.classList.contains("topic-all"));
     toggleAll(false);
+    let focused = null;
+    function focusQuestion(card) {
+      focused?.classList.remove("topic-current");
+      focused = card;
+      focused?.classList.add("topic-current");
+    }
+    focusQuestion(list.querySelector(".study-question-card"));
     let image, thumb;
     if (imageUrl) {
       thumb = document.createElement("button");
@@ -192,7 +199,7 @@
       expanded = (image ? 151 : 20) + probe.offsetHeight + 66;
       probe.remove();
       travel = expanded - compactHeight;
-      dock.style.marginBottom = (travel + 14) + "px";
+      dock.style.marginBottom = "calc(" + travel + "px + var(--topic-nav-gap))";
       last = -1;
       paint();
     }
@@ -239,7 +246,6 @@
       if (!active) return;
       stopAudio();
       active.setTopicOpen(false);
-      reader.classList.remove("topic-focusing");
       active = null;
     }
     list.addEventListener("click", event => {
@@ -253,24 +259,28 @@
         dismissHint?.(true);
         active = card;
         card.setTopicOpen(true);
-        reader.classList.add("topic-focusing");
+        focusQuestion(card);
       }
       const delta = card.getBoundingClientRect().top - before;
       if (Math.abs(delta) > 1) window.scrollBy({top:delta, behavior:"instant"});
       const top = card.getBoundingClientRect().top;
-      const edge = dock.getBoundingClientRect().bottom + 8;
+      const edge = dock.getBoundingClientRect().bottom + parseFloat(getComputedStyle(dock).getPropertyValue("--topic-nav-gap"));
       if (opening && top < edge) window.scrollBy({top:top-edge, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
     }, {signal:life.signal});
     return {
       filter(search) {
         reader.classList.toggle("topic-searching", search);
         if (active?.classList.contains("hidden")) collapse();
+        if (!focused || focused.classList.contains("hidden")) {
+          focusQuestion(list.querySelector(".study-question-card:not(.hidden)"));
+        }
       },
       destroy() {
         life.abort(); obs.disconnect(); cancelAnimationFrame(frame);
         stopVideo?.(); data?.clear(); origin.remove(); dock.remove();
         dismissHint?.(false);
-        reader.classList.remove("shared-topic","topic-all","topic-searching","topic-focusing");
+        focusQuestion(null);
+        reader.classList.remove("shared-topic","topic-all","topic-searching");
       }
     };
   }
