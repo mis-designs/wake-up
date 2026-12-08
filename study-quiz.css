@@ -660,3 +660,11 @@ html.android-webview body.study-topic-reader #study-reader .study-reader-languag
   min-height: 44px; flex: none; padding: .4rem .8rem; border: 0; border-radius: 2rem;
   color: white; background: var(--section-ink); font: inherit; font-weight: 700; cursor: pointer;
 }
+
+[data-study-word-entry][hidden]{display:none!important}
+[data-study-word-entry]:not([hidden]){margin:0 0 16px}
+.wl-entry{position:relative;isolation:isolate;overflow:hidden;text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:100%;min-height:180px;padding:22px 6%;border:1px solid #b89451;border-radius:7px 22px 7px 7px;background:linear-gradient(115deg,#f9df92,#edc569 67%,#d1a153);color:#163b2b;box-shadow:0 3px #f7f0d7,0 4px #bcad88;cursor:pointer;text-decoration:none}
+.wl-entry em{font:italic 20px/1.3 Georgia,serif}.wl-entry>strong{font:400 clamp(36px,5vw,60px)/1.22 "Hadi Rounded",sans-serif}.wl-entry>span{display:flex;gap:12px;align-items:center;font:650 14px/1.4 system-ui;margin-top:12px}.wl-entry>span img{width:24px}
+.wl-flash{position:absolute;right:9%;top:12%;height:76%;width:25%;max-width:160px;padding:5px;border:1px solid #a68b66;border-radius:5px;transform:rotate(-8deg);background:#fff8df;box-shadow:7px 4px #53765d,13px 10px #ba6942,3px 8px 12px #69552239;display:flex;flex-direction:column}.wl-flash img{width:100%;height:0;flex:1;object-fit:cover}.wl-flash b{font:italic 600 15px/1.5 Georgia,serif;text-align:center}
+.wl-topic-entry{width:100%;min-height:62px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #c6a755;border-radius:5px 16px 5px 5px;background:#f2d794;color:#263c2e;font:650 14px system-ui;cursor:pointer;text-decoration:none}.wl-topic-entry strong{font:400 26px/1.3 "Hadi Rounded",sans-serif}
+@media(max-width:620px){.wl-entry{min-height:153px}.wl-flash{right:7%}}

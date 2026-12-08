@@ -282,6 +282,46 @@
     }
   }
 
+  // Only the destination's verified All Books session can retrieve vocabulary.
+  // Links carry a chapter identifier, never credentials from either product.
+  let wordAccessTimer;
+  function syncWordEntries() {
+    clearTimeout(wordAccessTimer);
+    const current = getSession();
+    const sameAccount = current && current.phone === session.phone && current.deviceId === session.deviceId;
+    const role = !TRIAL_MODE && !QUIZBANK_MODE && sameAccount
+      ? window.AccountRole?.status(localStorage.getItem("accessToken") || current.accessToken) : null;
+    const allowed = role?.master === true;
+    for (const slot of document.querySelectorAll("[data-study-word-entry]")) {
+      slot.hidden = !allowed;
+      if (!allowed) {
+        slot.replaceChildren();
+        continue;
+      }
+      if (slot.firstChild) continue;
+      const chapter = slot.dataset.studyWordEntry;
+      if (chapter === "capitoli") {
+        slot.append(document.getElementById("study-word-hero").content.cloneNode(true));
+      } else {
+        const link = document.createElement("a");
+        link.className = "wl-topic-entry";
+        link.href = "https://www.tmmbooks.eu/?parole=ch" + chapter.padStart(2, "0");
+        const title = document.createElement("strong");
+        title.lang = "bn"; title.textContent = "শব্দার্থ";
+        link.append(title, document.createTextNode("Impara parole"));
+        slot.append(link);
+      }
+    }
+    if (allowed) wordAccessTimer = setTimeout(syncWordEntries, Math.min(2147483647, Math.max(1, role.expires - Date.now() + 10)));
+  }
+  function wordSlot(chapter) {
+    const slot = document.createElement("div");
+    slot.dataset.studyWordEntry = String(chapter); slot.hidden = true;
+    return slot;
+  }
+  window.addEventListener("storage", syncWordEntries);
+  window.addEventListener("pageshow", syncWordEntries);
+
   function saveAccessToken(token, expiresAt) {
     if (TRIAL_MODE) return;
     if (QUIZBANK_MODE && !studyVideoIdentity()) return;
@@ -290,6 +330,7 @@
     try {
       localStorage.setItem("accessToken", token);
       localStorage.setItem("accessTokenExpiresAt", String(expiresAt));
+      syncWordEntries();
       const stored = JSON.parse(localStorage.getItem("user_session") || "{}");
       if (stored?.phone) {
         stored.accessToken = token;
@@ -770,6 +811,11 @@
       }
       elements.loading.classList.add("hidden");
       elements.reader.classList.remove("hidden");
+      elements.reader.querySelector("[data-study-word-entry]")?.remove();
+      if (!allStudy && !QUIZBANK_MODE && !TRIAL_MODE) {
+        elements.reader.prepend(wordSlot(chapter));
+        syncWordEntries();
+      }
       if (sharedTopic) {
         topicReader = window.MagicStudyTopic.mount({
           reader: elements.reader, list: elements.list, learner: session.phone, topic: sharedTopic, summary: studyPageSummary,
@@ -2360,6 +2406,11 @@
     elements.chapters.classList.add('hidden');
     document.getElementById('study-paths').classList.add('hidden');
     document.getElementById('study-hub').classList.remove('hidden');
+    const hub = document.getElementById('study-hub');
+    if (!hub.querySelector("[data-study-word-entry]")) {
+      hub.querySelector(".vc-section-heading").after(wordSlot("capitoli"));
+    }
+    syncWordEntries();
     document.getElementById('study-hub-figures').classList.toggle('hidden', !FIGURE_STUDY_ENABLED);
     document.body.classList.add('study-hub-active');
     elements.title.textContent = 'Studia';
@@ -2649,7 +2700,8 @@
       video.className = "vc-hub study-video-cover";
       video.append(document.querySelector("#study-hub .vc-hub-video").cloneNode(true));
       root.classList.add("study-bank-picker");
-      root.replaceChildren(heading, cards, video);
+      root.replaceChildren(heading, wordSlot("capitoli"), cards, video);
+      syncWordEntries();
       root.classList.remove("hidden");
       elements.title.textContent = "Studia quiz";
       animateStudyChooser(root);
@@ -2686,6 +2738,7 @@
       }
       root.classList.remove("study-bank-picker");
       root.replaceChildren(grid);
+      if (chapter) { root.prepend(wordSlot(chapter.id)); syncWordEntries(); }
       if (chapter && chapter.topics.length) enableTopicQuiz(root, grid, chapter);
       root.classList.remove("hidden");
       document.body.classList.toggle("study-topic-directory", Boolean(chapter));
