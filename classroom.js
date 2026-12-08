@@ -4,7 +4,6 @@
   const studio = $('studio'), detail = $('detail');
   const preview = window.classroomLocalPreview;
   const allBooks = document.documentElement.dataset.product === 'allbooks';
-  const libraryOrigin = 'https://www.tmmbooks.eu';
   const photoVersionMs = 5 * 60 * 1000;
   const get = key => localStorage.getItem((allBooks ? 'allBooks.' : '') + key) || '';
   function credentials() {
@@ -148,10 +147,6 @@
     const photo=state.photos[word.id];
     const box=$('detailContent'), img=el('img');
     const version=Math.floor(Date.now()/photoVersionMs);
-    const origin=allBooks && !preview ? location.origin : libraryOrigin;
-    const params=new URLSearchParams({action:'serve',wordKey:word.id,italian:word.it,concept:'1',v:String(version)});
-    const publicUrl=origin+'/api/dictionary-images?'+params;
-    const fallback=photo?.proxy ? new URL(photo.proxy,origin).href : '';
     img.alt=photo?.alt || word.it;
     img.referrerPolicy='no-referrer';
     const cancel=viewerRequest=new AbortController();
@@ -167,12 +162,14 @@
     };
     img.onerror=()=>{
       if(cancel.signal.aborted)return;
-      if(fallback && img.src!==fallback){img.src=fallback;return;}
       from?.removeAttribute('aria-busy');discoveredPhotos.delete(word.id);
       for(const button of document.querySelectorAll('[data-word-id]')) if(button.dataset.wordId===word.id)styleWord(button);
       detail.dataset.media='false';box.replaceChildren();
     };
-    img.src=photo?.url || publicUrl;
+    window.WordPhotos.read({action:'photo',wordKey:photo?.wordKey || word.id,italian:word.it,
+      concept:!photo?.wordKey,version:photo?.updatedAt || version},cancel.signal)
+      .then(blob => { if (!cancel.signal.aborted) window.WordPhotos.display(img,blob); })
+      .catch(() => img.onerror?.());
   }
   function releaseWordVideo(){
     if(wordVideoButton)window.MagicQuizVideo?.destroyButton(wordVideoButton);

@@ -720,7 +720,7 @@ function createSignedToken({ phone, deviceId, purpose, ttlMs, role = "user", cla
   };
 }
 
-function verifySignedToken(token, { phone, deviceId, purpose }) {
+export function verifySignedToken(token, { phone, deviceId, purpose }) {
   if (!token || !phone || !deviceId) return { ok: false, error: "unauthorized" };
 
   const serializedToken = String(token);

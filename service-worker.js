@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v393-verdict-edge";
+const CACHE_NAME = "magicbook-pwa-v393-verdict-edge-private-photo1";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -170,7 +170,8 @@ const STATIC_ASSETS = [
   "/patenteContextResolverV3.js?v=4.2.0-word-senses",
   "/quizHelpRuntimeV3Loader.js?v=3.0.2-translation-integrity",
   "/quiz-help-preview.js?v=1-personal-bangla-preview-context",
-  "/magic-dictionary.js?v=1.4.2-headlight&button=wordbook-pairs",
+  "/word-photo.js?v=1",
+  "/magic-dictionary.js?v=1.4.2-headlight&button=wordbook-pairs-private1",
   "/screen-protection.js?v=1.2.0",
   "/icons/no-internet.gif",
   "/icons/explain_quiz.svg",

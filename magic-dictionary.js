@@ -43,6 +43,7 @@
   let dictionaryFilter = "all";
   let dictionaryVisibleCount = PAGE_SIZE;
   let dictionaryReturnScreen = "chapters";
+  let photoIndex = new Map(), photoView;
   let inertTargets = [];
   let italianSpeechRequestId = 0;
   let italianSpeechTimer = 0;
@@ -1210,6 +1211,29 @@
       list.querySelectorAll(".magic-dictionary-audio-icon").forEach(img => {
         img.addEventListener("error", () => img.parentElement.classList.add("is-icon-missing"), { once: true });
       });
+      list.querySelectorAll('.magic-dictionary-word').forEach((card, index) => {
+        const word = visible[index];
+        const record = photoIndex.get(word.id) || photoIndex.get(word.it.trim().toLocaleLowerCase('it'));
+        if (!record) return;
+        const button = root.document.createElement('button');
+        button.type = 'button'; button.textContent = 'Foto · ছবি'; button.setAttribute('aria-expanded','false');
+        card.querySelector('.magic-dictionary-term').append(button);
+        const image = root.document.createElement('img');
+        image.hidden = true; image.alt = record.alt || word.it;
+        image.style.cssText = 'max-width:100%;height:auto;max-height:18rem;object-fit:contain';
+        card.append(image);
+        button.onclick = async () => {
+          if (!image.hidden) { image.hidden = true; button.setAttribute('aria-expanded','false'); return; }
+          button.disabled = true;
+          try {
+            const blob = await root.WordPhotos.read({action:'photo',wordKey:record.wordKey,version:record.updatedAt},photoView?.signal);
+            if (!card.isConnected) return;
+            root.WordPhotos.display(image,blob); image.hidden = false;
+            button.setAttribute('aria-expanded','true');
+          } catch { button.textContent = 'Riprova foto · আবার দেখুন'; }
+          finally { button.disabled = false; }
+        };
+      });
     }
     more.classList.toggle("hidden", visible.length >= filtered.length);
     updateGateSetting();
@@ -1228,6 +1252,9 @@
 
   async function showDictionary(options = {}) {
     stopDictionaryAudio();
+    photoView?.abort(); photoView = new AbortController();
+    const activePhotoView = photoView;
+    photoIndex.clear();
     ensureElements();
     dictionaryReturnScreen = ["home", "statistics", "errors"].includes(options.returnScreen)
       ? options.returnScreen
@@ -1248,7 +1275,13 @@
         </div>`;
     }
     try {
-      await loadCatalog();
+      const [ , pictures ] = await Promise.all([loadCatalog(),
+        root.WordPhotos?.read({action:'catalogue'},activePhotoView.signal).catch(() => [])]);
+      if (activePhotoView.signal.aborted) return;
+      for (const record of pictures || []) {
+        photoIndex.set(record.wordKey,record);
+        photoIndex.set(record.italian.trim().toLocaleLowerCase('it'),record);
+      }
       dictionaryVisibleCount = PAGE_SIZE;
       const search = root.document?.getElementById("magicDictionarySearch");
       if (search && options.query) search.value = String(options.query).slice(0, 120);
@@ -1260,6 +1293,7 @@
   }
 
   function hideDictionary() {
+    photoView?.abort(); photoIndex.clear();
     stopDictionaryAudio();
     root.document?.getElementById("magicDictionaryScreen")?.classList.add("hidden");
   }
