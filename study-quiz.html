@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="loading-ui.css?v=4-context">
   <script src="loading-ui.js?v=2-context" defer></script>
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice">
+  <link rel="stylesheet" href="/study-word-reader.css?v=1">
   <link rel="stylesheet" href="study-quiz.css?v=55-master-words">
   <link rel="stylesheet" href="study-topic-reader.css?v=9">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1">
@@ -78,11 +79,11 @@
     </nav>
     <section id="study-figures" class="figure-study hidden" aria-label="Studia segnali e figure"></section>
     <template id="study-word-hero">
-      <a class="wl-entry" href="https://www.tmmbooks.eu/?parole=capitoli">
+      <button type="button" class="wl-entry" aria-haspopup="dialog" data-open-study-words="capitoli">
         <em>Impara parole</em><strong lang="bn">শব্দ শিখুন</strong>
         <span>Scegli il capitolo <img src="/icons/next.png" alt=""></span>
         <i class="wl-flash" aria-hidden="true"><img src="/assets/video-class/study-chapters/chapter-02.webp" alt=""><b>Pericolo</b></i>
-      </a>
+      </button>
     </template>
     <template id="study-bank-options">
       <div class="study-editions">
@@ -153,6 +154,30 @@
     </section>
   </main>
 
+  <dialog id="wordLessons" aria-labelledby="wlTitle">
+    <div class="wl-shell">
+      <header class="wl-top">
+        <button type="button" class="wl-icon" id="wlBack" aria-label="Torna ai capitoli" hidden><img src="/icons/go-back.png" alt=""></button>
+        <div><h2 id="wlTitle" tabindex="-1">Impara parole</h2><p id="wlSubtitle" lang="bn"></p></div>
+        <button type="button" id="wlClose" class="wl-icon wl-close" aria-label="Chiudi"><img src="/icons/tmm-close.svg" alt=""></button>
+      </header>
+      <div class="wl-controls">
+        <input id="wlSearch" type="search" maxlength="100" aria-label="Cerca">
+        <div id="wlModes"></div>
+      </div>
+      <p id="wlStatus" role="status"></p>
+      <div id="wlResults"></div>
+      <footer id="wlPages" hidden>
+        <button type="button" id="wlPrev">Indietro</button><span id="wlPage"></span><button type="button" id="wlNext">Avanti</button>
+      </footer>
+    </div>
+  </dialog>
+  <dialog id="wlViewer" aria-label="Immagine della parola">
+    <figure><button id="wlPhotoClose" class="wl-icon wl-close" aria-label="Chiudi immagine"><img src="/icons/tmm-close.svg" alt=""></button>
+      <div class="wl-photo-scroll"><img id="wlPhoto" alt=""></div><figcaption id="wlCaption"></figcaption>
+      <button id="wlZoom" type="button" aria-pressed="false">Zoom</button></figure>
+  </dialog>
+
   <div id="study-toast" class="study-toast" aria-live="polite"></div>
 
   <script src="patenteGlossaryResolver.js?v=1.0.0"></script>
@@ -179,6 +204,7 @@
   <script src="/quiz-audio-recorder.js?v=2-study-file"></script>
   <script src="study-topic-reader.js?v=5"></script>
   <script src="/account-role.js?v=2"></script>
-  <script src="study-quiz.js?v=88-master-words&art=2e0d6787e201&media=2"></script>
+  <script src="/study-word-reader.js?v=1"></script>
+  <script src="study-quiz.js?v=89-native-words&art=2e0d6787e201&media=2"></script>
 </body>
 </html>

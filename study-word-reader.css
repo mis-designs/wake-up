@@ -1,0 +1,81 @@
+#wordLessons [hidden] {display:none!important}
+#wordLessons, #wlViewer {border:0; padding:0; color:#20382e; color-scheme:light}
+#wordLessons::backdrop, #wlViewer::backdrop {background:rgb(17 33 28 / .65); backdrop-filter:blur(4px)}
+#wordLessons {margin:auto; width:min(920px,94vw); height:min(860px,92dvh); max-height:none; max-width:none; border-radius:20px; background:#faf9f4; overflow:auto; overscroll-behavior:contain}
+#wordLessons .wl-shell {max-width:860px; margin:auto; padding:26px clamp(18px,4vw,36px) 28px}
+#wordLessons .wl-top {display:flex; align-items:center; gap:12px; margin-bottom:22px}
+#wordLessons h2, #wordLessons h3, #wordLessons p, #wlViewer figure {margin:0}
+#wordLessons h2 {font:600 clamp(24px,4vw,38px)/1.12 Georgia,serif; color:#193f31; text-wrap:balance}
+#wordLessons [lang=bn], #wlViewer [lang=bn] {font:400 18px/1.5 "Adorsho Lipi",sans-serif}
+#wordLessons #wlSubtitle {margin-top:5px;color:#516b5d}
+#wordLessons button, #wlViewer button {cursor:pointer;font:inherit;color:inherit}
+#wordLessons button:focus-visible, #wlViewer button:focus-visible, #wordLessons input:focus-visible {outline:3px solid #227553;outline-offset:2px}
+#wordLessons .wl-icon, #wlViewer .wl-icon {width:44px;height:44px;min-width:44px;padding:8px;display:grid;place-items:center;background:transparent;border:0}
+.wl-icon img {width:100%;height:100%;object-fit:contain}
+#wlClose {margin-inline-start:auto}
+#wordLessons .wl-close, #wlViewer .wl-close {background:url('/icons/native-action-scallop.svg') center / contain no-repeat}
+#wordLessons .wl-controls {display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:14px; border-bottom:1px solid #d6ddd4}
+#wlSearch {flex:1 1 190px; width:100%;min-width:0;min-height:44px;border:1px solid #aebfb4;border-radius:10px;padding:8px 12px;color:#153729;background:white;font:inherit}
+#wlModes {display:flex; flex-wrap:wrap;gap:6px}
+#wlModes button, #wlPages button, #wlResults .wl-action {background:white;border:1px solid #bccac0;border-radius:9px;padding:8px 12px;min-height:42px}
+#wlModes button[aria-pressed=true] {color:white;background:#23543f;border-color:#23543f}
+#wordLessons #wlStatus {font-size:14px;color:#486155;min-height:20px;margin:12px 0}
+.wl-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#wordLessons .wl-chapter {display:flex;align-items:center;text-align:start;gap:14px;border:1px solid #d8dfd7;border-radius:12px;background:#fff;padding:15px;min-height:90px}
+.wl-chapter:hover, .wl-row:focus-within {box-shadow:0 2px 9px rgb(23 61 43 / .09)}
+.wl-num {font:italic 24px/1 Georgia,serif;color:#56725f;font-variant-numeric:tabular-nums}
+.wl-chapter strong, .wl-chapter small, .wl-chapter [lang=bn] {display:block}
+#wordLessons .wl-chapter [lang=bn] {font-size:15px;color:#476654;margin:3px 0}
+.wl-chapter small {color:#5d6d62}
+.wl-chapter .wl-cover {flex:none;margin-inline-start:auto;object-fit:cover;border-radius:6px}
+#wlModes button {line-height:1.15}
+#wordLessons #wlModes [lang=bn] {display:block;font-size:13px;line-height:1.45;margin-top:3px}
+.wl-rows {display:grid; gap:9px}
+.wl-row {padding:15px 16px; background:white;border:1px solid #dee4dc;border-radius:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 15px;align-items:start}
+.wl-row h3 {font-family:inherit;font-size:19px;font-weight:650;line-height:1.25;color:#193529;overflow-wrap:anywhere}
+.wl-row .wl-meaning {color:#2c5742;grid-column:1;min-width:0}
+.wl-row .wl-copy {align-self:center;min-width:0}
+.wl-copy h3 + .wl-meaning {margin-top:5px}
+.wl-row .wl-original {display:block;max-width:100%;height:auto;max-height:120px;object-fit:contain;object-position:left}
+.wl-row .wl-original+.wl-original {margin-top:2px}
+.wl-row .wl-side {display:flex;gap:6px;align-items:center;grid-column:2;grid-row:1 / span 2}
+.wl-row .wl-thumb {border:0;padding:0;background:transparent}
+.wl-thumb img {display:block;width:80px;height:66px;object-fit:contain;border-radius:6px}
+#wordLessons .wl-sound {background:transparent;border:0;width:42px;height:42px;display:grid;place-items:center;padding:11px}
+.wl-sound img {width:20px;height:20px;object-fit:contain}
+.wl-row .wl-details {grid-column:1 / -1;color:#3e5346}
+.wl-details summary {cursor:pointer;padding:7px 0}
+.wl-details li {margin:8px 0}
+#wordLessons #wlPages {display:flex;align-items:center;justify-content:center;gap:18px;margin-top:18px}
+#wlPages button:disabled {opacity:.45;cursor:default}
+#wlViewer {background:transparent;overflow:visible;max-width:90vw}
+#wlViewer figure {position:relative;text-align:center}
+#wlViewer #wlPhoto {display:block;margin:auto;max-width:min(86vw,720px);max-height:72dvh;border-radius:12px;object-fit:contain}
+#wlViewer .wl-close {position:absolute;top:10px;right:10px}
+#wlCaption {margin-top:8px;color:white;font-size:18px}
+.wl-photo-scroll {overflow:auto;max-height:72dvh;max-width:86vw;overscroll-behavior:contain}
+#wlViewer.wl-zoom #wlPhoto {width:auto;max-width:none;max-height:none}
+#wlZoom {margin-top:6px;border-radius:20px;padding:8px 18px;border:0;background:#fff}
+@media(max-width:620px){
+  #wordLessons {width:100%;height:100dvh;border-radius:0}
+  #wordLessons .wl-shell {padding: max(18px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+  .wl-grid {grid-template-columns:1fr}
+  #wordLessons .wl-top {margin-bottom:16px}
+  .wl-row {padding:12px;gap:6px}
+  .wl-row .wl-side {flex-direction:column;gap:0;align-items:end}
+  .wl-thumb img {width:67px;height:51px}
+}
+
+#wordLessons{background:#f7f5eb;color:#172e28}
+#wordLessons #wlSubtitle{font:400 clamp(22px,3vw,32px)/1.35 "Hadi Rounded",sans-serif;color:#214836}
+#wordLessons .wl-grid{gap:16px}
+#wordLessons .wl-chapter{min-width:0;overflow:hidden;position:relative;padding:0 0 0 18px;border:1px solid #c9c6af;border-left:5px solid #987640;border-radius:5px 16px 7px 5px;min-height:138px;background:#fffdf3;box-shadow:0 2px #dfdcc9,0 4px #fbfaef,0 5px #d9d4bd}
+#wordLessons .wl-chapter:nth-child(3n+2){border-left-color:#943c2e}#wordLessons .wl-chapter:nth-child(3n){border-left-color:#214b40}
+#wordLessons .wl-chapter>span{min-width:0;flex:1;padding-block:12px}
+#wordLessons .wl-chapter strong{font:600 clamp(20px,2.1vw,25px)/1.1 Georgia,serif;overflow-wrap:anywhere}
+#wordLessons .wl-chapter .wl-num{display:flex;align-items:baseline;gap:7px;font:650 12px/1.4 system-ui;letter-spacing:.03em;color:#655136;margin-bottom:8px}
+#wordLessons .wl-num [lang=bn]{border-left:1px solid #b5ab91;padding-left:7px;font:400 13px/1.3 "Adorsho Lipi",sans-serif}
+#wordLessons .wl-chapter .wl-cover{width:34%;min-height:100%;height:auto;align-self:stretch;border-radius:0;object-fit:cover}
+#wordLessons .wl-rows:not(:empty){border:1px solid #cdc9b5;border-left:5px solid #bd9754;border-radius:6px 16px 9px 6px;background:#fffdf5;gap:0;padding:0 15px}
+#wordLessons .wl-row{border:0;border-bottom:1px solid #dedacc;background:transparent;border-radius:0;padding:16px 0}
+#wordLessons .wl-row:last-child{border:0}#wordLessons .wl-row h3{font:600 22px/1.16 Georgia,serif}

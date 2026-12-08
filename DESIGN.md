@@ -657,4 +657,4 @@ Nel lettore di un singolo argomento, usare una sola figura quando tutte le doman
 
 Nel lettore compatto il numero precede la frase e ha una lieve ombra grigia. A destra l’altoparlante precede il simbolo V/F. La domanda in evidenza ha fondo bianco e un alone sfumato lungo il solo bordo sinistro, verde per Vero e rosso per Falso. Le altre domande hanno uno sfondo grigio quando l’occhio è barrato.
 
-Verified masters can open the same full bilingual vocabulary from study or a chapter. Chapter links preserve the chapter identifier. The All Books reader checks its own verified session for every private read. Its two-column illustrated directory becomes one column on phones.
+Verified masters can open the same full bilingual vocabulary from study or a chapter. Both entries open a reader in the current Magic Book study page. Closing it returns to the same chapter and scroll position. Magic Book checks its own signed master session for each read. Only a short-lived, read-only server proof is shared with the vocabulary service. Its two-column illustrated directory becomes one column on phones.

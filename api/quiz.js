@@ -925,6 +925,7 @@ function getRequestData(req) {
     audioBase64: body.audioBase64 || query.audioBase64,
     audioMimeType: body.audioMimeType || query.audioMimeType,
     video: body.video,
+    vocabulary: body.vocabulary,
     answers: body.answers
   };
 }
@@ -1302,6 +1303,10 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'verifyClassroomRequest') {
       return res.status(200).json({verified:classroom.verify(entryId, questionId)});
     }
+    if (req.method === 'POST' && action === 'verifyVocabularyRequest') {
+      const bridge = require('../lib/classroom-bridge.cjs');
+      return res.status(200).json({verified: bridge.verify(bridge.vocabulary, entryId, questionId)});
+    }
     const booksProof = req.headers?.['x-tmm-theory-video-proof'];
     if (booksProof !== undefined) {
       if (req.method !== 'POST' || !classroom.isTheoryVideo(action,questionId)) {
@@ -1326,6 +1331,29 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "invalid_request" });
     }
 
+
+    if (action === 'getStudyWords') {
+      if (req.method !== 'POST') return res.status(405).json({error: 'method_not_allowed'});
+      const proof = verifySignedToken(accessToken, {phone, deviceId, purpose:'access'});
+      if (!proof.ok) return res.status(401).json({error:'unauthorized'});
+      if (!isAdminPhone(phone) || !masterAdmin.isMaster(proof.payload)) {
+        return res.status(403).json({error:'master_admin_required'});
+      }
+      const {section, page = 1, query = '', illustrated = false} = getRequestData(req).vocabulary || {};
+      if ((section !== undefined && (typeof section !== 'string' || !/^(?:ch(?:0[1-9]|1\d|2[0-5])|indizi|simili|illustrate|schede)$/.test(section))) ||
+          !Number.isSafeInteger(page) || page < 1 || typeof query !== 'string' || query.length > 100 || typeof illustrated !== 'boolean') {
+        return res.status(400).json({error:'invalid_lesson'});
+      }
+      const bridge = require('../lib/classroom-bridge.cjs');
+      const cancel = new AbortController();
+      const close = () => { if (!res.writableEnded) cancel.abort(); };
+      res.once?.('close', close);
+      try {
+        const words = await bridge.forward(bridge.vocabulary, {action:'wordLessons', section, page, query, illustrated},
+          AbortSignal.any([cancel.signal, AbortSignal.timeout(18000)]));
+        return res.status(200).json(words);
+      } finally { res.removeListener?.('close', close); }
+    }
 
     const studyMedia = mode === "allstudy" && ["getQuizAudioStatus", "getQuizAudioBlob", "getQuizAudioPlayback"].includes(action);
     const studyRequest = studyMedia || ["getAllStudyCatalog", "getAllStudyPage"].includes(action) ||

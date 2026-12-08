@@ -619,4 +619,4 @@ Nel lettore di un singolo argomento, usare una sola figura quando tutte le doman
 
 Al primo ingresso nel lettore compatto la prima domanda è in evidenza con i dettagli chiusi. Un tocco sulla frase apre gli strumenti di studio. Un tocco sull’altoparlante avvia direttamente l’audio italiano. L’icona misura 17 px e la sua area di tocco è di 44 × 44 px. La ricerca porta in evidenza la prima domanda visibile se quella corrente esce dai risultati.
 
-Verified masters can open the same full bilingual vocabulary from study or a chapter. Chapter links preserve the chapter identifier. The All Books reader checks its own verified session for every private read. Its two-column illustrated directory becomes one column on phones.
+Verified masters can open the same full bilingual vocabulary from study or a chapter. Both entries open a reader in the current Magic Book study page. Closing it returns to the same chapter and scroll position. Magic Book checks its own signed master session for each read. Only a short-lived, read-only server proof is shared with the vocabulary service. Its two-column illustrated directory becomes one column on phones.

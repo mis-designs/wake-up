@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v394-master-vocabulary";
+const CACHE_NAME = "magicbook-pwa-v395-native-vocabulary";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -149,13 +149,16 @@ const STATIC_ASSETS = [
   "/audio-player-ui.css?v=10-web-quiz-slim",
   "/script.js?v=20261130-master-study&insights=2",
   "/study-quiz.html",
+  "/study-word-reader.js?v=1",
+  "/study-word-reader.css?v=1",
+  "/icons/word-lessons-italian-audio.svg",
   "/study-quiz.css?v=55-master-words",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/topic-listen.webp?v=2",
   "/study-topic-reader.css?v=9",
   "/study-topic-reader.js?v=5",
-  "/study-quiz.js?v=88-master-words&art=2e0d6787e201&media=2",
+  "/study-quiz.js?v=89-native-words&art=2e0d6787e201&media=2",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight",
   "/figure-study-catalog.mjs?v=2",

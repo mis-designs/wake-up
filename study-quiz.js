@@ -282,16 +282,27 @@
     }
   }
 
-  // Only the destination's verified All Books session can retrieve vocabulary.
-  // Links carry a chapter identifier, never credentials from either product.
   let wordAccessTimer;
+  let wordPrincipal = '';
+  let deniedWordToken = null;
+  const wordReader = window.createStudyWordReader?.((vocabulary, signal) =>
+    fetch(API, {
+      method:'POST', headers:authHeaders({json:true}), cache:'no-store', signal,
+      body:JSON.stringify({action:'getStudyWords', phone:session.phone, deviceId:session.deviceId, vocabulary})
+    }), () => {
+      deniedWordToken = accessToken();
+      syncWordEntries();
+    });
   function syncWordEntries() {
     clearTimeout(wordAccessTimer);
     const current = getSession();
     const sameAccount = current && current.phone === session.phone && current.deviceId === session.deviceId;
-    const role = !TRIAL_MODE && !QUIZBANK_MODE && sameAccount
-      ? window.AccountRole?.status(localStorage.getItem("accessToken") || current.accessToken) : null;
-    const allowed = role?.master === true;
+    const token = sameAccount && (localStorage.getItem("accessToken") || current.accessToken);
+    const role = !TRIAL_MODE && !QUIZBANK_MODE && token && token !== deniedWordToken
+      ? window.AccountRole?.status(token) : null;
+    const allowed = Boolean(wordReader && role?.master);
+    if (!allowed || (wordPrincipal && wordPrincipal !== role.principal)) wordReader?.close();
+    wordPrincipal = allowed ? role.principal : '';
     for (const slot of document.querySelectorAll("[data-study-word-entry]")) {
       slot.hidden = !allowed;
       if (!allowed) {
@@ -303,13 +314,15 @@
       if (chapter === "capitoli") {
         slot.append(document.getElementById("study-word-hero").content.cloneNode(true));
       } else {
-        const link = document.createElement("a");
-        link.className = "wl-topic-entry";
-        link.href = "https://www.tmmbooks.eu/?parole=ch" + chapter.padStart(2, "0");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "wl-topic-entry";
+        button.setAttribute("aria-haspopup", "dialog");
+        button.dataset.openStudyWords = "ch" + chapter.padStart(2, "0");
         const title = document.createElement("strong");
         title.lang = "bn"; title.textContent = "শব্দার্থ";
-        link.append(title, document.createTextNode("Impara parole"));
-        slot.append(link);
+        button.append(title, document.createTextNode("Impara parole"));
+        slot.append(button);
       }
     }
     if (allowed) wordAccessTimer = setTimeout(syncWordEntries, Math.min(2147483647, Math.max(1, role.expires - Date.now() + 10)));
@@ -320,7 +333,20 @@
     return slot;
   }
   window.addEventListener("storage", syncWordEntries);
-  window.addEventListener("pageshow", syncWordEntries);
+  function restoreWordReader() {
+    syncWordEntries();
+    if (!wordPrincipal || !history.state?.studyWords) return false;
+    wordReader.open(history.state.studyWords, false);
+    return wordReader.visible;
+  }
+  window.addEventListener("pageshow", restoreWordReader);
+  if (wordReader) window.MagicBookPopup.registerHistoryLayer(() => wordReader.closeOnBack() || restoreWordReader());
+  document.addEventListener("click", event => {
+    const control = event.target.closest("[data-open-study-words]");
+    if (!control) return;
+    syncWordEntries();
+    if (wordPrincipal) wordReader.open(control.dataset.openStudyWords);
+  });
 
   function saveAccessToken(token, expiresAt) {
     if (TRIAL_MODE) return;

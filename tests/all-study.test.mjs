@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { getFigureDetail } from "../figure-catalog.mjs";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import master from "../lib/master-admin.cjs";
 import { allAudioIdentity, studyChapters, studyPage } from "../lib/all-study.mjs";
 
@@ -21,6 +21,32 @@ async function request(attrs, accessToken, method = "GET", quizSessionToken = ""
     [method==="GET"?"query":"body"]:{phone,deviceId,...attrs}},res);
   return res;
 }
+test("study vocabulary opens inside Magic Book and only a verified master can request a page", async t => {
+  const html = readFileSync(new URL("../study-quiz.html", import.meta.url), "utf8");
+  assert.match(html, /<button[^>]+data-open-study-words="capitoli"/);
+  assert.match(html, /<dialog id="wordLessons"/);
+  assert.doesNotMatch(html, /href="https?:[^"]+\?parole=/);
+  const query = {action:"getStudyWords", vocabulary:{section:"ch02",page:2}};
+  const reads = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://www.tmmbooks.eu/api/admin");
+    const body = JSON.parse(options.body), headers = new Headers(options.headers);
+    assert.equal(headers.has("authorization"), false);
+    assert.deepEqual(body, {action:"wordLessons",section:"ch02",page:2,query:"",illustrated:false});
+    const verified = await request({action:"verifyVocabularyRequest", entryId:createHash("sha256").update(options.body).digest("hex"),
+      questionId:headers.get("X-TMM-Vocabulary-Proof")}, "", "POST");
+    assert.equal(verified.data.verified, true);
+    reads.push(body.section);
+    return Response.json({section:{id:body.section}, page:body.page});
+  });
+  assert.equal((await request(query, "", "POST")).code, 401);
+  for (const role of ["user", "admin"]) assert.equal((await request(query, token(role), "POST")).code, 403);
+  assert.equal(reads.length, 0);
+  const result = await request(query, token("admin", true), "POST");
+  assert.equal(result.code, 200);
+  assert.equal(result.data.page, 2);
+  assert.deepEqual(reads, ["ch02"]);
+});
 test("catalog artwork covers every chapter and never assigns a reference diagram to a quiz question", () => {
   for (const chapter of studyChapters()) {
     const cover = new URL("../assets/video-class/study-chapters/chapter-" + chapter.id.padStart(2, "0") + ".webp", import.meta.url);
