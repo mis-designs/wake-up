@@ -1167,6 +1167,11 @@
       languages.append(italian, bangla);
       row.append(languages, help);
       actions.prepend(row);
+    } else if (QUIZBANK_MODE) {
+      const languages = document.createElement("div");
+      languages.className = "quizbank-language-actions";
+      languages.append(italian, bangla, help);
+      actions.append(languages);
     }
     main.appendChild(actions);
     card.appendChild(main);

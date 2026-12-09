@@ -18,7 +18,7 @@ const row = (token = "content-A") => ({ id: "qb_s01_q01", question: "Synthetic q
 
 test("practice forwards the displayed row token for status, blob, playback and upload", async () => {
   const calls = [];
-  const context = vm.createContext({ QUIZBANK_MODE: true, QUIZ_API: "/api/quizbank", Blob,
+  const context = vm.createContext({ QUIZBANK_MODE: true, studyPractice: false, QUIZ_API: "/api/quizbank", Blob,
     QuizAudioIdentity: { normalizeFigure: value => value, VERSION: 2 },
     getQuizPhone: () => "fixture", getQuizDeviceId: () => "fixture", getQuizAccessToken: () => "fixture",
     fetchQuizBankResource: async (url, options) => {
@@ -92,7 +92,7 @@ test("practice result-review preserves the original token in both audio and tran
 
 function studyFixture() {
   const calls = [], notices = [];
-  const context = vm.createContext({ QUIZBANK_MODE: true, TRIAL_MODE: false, API: "/api/quizbank", Response,
+  const context = vm.createContext({ QUIZBANK_MODE: true, TRIAL_MODE: false, allStudy: false, API: "/api/quizbank", Response,
     quizBankContentNoticeShown: false, session: { phone: "fixture", deviceId: "fixture" },
     window: {}, studyVideoIdentity: () => "fixture", showQuizBankError: () => assert.fail("not an auth failure"),
     createTimedAudioRequest: signal => ({ signal, cleanup: noop }), authHeaders: () => ({}),

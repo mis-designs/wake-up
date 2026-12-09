@@ -361,6 +361,10 @@ The exact loaded image node moves into the viewer and returns to its measured pl
 
 ### One bilingual figure viewer throughout the product — 2026-11-04
 
+From 1000px, the QuizBank sheet shows each clickable sign at the width of its responsive figure column. The original question number sits at the top left of the cell, including rows without a sign and filtered results. An available video has its own 44px target at the top right. Clicking the sign opens its shared bilingual detail.
+
+The two language audio buttons sit immediately before translation on desktop. When a recorded explanation or other controls need more room, the language group can move together to the next line.
+
 Owner correction supersedes the November3 QuizBank-only visual exception: all figure entry points (MagicBook, All Books quiz/help, study, QuizBank study/practice/review and learning details) must use the SAME `figure-detail.js/css` presentation shown in MagicBook. Keep the existing white rounded card, complete figure, Italian name and Bangla name from the shared catalogue, standard entrance/dim backdrop, and bottom-right scalloped X. Remove the route-specific image-only/large/blur/floating-close variant. Basic interactions must stay synchronized through the shared owner, not copied implementations. Unknown identities retain the existing honest bilingual unavailable-name message; never guess a name from a proposition. Preserve source-owned rotation, R2 URLs, exact node ownership, focus/scroll/history fixes, error recovery and zero extra image/API requests. No source image or JSON changes.
 
 

@@ -22,7 +22,7 @@ test('QuizBank submitted search matches all words in any order and preserves ori
   const rows = ['La distanza di sicurezza è importante', 'Il segnale di precedenza', 'La sicurezza dipende dalla distanza'].map(text => ({ dataset: { search: text }, classList: { toggle(name, value) { this.hidden = value; } } }));
   const elements = { search: { value: 'sicurezza distanza' }, list: { querySelectorAll: () => rows }, count: {}, emptySearch: { classList: { toggle() {} } } };
   const clear = {}; let url;
-  const run = vm.runInNewContext(filter + '; filterQuestions;', { elements, questions: rows, QUIZBANK_MODE: true, normalize: s => s.toLowerCase().trim(), document: { getElementById: () => clear }, URL, location: { href: 'https://example.test/quizbank?scheda=5' }, history: { state: {}, replaceState(a,b,path) { url = path; } } });
+  const run = vm.runInNewContext(filter + '; filterQuestions;', { elements, questions: rows, QUIZBANK_MODE: true, topicReader: null, studyPageSummary: '', normalize: s => s.toLowerCase().trim(), document: { getElementById: () => clear }, URL, location: { href: 'https://example.test/quizbank?scheda=5' }, history: { state: {}, replaceState(a,b,path) { url = path; } } });
   run(); assert.deepEqual(rows.map(r => !r.classList.hidden), [true, false, true]); assert.equal(elements.count.textContent, '2 di 3 domande'); assert.match(url, /q=sicurezza\+distanza/);
   elements.search.value = ''; run(); assert.ok(rows.every(r => !r.classList.hidden)); assert.equal(url, '/quizbank?scheda=5');
 });

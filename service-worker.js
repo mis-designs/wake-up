@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v395-native-vocabulary";
+const CACHE_NAME = "magicbook-pwa-v400-quizbank-language-actions";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -29,9 +29,9 @@ const STATIC_ASSETS = [
   "/index.html",
   "/quiz.html",
   "/quizbank.html",
-  "/quizbank.css?v=9-figure-zoom",
+  "/quizbank.css?v=13-language-actions",
   "/quizbank-sheet.js?v=4-practice",
-  "/study-quiz.js?v=62-sheet-audio-context&art=2e0d6787e201&media=2",
+  "/study-quiz.js?v=63-sheet-language-actions&art=2e0d6787e201&media=2",
   "/quiz-audio-recorder.js?v=2-study-file",
   "/quiz-audio-recorder.js?v=1",
   "/quiz-audio-recorder.css?v=2-add-voice",
