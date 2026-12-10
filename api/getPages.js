@@ -340,7 +340,7 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
             <a class="book-choice" href="/studia-quiz?view=chapters&amp;bank=magic&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
           </div>
           <div class="book-paths" data-collection="all">
-            <a class="book-study-all" href="/studia-quiz?bank=all&amp;from=libreria" aria-label="Studia i quiz di Quiz Book 2027">
+            <a class="book-study-all" href="/studia-quiz?bank=all&amp;from=libreria" aria-label="Quiz Book · Novità · Studia i quiz">
               <span class="study-scene book-road-scene" aria-hidden="true">
                 <img class="study-road-art" src="/assets/video-class/study-road-book.webp?v=2" width="1200" height="800" loading="lazy" alt="">
                 <canvas class="study-wind" data-tree="large"></canvas><canvas class="study-wind" data-tree="small"></canvas>
@@ -348,6 +348,7 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
                 <span class="study-tail"><i></i><i></i><i></i></span>
               </span>
               <div class="book-study-copy">
+                <span class="book-new-tag" lang="en">NEW</span>
                 <p class="book-description" lang="bn">অধ্যায় ও বিষয় অনুযায়ী সাজানো ৭,০০০টিরও বেশি কুইজ।</p>
               </div>
             </a>

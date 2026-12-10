@@ -62,7 +62,7 @@ function render(focus = false) {
   if (coverCopy) heading.removeAttribute('tabindex');
   else heading.tabIndex = -1;
   detail.querySelector('.book-portrait').src = cover.src;
-  heading.textContent = key === 'all' ? 'Quiz Book 2027' : 'Magic Book';
+  heading.textContent = key === 'all' ? 'Quiz Book' : 'Magic Book';
   for (const pane of detail.querySelectorAll('[data-collection]')) pane.hidden = pane.dataset.collection !== key;
   home.dataset.openBook = key;
   detail.hidden = false;
@@ -151,7 +151,7 @@ async function sync() {
     if (!markup || controller.signal.aborted || session()?.token !== current.token) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/home-library-preview.css?v=7';
+    link.href = '/home-library-preview.css?v=8';
     link.media = 'not all';
     sheet = link;
     link.onload = () => {

@@ -174,10 +174,12 @@ try {
         const trees=scene.locator('canvas');
         const samples=await trees.evaluateAll(els=>els.map(el=>el.toDataURL()));
         await page.waitForFunction(previous=>Array.from(document.querySelectorAll('.book-road-scene canvas')).every((el,i)=>el.toDataURL()!==previous[i]),samples);
-        const heading=card.getByRole('heading',{name:'Quiz Book 2027'});
+        const heading=card.getByRole('heading',{name:'Quiz Book',exact:true});
         const summary=card.locator('.book-description');
         const studyAction=pane.locator('.book-study-actions a');
         const [titleBox,summaryBox,studyBox]=await Promise.all([heading.boundingBox(),summary.boundingBox(),studyAction.boundingBox()]);
+        const tagBox=await card.getByText('NEW',{exact:true}).boundingBox();
+        assert.ok(tagBox.x>titleBox.x+titleBox.width && Math.abs((tagBox.y+tagBox.height/2)-(titleBox.y+titleBox.height/2))<1,'NEW sits beside the title');
         assert.ok(titleBox.y>=bounds.y && summaryBox.y>=titleBox.y+titleBox.height-1 && summaryBox.y+summaryBox.height<=bounds.y+bounds.height);
         assert.ok(practiceBox.y>=bounds.y+bounds.height && Math.abs(practiceBox.y-studyBox.y)<1 && practiceBox.x+practiceBox.width<studyBox.x,'practice and study in one row below the artwork '+JSON.stringify({bounds,practiceBox,studyBox}));
         assert.equal(await card.getAttribute('href'),await studyAction.getAttribute('href'));

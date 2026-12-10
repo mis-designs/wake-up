@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v413-quiz-book-actions";
+const CACHE_NAME = "magicbook-pwa-v414-quiz-book-tag";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -63,7 +63,7 @@ const STATIC_ASSETS = [
   "/welcome-page.css?v=4-login-home",
   "/welcome-page.js?v=2-clean",
   "/home-offers.css?v=12-allquiz-deck",
-  "/master-library.js?v=7",
+  "/master-library.js?v=8",
   "/study-road-motion.mjs?v=1",
   "/study-road-motion.css?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e",
