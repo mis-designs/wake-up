@@ -167,9 +167,22 @@ try {
       assert.ok(backBox && backBox.x < width * .06 && Math.abs(backBox.y + backBox.height/2 - title.y - title.height/2) < 3, 'back on the left of the masthead');
       const practiceBox = await pane.getByRole('button',{name:/Fai il quiz/}).boundingBox();
       if(bank==='magic'){
+        for(const [selector,original] of [['.lesson-tool-quiz','#quizButton'],['.lesson-tool-study','#webStudyButton']]){
+          const paint=el=>[getComputedStyle(el).backgroundImage,getComputedStyle(el).color,getComputedStyle(el).boxShadow];
+          const actual=await pane.locator(selector).evaluate(paint);
+          assert.ok(actual[0].includes('gradient') && actual[2]!=='none');
+          assert.deepEqual(actual,await page.locator(original).evaluate(paint),'same finish as the chapter action');
+        }
         const coverBox=await detail.locator('.book-portrait').boundingBox();
         const summaryBox=await pane.locator('.book-description').boundingBox();
         const studyBox=await pane.locator('a').boundingBox(), readBox=await pane.locator('.book-reading').boundingBox();
+        assert.ok(Math.abs(studyBox.height-practiceBox.height)<1,'practice and study have equal height');
+        if(width>=1280) {
+          for(const label of await pane.locator('.book-quiz-actions strong').all()){
+            const [italian,bangla]=await label.locator('span').evaluateAll(words=>words.map(word=>word.getBoundingClientRect().top));
+            assert.ok(Math.abs(italian-bangla)<12,'both languages share one line');
+          }
+        }
         const art=await detail.locator('.book-portrait').evaluate(img=>{
           const canvas=document.createElement('canvas');
           canvas.width=img.naturalWidth*2;
@@ -215,7 +228,7 @@ try {
         assert.ok(fonts.some(f=>f.isCustomFont && /AnekBangla/i.test(f.postScriptName) && f.glyphCount>0),JSON.stringify(fonts));
         await cdp.detach();
       }
-      assert.ok(practiceBox.width < 300 && practiceBox.height >= 44,'compact practice target');
+      assert.ok(practiceBox.width <= (bank==='magic'?336:300) && practiceBox.height >= 44,'compact practice target');
       if(bank === 'magic') {
         await pane.locator('.book-reading').focus();
         await page.keyboard.press('Tab');
@@ -338,8 +351,20 @@ try {
         assert.ok(readBounds.width < 300 && readBounds.height >= 44);
         await readBook.click();
         await page.locator('#chapters:not(.hidden)').waitFor();
-        assert.equal(await page.locator('#chapters #webStudyButton').getAttribute('href').then(v=>v.includes('bank=magic')),true);
-        assert.equal(await page.locator('#chapters #webClassButton').count(),0);
+        const chapterActions=page.locator('#chapters .lesson-actions');
+        assert.deepEqual(await chapterActions.locator(':is(button,a):visible').evaluateAll(els=>els.map(el=>el.id)),['quizButton']);
+        const onlyQuiz=chapterActions.locator('#quizButton');
+        const quizBounds=await onlyQuiz.boundingBox(), row=await chapterActions.boundingBox();
+        assert.ok(Math.abs((quizBounds.x+quizBounds.width/2)-(row.x+row.width/2))<2,'single chapter action centered');
+        await onlyQuiz.scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-app-transition'));
+        await page.evaluate(()=>document.fonts.ready);
+        await page.screenshot({path:path.join(out,`magic-chapters-${width}.png`)});
+        await onlyQuiz.click();
+        await overlay.waitFor();
+        assert.ok(await overlay.locator('#qmsCardMix').isVisible());
+        await page.keyboard.press('Escape');
+        await overlay.waitFor({state:'hidden'});
         await page.goBack();
         await detail.waitFor();
       }

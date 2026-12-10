@@ -338,8 +338,8 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
               </button>
             </div>
             <div class="book-quiz-actions">
-              <button type="button" class="book-choice" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
-              <a class="book-choice" href="/studia-quiz?view=chapters&amp;bank=magic&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
+              <button type="button" class="lesson-tool lesson-tool-quiz" onclick="openQuiz()"><img src="/icons/do_quiz.svg" width="28" height="28" alt=""><strong><span>Fai il quiz</span> <span lang="bn">কুইজ করুন</span></strong></button>
+              <a class="lesson-tool lesson-tool-study" href="/studia-quiz?view=chapters&amp;bank=magic&amp;from=libreria"><img src="/icons/study_quiz.svg" width="28" height="28" alt=""><strong><span>Studia i quiz</span> <span lang="bn">কুইজ শিখুন</span></strong></a>
             </div>
           </div>
           <div class="book-paths" data-collection="all">
