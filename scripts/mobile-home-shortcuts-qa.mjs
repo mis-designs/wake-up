@@ -161,7 +161,13 @@ try {
       assert.ok(practiceBox.width < 300 && practiceBox.height >= 44,'compact practice target');
       if(bank === 'magic' && info.width >= 650) {
         const studyBox=await pane.locator('a').boundingBox(), readBox=await pane.locator('.book-reading').boundingBox();
-        assert.ok(practiceBox.x+practiceBox.width<=readBox.x && readBox.x+readBox.width<=studyBox.x && Math.abs(practiceBox.y-studyBox.y)<2 && Math.abs(practiceBox.y-readBox.y)<2,'practice, read and study share one row');
+        assert.ok(readBox.x+readBox.width<=practiceBox.x && practiceBox.x+practiceBox.width<=studyBox.x && Math.abs(practiceBox.y-studyBox.y)<2 && Math.abs(practiceBox.y-readBox.y)<2,'read, practice and study share one row in that order');
+        await pane.locator('.book-reading').focus();
+        await page.keyboard.press('Tab');
+        assert.ok(await pane.getByRole('button',{name:/Fai il quiz/}).evaluate(el=>el===document.activeElement));
+        await page.keyboard.press('Tab');
+        assert.ok(await pane.locator('a').evaluate(el=>el===document.activeElement));
+        await detail.locator('#bookDetailTitle').focus();
       }
       assert.ok(await pane.locator('.book-description').evaluate(el=>getComputedStyle(el).fontFamily.includes('Anek Bangla') && document.fonts.check('600 22px "Anek Bangla"',el.textContent)));
       assert.ok(await detail.locator('.book-plate').evaluate(el=>getComputedStyle(el).backgroundImage==='none'));

@@ -139,10 +139,6 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-reading img.book-reading-arrow { width: 18px; height: 18px; object-fit: contain; filter: brightness(0) invert(1); }
   .book-paths[data-collection="magic"]:not([hidden]) { display: flex; flex-wrap: wrap; align-items: stretch; }
   .book-paths[data-collection="magic"] .book-description { flex-basis: 100%; }
-  @container (min-width: 650px) {
-    .book-paths[data-collection="magic"] .book-description { order: -2; }
-    .book-paths[data-collection="magic"] button:not(.book-reading) { order: -1; }
-  }
   @container (min-width: 650px) and (max-width: 749.99px) {
     .book-choice { padding-inline: 10px; gap: 7px; }
     .book-choice strong { font-size: 16px; }

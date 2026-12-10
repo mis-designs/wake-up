@@ -156,7 +156,7 @@ async function sync() {
     if (!markup || controller.signal.aborted || session()?.token !== current.token) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/home-library-preview.css?v=8';
+    link.href = '/home-library-preview.css?v=9';
     link.media = 'not all';
     sheet = link;
     link.onload = () => {
