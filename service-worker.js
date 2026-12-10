@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v421-magic-quiz-actions";
+const CACHE_NAME = "magicbook-pwa-v422-mobile-editions";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -155,13 +155,13 @@ const STATIC_ASSETS = [
   "/study-word-reader.js?v=1",
   "/study-word-reader.css?v=1",
   "/icons/word-lessons-italian-audio.svg",
-  "/study-quiz.css?v=55-master-words&scene=1",
+  "/study-quiz.css?v=56-mobile-editions&scene=1",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/topic-listen.webp?v=2",
   "/study-topic-reader.css?v=9",
   "/study-topic-reader.js?v=5",
-  "/study-quiz.js?v=90-desktop-library&art=2e0d6787e201&media=2&scene=1",
+  "/study-quiz.js?v=91-mobile-editions&art=2e0d6787e201&media=2&scene=1",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight",
   "/figure-study-catalog.mjs?v=2",

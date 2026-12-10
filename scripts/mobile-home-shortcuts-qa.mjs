@@ -36,7 +36,7 @@ try {
     if(u.pathname==='/api/getPages')return r.fulfill({json:{success:true,role,accessToken:token,accessTokenExpiresAt:Date.now()+86400000,expiry:'2035-01-01',pages:[],totalPages:0}});
     return r.fulfill({json:{success:true,items:[],results:[],figures:[]}});
    }
-   if((u.pathname==='/studia-quiz' && !u.searchParams.has('bank') && u.searchParams.get('view')!=='videos') || u.pathname.startsWith('/quiz/') || u.pathname === '/quiz')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Destination fixture</title><h1>Destination</h1>'});
+   if(u.pathname.startsWith('/quiz/') || u.pathname === '/quiz')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Destination fixture</title><h1>Destination</h1>'});
    let name=decodeURIComponent(u.pathname).replace(/^\//,'');if(!path.extname(name))name=u.pathname==='/studia-quiz'?'study-quiz.html':'index.html';
    if(failArtwork&&/easy_video|easy-video|new-class/.test(name))return r.fulfill({status:404,body:''});
    const file=path.join(repo,name);
@@ -428,7 +428,36 @@ try {
    assert.ok(page.url().endsWith('/home'));
    assert.equal(await page.evaluate(()=>document.activeElement.id),'quizButton');
    for(const [id,view]of [['webStudyButton','chapters'],['webClassButton','videos']]){
-    await page.locator('#'+id).click();await page.waitForURL('**/studia-quiz?view='+view);await ready();
+    await page.locator('#'+id).click();await page.waitForURL('**/studia-quiz?view='+view);
+    if(view==='chapters'){
+      const chooser=page.locator('#study-directory.study-bank-picker');
+      await chooser.waitFor();
+      const editions=chooser.locator('.study-editions');
+      const covers=editions.locator('.study-edition-cover');
+      assert.equal(await editions.locator('.study-bridge').isHidden(),account==='master');
+      assert.equal(await editions.locator('.study-magic-goal').isHidden(),account==='master');
+      assert.equal(await editions.locator('.study-edition-cover:visible').count(),account==='master'?2:0);
+      if(account==='master'){
+        await editions.scrollIntoViewIfNeeded();
+        await covers.evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+        await page.evaluate(()=>document.fonts.ready);
+        const art=await covers.last().boundingBox(), copy=await editions.locator('.study-edition-magic .study-edition-heading').boundingBox();
+        assert.ok(art.x>=copy.x+copy.width && art.height>0,'cover to the right of the copy');
+        await editions.screenshot({path:path.join(out,`schede-mobile-${width}.png`)});
+        for(const [bank,destination] of [['all','#study-directory .study-catalog-row'],['magic','#study-chapters .study-chapter']]){
+          await editions.locator('.study-edition-'+bank).click({position:{x:12,y:12}});
+          await page.waitForURL(u=>u.searchParams.get('bank')===bank);
+          await page.locator(destination).first().waitFor();
+          await page.goBack();
+          await chooser.waitFor();
+        }
+        await page.setViewportSize({width:1024,height:768});
+        assert.equal(await editions.locator('.study-card-disc:visible').count(),2);
+        assert.ok(await covers.first().isHidden() && await covers.last().isHidden());
+        await page.setViewportSize({width,height});
+      }
+    }
+    await ready();
    }
    await page.locator('.member-open').click();await page.locator('#chapters:not(.hidden)').waitFor();
    assert.equal(await page.locator('#chapters .lesson-actions').isVisible(),false);
@@ -437,6 +466,18 @@ try {
    assert.ok(await page.evaluate(()=>document.querySelector('#backBtn').getBoundingClientRect().bottom < document.querySelector('#chapters>.web-chapter-heading').getBoundingClientRect().top));
    await page.screenshot({path:path.join(out,`chapters-${width}.png`),fullPage:true});
   }else{assert.equal(await page.locator('#chapters #quizButton').count(),1);assert.equal(await page.locator('.member-learning-actions').isVisible(),false);}
+  if(width===375 && account==='master'){
+    const cdp=await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setUserAgentOverride',{userAgent:'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 MagicBookViewer/1.3'});
+    await page.goto('https://actions.local/studia-quiz?view=chapters');
+    const editions=page.locator('html.android-webview .study-editions');
+    await editions.waitFor();
+    assert.ok(await editions.locator('.study-bridge').isHidden());
+    assert.equal(await editions.locator('.study-edition-cover:visible').count(),2);
+    await editions.locator('.study-edition-magic').click();
+    await page.locator('#study-chapters .study-chapter').first().waitFor();
+    await cdp.detach();
+  }
   assert.deepEqual(errors,[]);
   report.push({width,height,native,errors,requests:api.length});console.log(JSON.stringify(report.at(-1)));await ctx.close();
  }
