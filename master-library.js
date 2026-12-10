@@ -21,6 +21,11 @@ function session() {
 function notifyLayout() {
   window.dispatchEvent(new Event('magicbook:library-preview'));
 }
+function setOpenBook(key) {
+  if (key) home.dataset.openBook = key;
+  else delete home.dataset.openBook;
+  if (!home.classList.contains('hidden')) window.syncHomeHeaderTitle();
+}
 function release() {
   pending?.abort();
   pending = null;
@@ -39,7 +44,7 @@ function release() {
   for (const [anchor, tool] of preview.adminSlots) { anchor.replaceWith(tool); }
   preview.adminRow.remove();
   preview = null;
-  delete home.dataset.openBook;
+  setOpenBook();
   delete root.dataset.libraryPreview;
   notifyLayout();
 }
@@ -51,7 +56,7 @@ function render(focus = false) {
   if (key !== 'all' && key !== 'magic') {
     detail.hidden = true;
     back.hidden = true;
-    delete home.dataset.openBook;
+    setOpenBook();
     return;
   }
   const cover = shelf.querySelector(key === 'all' ? '.member-quiz-book' : '.member-book');
@@ -64,7 +69,7 @@ function render(focus = false) {
   detail.querySelector('.book-portrait').src = cover.src;
   heading.textContent = key === 'all' ? 'Quiz Book' : 'Magic Book';
   for (const pane of detail.querySelectorAll('[data-collection]')) pane.hidden = pane.dataset.collection !== key;
-  home.dataset.openBook = key;
+  setOpenBook(key);
   detail.hidden = false;
   back.hidden = false;
   if (key === 'all' && !preview.roadMotion) {

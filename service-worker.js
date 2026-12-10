@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v414-quiz-book-tag";
+const CACHE_NAME = "magicbook-pwa-v415-book-header";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -63,7 +63,7 @@ const STATIC_ASSETS = [
   "/welcome-page.css?v=4-login-home",
   "/welcome-page.js?v=2-clean",
   "/home-offers.css?v=12-allquiz-deck",
-  "/master-library.js?v=8",
+  "/master-library.js?v=9",
   "/study-road-motion.mjs?v=1",
   "/study-road-motion.css?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e",
@@ -150,7 +150,7 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder",
   "/quiz-chrome.css?v=1-outline",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261130-master-study&insights=2",
+  "/script.js?v=20261130-master-study&insights=2&masthead=1",
   "/study-quiz.html",
   "/study-word-reader.js?v=1",
   "/study-word-reader.css?v=1",

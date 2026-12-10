@@ -59,11 +59,14 @@ try {
    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-app-transition'));
   };
   await ready();
+  const masthead=page.locator('#headerChapterName');
+  assert.equal(await masthead.innerText(),'Magic Book');
   if(width>=821 && account!=='master'){
-    await page.goto('https://actions.local/home?libro=magic',{waitUntil:'networkidle'});
+    await page.goto('https://actions.local/home?libro=all',{waitUntil:'networkidle'});
     await page.locator('#home:not(.hidden) .member-entry .member-open').waitFor();
     assert.equal(await page.locator('.book-detail,.book-back,.member-quiz-open,html[data-library-preview]').count(),0);
     assert.equal(await page.locator('.member-links #webClassButton').count(),0);
+    assert.equal(await masthead.innerText(),'Magic Book');
     assert.equal(previewRequests,account==='denied'?2:0);
     await ctx.close(); console.log('Public home for '+account); continue;
   }
@@ -146,6 +149,7 @@ try {
       await cover.click();
       await detail.waitFor();
       const pane=detail.locator('[data-collection="'+bank+'"]');
+      assert.equal(await masthead.innerText(),bank==='all'?'Quiz Book':'Magic Book');
       const plate=await detail.locator('.book-plate').boundingBox(), info=await pane.boundingBox();
       assert.ok(plate.x+plate.width<=info.x && await pane.isVisible());
       await detail.locator('.book-portrait').evaluate(img=>img.decode());
@@ -237,6 +241,7 @@ try {
       }
       await libraryBack.click();
       await detail.waitFor({state:'hidden'});
+      assert.equal(await masthead.innerText(),'Magic Book');
       await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-app-transition'));
     }
     await page.locator('#webClassButton').click();
@@ -247,16 +252,26 @@ try {
       await page.locator('#study-directory .study-scene[data-road-moving] .study-near').waitFor();
       await page.emulateMedia({reducedMotion:'reduce'});
       await page.goto('https://actions.local/home?libro=all',{waitUntil:'networkidle'});
+      await libraryBack.waitFor();
+      assert.equal(await masthead.innerText(),'Quiz Book');
       await libraryBack.click();
       assert.equal(new URL(page.url()).searchParams.get('libro'), null);
       assert.ok(await libraryBack.isHidden() && await quizButton.evaluate(el=>el===document.activeElement));
-      await magicCover.click();
+      await quizCover.click();
+      await page.goBack();
+      await libraryBack.waitFor({state:'hidden'});
+      assert.equal(await masthead.innerText(),'Magic Book');
+      await page.goForward();
+      await libraryBack.waitFor();
+      assert.equal(await masthead.innerText(),'Quiz Book');
       await page.setViewportSize({width:430,height:844});
       await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-library-preview'));
       assert.equal(await page.locator('.book-back').count(),0);
+      assert.equal(await masthead.innerText(),'Magic Book');
       await page.setViewportSize({width,height});
       await libraryBack.waitFor();
       assert.equal(await page.locator('.book-back').count(),1);
+      assert.equal(await masthead.innerText(),'Quiz Book');
     }
     await ready();
   }else{

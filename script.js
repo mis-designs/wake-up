@@ -3952,6 +3952,13 @@ function setChapterMode(enabled, chapterNum = null) {
   if (viewerBackBtn) viewerBackBtn.classList.add("hidden");
 }
 
+function syncHomeHeaderTitle() {
+  const heading = document.querySelector("#home[data-open-book] #bookDetailTitle");
+  const title = document.getElementById("headerChapterName");
+  const label = heading?.textContent || "Magic Book";
+  if (title && title.textContent !== label) title.textContent = label;
+}
+
 function showAppHeader(context = "chapter", param = null) {
   const header  = document.getElementById("appHeader");
   if (!header) return;
@@ -3974,7 +3981,7 @@ function showAppHeader(context = "chapter", param = null) {
   syncAppUtilityLayout();
 
   if (context === "home") {
-    if (nameEl) nameEl.textContent = "Magic Book";
+    syncHomeHeaderTitle();
     if (iconEl) iconEl.src = "icons/home.png";
     backBtn?.classList.add("back-hidden");
     return;
