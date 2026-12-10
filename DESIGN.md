@@ -52,6 +52,8 @@ design_context:
 
 # Magic Book design context
 
+The verified desktop library uses the available window height for the masthead inset, book artwork, actions and vertical spacing. Each cover caption groups its Italian and Bengali labels. The detail breadcrumb sits directly above the book title. Each secondary action centers its icon and bilingual label as a group.
+
 ## Shared quiz header and question navigation — 2026-10-31
 
 - Owner requests the same cleaner chrome in QuizBank, chapter, mixed, trial and exam quiz modes. The shared quiz.html loads quiz-chrome.css after platform styles; it owns only header/navigation presentation. Crimson #d91c37 outlines, white paper and dark #17251e numbers replace filled circles, with44px rounded-square targets. Current = thicker border and soft tint; answered = small check, independently of current. Existing aria labels and selection/answer owners remain.

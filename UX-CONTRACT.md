@@ -1,5 +1,7 @@
 # Magic Book learning insights UX contract
 
+On desktop the library shelf and both book details must fit the navigation, both visible master actions and the sponsor in the initial viewport, including short laptop windows. Aula di teoria sits to the left of the centered navigation and Video Gallery sits to its right. At extreme magnification, content can scroll and controls remain reachable.
+
 The preview is restricted to verified master admins on desktop. The existing book endpoint returns private markup only after authenticating the signed access token, account, device and current master revision. The preview holds this markup in memory for the active session. In both desktop book details the cover floats in open space beside the Bengali introduction. Quiz actions pair Italian and Bangla on one line. The desktop Magic Book detail opens chapters through বই পড়ুন, its first full-width action in both visual and keyboard order. It uses the same chapter navigation as tapping the Magic Book cover on a phone.
 
 ## QuizBank preview contract (2026-10-28)

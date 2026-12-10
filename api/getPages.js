@@ -324,10 +324,10 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
         </button>
       </section>
     <section class="book-detail" aria-labelledby="bookDetailTitle" hidden>
-      <button class="book-back" type="button"><img src="/icons/go-back.png" alt=""> Libreria</button>
       <div class="book-spread">
         <div class="book-plate"><img class="book-portrait" alt=""></div>
         <div class="book-information">
+          <button class="book-back" type="button"><img src="/icons/go-back.png" alt=""> Libreria</button>
           <h1 id="bookDetailTitle" tabindex="-1"></h1>
           <div class="book-paths" data-collection="magic">
             <p class="book-description" lang="bn">পরীক্ষার জন্য সবচেয়ে গুরুত্বপূর্ণ আর যেসব প্রশ্নে বেশি ভুল হয়, সেগুলো থেকে বাছাই করা ৭৮৬টি কুইজ।</p>

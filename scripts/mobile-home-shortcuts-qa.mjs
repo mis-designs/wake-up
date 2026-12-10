@@ -15,7 +15,7 @@ const token='test.'+Buffer.from(JSON.stringify({phone,deviceId:'fixture-device-0
 const markup=fs.readFileSync(path.join(repo,'api/getPages.js'),'utf8').match(/const DESKTOP_LIBRARY_MARKUP = `([^]*?)`;/)[1];
 const browser=await chromium.launch({headless:true,channel:'msedge'}),report=[];
 try {
- for(const [width,height,native] of [[320,740,false],[375,812,false],[430,844,false],[1024,768,false],[1440,900,false]]){
+ for(const [width,height,native] of [[320,740,false],[375,812,false],[430,844,false],[821,600,false],[1024,768,false],[1280,640,false],[1440,900,false],[1512,720,false],[1898,900,false]]){
   if(process.env.QA_WIDTH && +process.env.QA_WIDTH!==width)continue;
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:width<800,serviceWorkers:'block',reducedMotion:'reduce',...(native?{userAgent:'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 MagicBookViewer/1.3'}:{})});
   let previewRequests=0;
@@ -69,6 +69,26 @@ try {
   }
   const quizCover=page.locator('.member-quiz-book');
   const magicCover=page.locator(width>=821?'.book-cover-magic .member-book':'.member-cover .member-book');
+  async function checkDesktopFrame(view) {
+    const frame = await page.evaluate(() => {
+      const bounds = selector => {
+        const {left, top, right, bottom} = document.querySelector(selector).getBoundingClientRect();
+        return {left, top, right, bottom};
+      };
+      return {
+        w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight, scroll: scrollY,
+        brand: bounds('#headerChapterName'), nav: bounds('.member-utilities'), logo: bounds('.member-sponsor'),
+        classroom: bounds('#classroomEntry'), gallery: bounds('#videoGalleryEntry')
+      };
+    });
+    const message = view + ' ' + width + '×' + height + ' ' + JSON.stringify(frame);
+    assert.ok(frame.w <= width + 1 && frame.h <= height + 1 && frame.scroll === 0, message);
+    assert.ok(frame.brand.top >= 14 && frame.logo.bottom <= height - 4, message);
+    for (const tool of [frame.classroom, frame.gallery]) {
+      assert.ok(tool.bottom > tool.top && Math.abs((tool.top + tool.bottom - frame.nav.top - frame.nav.bottom) / 2) <= 2, message);
+    }
+    assert.ok(frame.classroom.right <= frame.nav.left && frame.nav.right <= frame.gallery.left, message);
+  }
   if(width>=821){
   await page.locator('html[data-library-preview]').waitFor();
   await Promise.all([quizCover,magicCover].map(cover=>cover.evaluate(img=>img.decode())));
@@ -76,6 +96,8 @@ try {
   assert.ok(left.x+left.width<=right.x+1 && Math.abs(left.height-right.height)<2,'matching covers, Quiz Book first');
   const quizButton=page.locator('.member-quiz-open');
   assert.equal(await quizButton.getAttribute('aria-pressed'),width<821?'false':null);
+  await page.evaluate(()=>document.fonts.ready);
+  await checkDesktopFrame('Libreria');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>document.querySelector('#memberHeaderCap img')?.src.includes('/icons/') && document.querySelector('#memberHeaderCap img').naturalWidth>0);
   const title=await page.locator('#headerChapterName').boundingBox();
@@ -126,6 +148,7 @@ try {
       assert.ok(plate.x+plate.width<=info.x && await pane.isVisible());
       await detail.locator('.book-portrait').evaluate(img=>img.decode());
       await page.evaluate(()=>document.fonts.ready);
+      await checkDesktopFrame(bank);
       assert.ok(await pane.locator('.book-description').evaluate(el=>getComputedStyle(el).fontFamily.includes('Anek Bangla') && document.fonts.check('600 22px "Anek Bangla"',el.textContent)));
       assert.ok(await detail.locator('.book-plate').evaluate(el=>getComputedStyle(el).backgroundImage==='none'));
       await page.emulateMedia({reducedMotion:'no-preference'});
