@@ -52,7 +52,7 @@ design_context:
 
 # Magic Book design context
 
-The desktop Quiz Book study card centers its rotating record above two white Vero and Falso labels. Vero uses the study action’s forest green, and Falso uses deep red.
+The desktop Quiz Book study card centers its rotating record above two white Vero and Falso labels. Vero uses the study action’s forest green, and Falso uses deep red. Show the complete road illustration in its original proportions to the right of these controls.
 
 The verified desktop library uses the available window height for the masthead inset, book artwork, actions and vertical spacing. Each cover caption groups its Italian and Bengali labels. Both book details place Libreria at the left of the masthead and center the cap and wordmark together. Each secondary action centers its icon and bilingual label as a group.
 

@@ -165,6 +165,10 @@ try {
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.book-portrait')).animationName==='book-cover-float');
       if(bank==='all'){
         const card=pane.getByRole('link',{name:/Studia i quiz/});
+        assert.ok(await card.evaluate(el=>{
+          const css=getComputedStyle(el);
+          return css.backgroundImage.includes('study-road-book.webp') && css.backgroundSize.split(',')[0].trim()==='contain';
+        }), 'the complete road illustration fits inside the study card');
         const record=card.locator('.book-record'), answers=card.locator('.book-study-answers');
         const [disc,pair]=await Promise.all([record.boundingBox(),answers.boundingBox()]);
         assert.deepEqual(await answers.locator('span').allTextContents(),['Vero','Falso']);
