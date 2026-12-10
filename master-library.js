@@ -1,0 +1,160 @@
+// The signed-in desktop shell starts with the public library. Only the server
+// supplies the two-book layout, after checking the master session for this device.
+const home = document.getElementById('home');
+const normalShelf = home.querySelector('.member-library');
+const cap = normalShelf.querySelector('.member-animation');
+const capAnchor = document.createComment('home graduation cap');
+cap.before(capAnchor);
+const title = document.getElementById('headerChapterName');
+const desktop = matchMedia('(min-width: 821px)');
+const root = document.documentElement;
+let sheet, preview, pending, attemptedToken, expiresTimer;
+
+function session() {
+  if (!desktop.matches || root.classList.contains('android-webview') ||
+      document.body.classList.contains('guest-trial-mode')) return null;
+  const token = window.getCurrentAccessToken?.();
+  const role = window.AccountRole?.status(token);
+  if (!role?.master || !window.getCurrentSessionPhone?.()) return null;
+  return { token, expires: role.expires, phone: window.getCurrentSessionPhone(), deviceId: window.getCurrentSessionDeviceId() };
+}
+function notifyLayout() {
+  window.dispatchEvent(new Event('magicbook:library-preview'));
+}
+function release() {
+  pending?.abort();
+  pending = null;
+  attemptedToken = null;
+  clearTimeout(expiresTimer);
+  sheet?.remove();
+  sheet = null;
+  if (!preview) return;
+  capAnchor.after(cap);
+  cap.removeAttribute('id');
+  preview.shelf.replaceWith(normalShelf);
+  preview.bannerTitle.replaceWith(preview.bannerTitle.firstChild);
+  preview.detail.remove();
+  for (const [anchor, tool] of preview.adminSlots) { anchor.replaceWith(tool); }
+  preview.adminRow.remove();
+  preview = null;
+  delete home.dataset.openBook;
+  delete root.dataset.libraryPreview;
+  notifyLayout();
+}
+function render(focus = false) {
+  if (!preview) return;
+  const {detail, shelf} = preview;
+  const url = new URL(location.href);
+  const key = !home.classList.contains('hidden') && url.pathname === '/home' && url.searchParams.get('libro');
+  if (key !== 'all' && key !== 'magic') {
+    detail.hidden = true;
+    delete home.dataset.openBook;
+    return;
+  }
+  const cover = shelf.querySelector(key === 'all' ? '.member-quiz-book' : '.member-book');
+  const heading = detail.querySelector('h1');
+  detail.querySelector('.book-portrait').src = cover.src;
+  heading.textContent = key === 'all' ? 'Quiz Book 2027' : 'Magic Book';
+  for (const pane of detail.querySelectorAll('[data-collection]')) pane.hidden = pane.dataset.collection !== key;
+  home.dataset.openBook = key;
+  detail.hidden = false;
+  if (focus) { heading.focus({preventScroll:true}); window.scrollTo(0,0); }
+}
+function mount(markup) {
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  const shelf = template.content.querySelector('.member-library');
+  const detail = template.content.querySelector('.book-detail');
+  if (!shelf || !detail) throw new Error('library unavailable');
+  const quiz = shelf.querySelector('.member-quiz-open');
+  const magic = shelf.querySelector('.book-cover-magic');
+  function choose(book) {
+    if (!session()) { release(); return; }
+    const url = new URL(location.href);
+    url.searchParams.set('libro', book);
+    history.pushState({...history.state, screen:'home', fromShelf:true}, '', url);
+    render(true);
+  }
+  quiz.onclick = () => choose('all');
+  magic.onclick = () => choose('magic');
+  detail.querySelector('.book-back').onclick = () => {
+    if (history.state?.fromShelf) { history.back(); return; }
+    const selected = home.dataset.openBook;
+    const url = new URL(location.href);
+    url.searchParams.delete('libro');
+    history.replaceState(history.state,'',url);
+    render();
+    (selected === 'all' ? quiz : magic).focus();
+  };
+  cap.id = 'memberHeaderCap';
+  title.before(cap);
+  normalShelf.replaceWith(shelf);
+  home.querySelector('.member-footer').before(detail);
+  const banner = home.querySelector('.member-home .qb-entry-name');
+  const bannerTitle = document.createElement('span');
+  bannerTitle.className = 'qb-entry-title';
+  banner.firstChild.before(bannerTitle);
+  bannerTitle.append(bannerTitle.nextSibling);
+  const adminRow = document.createElement('div');
+  adminRow.className = 'library-admin-tools';
+  const adminSlots = ['classroomEntry','videoGalleryEntry'].map(id => {
+    const tool = document.getElementById(id);
+    const anchor = document.createComment(id);
+    tool.before(anchor);
+    adminRow.append(tool);
+    return [anchor, tool];
+  });
+  home.querySelector('.member-utilities').after(adminRow);
+  preview = {shelf, detail, bannerTitle, adminRow, adminSlots};
+  root.dataset.libraryPreview = '';
+  notifyLayout();
+  render();
+}
+async function sync() {
+  const current = session();
+  if (!current) { release(); return; }
+  if (attemptedToken === current.token) { render(); return; }
+  release();
+  if (document.hidden || (home.classList.contains('hidden') && document.getElementById('chapters').classList.contains('hidden'))) return;
+  const controller = new AbortController();
+  pending = controller;
+  attemptedToken = current.token;
+  expiresTimer = setTimeout(sync, Math.min(2147483647, current.expires - Date.now() + 10));
+  try {
+    const response = await fetch('/api/getPages', {
+      method:'POST', cache:'no-store', signal:controller.signal,
+      headers:{'Content-Type':'application/json', Authorization:'Bearer ' + current.token},
+      body:JSON.stringify({action:'desktopLibraryPreview', phone:current.phone, deviceId:current.deviceId})
+    });
+    if (!response.ok) return;
+    const {markup} = await response.json();
+    if (!markup || controller.signal.aborted || session()?.token !== current.token) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/home-library-preview.css?v=1';
+    link.media = 'not all';
+    sheet = link;
+    link.onload = () => {
+      if (controller.signal.aborted || session()?.token !== current.token) return;
+      link.media = '(min-width: 821px)';
+      mount(markup);
+    };
+    document.head.append(link);
+  } catch { /* An incomplete request leaves the public home in place. */ }
+}
+const observer = new MutationObserver(sync);
+for (const el of [home,document.getElementById('chapters'),document.body]) observer.observe(el,{attributes:true,attributeFilter:['class']});
+observer.observe(document.getElementById('profileRoleBadge'),{attributes:true,attributeFilter:['data-master','hidden']});
+desktop.addEventListener('change',sync);
+window.addEventListener('storage',sync);
+window.addEventListener('pageshow',sync);
+window.addEventListener('pagehide',release);
+document.addEventListener('visibilitychange',sync);
+window.addEventListener('popstate',() => {
+  const previous = home.dataset.openBook;
+  render();
+  if (previous && preview && !home.dataset.openBook && !home.classList.contains('hidden')) {
+    preview.shelf.querySelector(previous === 'all' ? '.member-quiz-open' : '.book-cover-magic').focus();
+  }
+});
+void sync();

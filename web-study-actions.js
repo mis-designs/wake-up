@@ -13,12 +13,24 @@
     const button = doc.getElementById(id), slot = doc.createComment('chapter shortcut');
     button.before(slot); return {button, slot};
   });
+  const desktopPreview = () => !compactHome.matches && doc.documentElement.hasAttribute('data-library-preview');
   function placeShortcuts() {
     if (compactHome.matches) homeTools.before(homeActions); else homeActionsSlot.after(homeActions);
+    const trial = doc.body.classList.contains('guest-trial-mode');
     for (const {button, slot} of shortcuts) {
-      if (compactHome.matches) homeActions.append(button); else slot.after(button);
+      if (compactHome.matches) homeActions.append(button);
+      else if (button.id === 'webClassButton' && !trial && desktopPreview()) homeTools.append(button);
+      else slot.after(button);
     }
+    doc.getElementById('webStudyButton').href = !desktopPreview() || trial
+      ? '/studia-quiz?view=chapters' : '/studia-quiz?view=chapters&bank=magic&from=libreria';
   }
+  let guestLayout = doc.body.classList.contains('guest-trial-mode');
+  new MutationObserver(() => {
+    const guest = doc.body.classList.contains('guest-trial-mode');
+    if (guest !== guestLayout) { guestLayout = guest; placeShortcuts(); }
+  }).observe(doc.body, {attributes:true, attributeFilter:['class']});
+  root.addEventListener('magicbook:library-preview', placeShortcuts);
   compactHome.addEventListener('change', placeShortcuts);
   placeShortcuts();
 
@@ -229,13 +241,21 @@
       baseState = root.history.state;
       baseUrl = root.location.href;
     }
-    const allQuiz = root.MagicBookAllQuizMenu.create(CHAPTER_TITLES, allowAllQuiz);
-    hub.replaceChildren(magic, allQuiz);
-    showPractice(restoring && root.history.state?.[historyKey] === 'practice');
+    const book = desktopPreview() && !trialGuestMode &&
+      (doc.getElementById('home').dataset.openBook || (!doc.getElementById('chapters').classList.contains('hidden') && 'magic'));
+    exam.hidden = book === 'magic' && doc.getElementById('home').dataset.openBook === 'magic';
+    const view = restoring ? root.history.state?.[historyKey] : book === 'magic' ? 'practice' : book === 'all' ? 'all' : 'hub';
+    if (book === 'magic') hub.replaceChildren();
+    else {
+      const allQuiz = root.MagicBookAllQuizMenu.create(CHAPTER_TITLES, allowAllQuiz);
+      hub.replaceChildren(...(view === 'all' ? [allQuiz] : [magic, allQuiz]));
+    }
+    showPractice(view === 'practice');
+    if (view === 'all') heading.textContent = 'Quiz Book';
     content.append(...examCards);
     exam.open = false;
     subtitle.textContent = trialGuestMode ? 'Richiede accesso completo' : '80 quiz, 30 quiz e PDF';
-    if (!restoring) root.history.pushState({ ...baseState, [historyKey]: 'hub' }, '', baseUrl);
+    if (!restoring) root.history.pushState({ ...baseState, [historyKey]: view }, '', baseUrl);
     unmount = root.MagicBookPopup.mount(overlay, {
       bodyClass: 'qms-open', returnFocus, initialFocus: heading,
       focusable: () => overlay.querySelectorAll('button, summary, a[href], details[open] input'),
@@ -270,9 +290,10 @@
     appActionGate.cancel();
     if (samePage && event.state?.[historyKey]) {
       closing = false;
-      const practice = event.state[historyKey] === 'practice';
-      showPractice(practice);
-      (practice ? heading : magic.querySelector('button')).focus();
+      const view = event.state[historyKey];
+      showPractice(view === 'practice');
+      if (view === 'all') heading.textContent = 'Quiz Book';
+      (view === 'hub' ? magic.querySelector('button') : heading).focus();
       return true;
     }
     reset({ restoreFocus: samePage });
@@ -292,7 +313,7 @@
       }
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      scheduleExclusiveAppNavigation(`web-study-${view}`, null, () => { root.location.href = `/studia-quiz?view=${view}`; }, 0);
+      scheduleExclusiveAppNavigation(`web-study-${view}`, null, () => { root.location.href = doc.getElementById(id).href; }, 0);
     });
   }
 

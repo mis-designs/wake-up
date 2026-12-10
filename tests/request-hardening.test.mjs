@@ -13,6 +13,7 @@ Object.assign(process.env, {
 const { default: admin, verifyAdminToken } = await import('../api/admin.js');
 const { default: auth } = await import('../api/auth.js');
 const { default: pages } = await import('../api/getPages.js');
+const { default: masterLibraryAuth } = await import('../lib/master-admin.cjs');
 const { default: quiz } = await import('../api/quiz.js');
 const sign = payload => {
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -26,6 +27,23 @@ async function call(handler, body, headers = {}) {
   await handler({ method: 'POST', body, headers }, res);
   return res;
 }
+test('desktop library markup is delivered only to a currently verified master and is never cached', async () => {
+  const code = crypto.randomBytes(24).toString('hex');
+  process.env.master_admin = code;
+  try {
+    const claims = masterLibraryAuth.loginClaims({code,isAdmin:true});
+    for (const [role, extra, status] of [['user',{},403], ['admin',{},403], ['admin',claims,200]]) {
+      const token = sign({purpose:'access',phone,deviceId,role,exp:Date.now()+60000,...extra});
+      const result = await call(pages,{action:'desktopLibraryPreview',phone,deviceId},{authorization:'Bearer '+token});
+      assert.equal(result.code,status);
+      assert.match(result.headers['cache-control'],/no-store/);
+      if (status===200) assert.match(result.body.markup,/বই পড়ুন/);
+      else assert.equal(result.body.markup,undefined);
+    }
+    const guest = await call(pages,{action:'desktopLibraryPreview',phone,deviceId});
+    assert.equal(guest.code,401);
+  } finally { delete process.env.master_admin; }
+});
 test('revoked admin token cannot read or mutate accounts, or upload/delete audio', async t => {
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async () => { calls++; return Response.json({ success: true }); });

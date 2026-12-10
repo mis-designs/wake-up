@@ -7,6 +7,8 @@
   let chooserMotion;
   let studyPageSummary = "";
   const allStudy = !TRIAL_MODE && !QUIZBANK_MODE && studyParams.get("bank") === "all";
+  const fromLibrary = !TRIAL_MODE && !QUIZBANK_MODE && studyParams.get("from") === "libreria";
+  const magicLibraryPicker = "/studia-quiz?view=chapters&bank=magic" + (fromLibrary ? "&from=libreria" : "");
   const studyTopic = studyParams.get("topic") || "";
   const studyPageNumber = studyParams.get("page") || "1";
   // Presentation rollout only, not an access/role check. Web release requires
@@ -552,7 +554,7 @@
   function chapterPath(chapter) {
     if (QUIZBANK_MODE) return `/quizbank?scheda=${Number(chapter)}`;
     if (TRIAL_MODE) return `/studia-quiz/prova-gratis?chapter=${Number(chapter)}`;
-    return `/studia-quiz/capitolo-${String(chapter).padStart(2, "0")}`;
+    return `/studia-quiz/capitolo-${String(chapter).padStart(2, "0")}` + (fromLibrary ? "?from=libreria" : "");
   }
 
   function toBanglaNumber(value) {
@@ -725,7 +727,7 @@
       : "Scegli un capitolo e studia tutte le domande.";
     renderStudyIntro();
     document.title = FIGURE_STUDY_ENABLED ? "MagicBook | Studia" : "MagicBook | Studia quiz";
-    if (updateHistory) history.pushState({ screen: "study" }, "", QUIZBANK_MODE ? "/quizbank" : TRIAL_MODE ? "/studia-quiz/prova-gratis" : "/studia-quiz?view=chapters&bank=magic");
+    if (updateHistory) history.pushState({ screen: "study" }, "", QUIZBANK_MODE ? "/quizbank" : TRIAL_MODE ? "/studia-quiz/prova-gratis" : magicLibraryPicker);
     if (QUIZBANK_MODE) {
       document.body.dataset.quizbankView = "catalog";
       elements.title.textContent = "QuizBank";
@@ -2503,7 +2505,7 @@
   }
 
   function studyUrl(params) {
-    return "/studia-quiz?" + new URLSearchParams({bank: "all", ...params});
+    return "/studia-quiz?" + new URLSearchParams({bank: "all", ...(fromLibrary ? {from: "libreria"} : {}), ...params});
   }
 
   // Chapter IDs are shared with the All Quiz catalog and its reader.
@@ -2921,7 +2923,7 @@
   elements.back.addEventListener("click", () => {
     if (allStudy) {
       location.href = studyParams.has("read") ? studyUrl({chapter:studyParams.get("chapter"), ...(studyParams.get("picked") ? {topics:studyParams.get("picked")} : {})}) :
-        studyParams.has("chapter") ? studyUrl({}) : "/studia-quiz?view=chapters";
+        studyParams.has("chapter") ? studyUrl({}) : fromLibrary ? "/home?libro=all" : "/studia-quiz?view=chapters";
       return;
     }
     if (QUIZBANK_MODE) {
@@ -2939,6 +2941,7 @@
       if (!figureStudy || figureStudy.isRoot()) showPicker({ updateHistory: true });
       else figureStudy.back();
     } else if (currentChapter) showPicker({ updateHistory: true });
+    else if (fromLibrary) location.href = '/home?libro=magic';
     else if (!TRIAL_MODE && !hubView) navigateStudy('/studia-quiz');
     else window.location.href = HOME;
   });

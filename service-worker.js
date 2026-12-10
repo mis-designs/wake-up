@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v400-quizbank-language-actions";
+const CACHE_NAME = "magicbook-pwa-v407-floating-books";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -52,7 +52,7 @@ const STATIC_ASSETS = [
   "/admin-user-editor.css?v=1",
   "/admin-panel.css?v=2-spacing",
   "/web-study-actions.css?v=16-balanced-home",
-  "/web-study-actions.js?v=10-quiz-hub",
+  "/web-study-actions.js?v=11-desktop-library",
   "/web-action-effects.js?v=4-lesson-cover",
   "/icons/easy_video.gif",
   "/assets/easy-video-still.png",
@@ -63,6 +63,7 @@ const STATIC_ASSETS = [
   "/welcome-page.css?v=4-login-home",
   "/welcome-page.js?v=2-clean",
   "/home-offers.css?v=12-allquiz-deck",
+  "/master-library.js?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e",
   "/home-animation.js?v=4-hat&art=fbda23c8df0e",
   "/home-utilities.js?v=2-admin",
@@ -158,7 +159,7 @@ const STATIC_ASSETS = [
   "/icons/topic-listen.webp?v=2",
   "/study-topic-reader.css?v=9",
   "/study-topic-reader.js?v=5",
-  "/study-quiz.js?v=89-native-words&art=2e0d6787e201&media=2",
+  "/study-quiz.js?v=90-desktop-library&art=2e0d6787e201&media=2",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight",
   "/figure-study-catalog.mjs?v=2",

@@ -223,6 +223,15 @@ export default async function handler(req, res) {
     const pageNumber = Number(page);
     const chapterNumber = chapter === undefined ? undefined : Number(chapter);
 
+    if (action === "desktopLibraryPreview") {
+      const proof = verifyAccessToken(accessToken, phone, deviceId);
+      if (!proof.ok) return res.status(401).json({ error: "unauthorized" });
+      if (getSessionRole(phone, proof) !== "admin" || !masterAdmin.isMaster(proof.payload)) {
+        return res.status(403).json({ error: "master_admin_required" });
+      }
+      return res.status(200).json({ markup: DESKTOP_LIBRARY_MARKUP });
+    }
+
     if (action === "validate") {
       if (!/^[0-9]{6,15}$/.test(phone) || !/^[A-Za-z0-9_-]{8,128}$/.test(deviceId)) {
         return res.status(400).json({ error: "invalid_request" });
@@ -299,3 +308,48 @@ export default async function handler(req, res) {
     return res.status(statusCode).json({ error: publicError });
   }
 }
+
+// Sent only in the authenticated, non-cacheable desktop preview response.
+const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label="Libri">
+        <button class="member-quiz-open" type="button" aria-label="Apri Quiz Book 2027, tutti i quiz">
+          <img class="member-quiz-book" src="/icons/new_quiz_book_cover_2027.webp?v=49d80029c5b1" width="624" height="840" alt="Quiz Book 2027" decoding="async" loading="lazy">
+          <span class="book-caption"><strong>Tutti i quiz</strong><small lang="bn">৭০০০+ কুইজ</small></span>
+          <span class="member-tap-cue" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+        </button>
+        <button class="book-cover-magic" type="button" aria-label="Magic Book · ম্যাজিক বুক: apri il libro">
+          <img class="member-book" src="/icons/mg_book.svg" width="280" height="390" alt="" decoding="async">
+          <span class="member-book-fallback" hidden>Apri Magic Book</span>
+          <span class="book-caption"><strong>786 quiz</strong><small lang="bn">বাছাই করা ৭৮৬টি কুইজ</small></span>
+          <span class="member-tap-cue" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+        </button>
+      </section>
+    <section class="book-detail" aria-labelledby="bookDetailTitle" hidden>
+      <button class="book-back" type="button"><img src="/icons/go-back.png" alt=""> Libreria</button>
+      <div class="book-spread">
+        <div class="book-plate"><img class="book-portrait" alt=""></div>
+        <div class="book-information">
+          <h1 id="bookDetailTitle" tabindex="-1"></h1>
+          <div class="book-paths" data-collection="magic">
+            <p class="book-description" lang="bn">পরীক্ষার জন্য সবচেয়ে গুরুত্বপূর্ণ আর যেসব প্রশ্নে বেশি ভুল হয়, সেগুলো থেকে বাছাই করা ৭৮৬টি কুইজ।</p>
+            <button type="button" class="book-choice book-reading" lang="bn" onclick="showChapters()">
+              <span class="book-reading-pages" aria-hidden="true"></span>
+              <span class="book-reading-label">বই পড়ুন</span>
+              <img class="book-reading-arrow" src="/icons/next.png" alt="">
+            </button>
+            <button type="button" class="book-choice" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
+            <a class="book-choice" href="/studia-quiz?view=chapters&amp;bank=magic&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
+          </div>
+          <div class="book-paths" data-collection="all">
+            <p class="book-description" lang="bn">অধ্যায় ও বিষয় অনুযায়ী সাজানো ৭,০০০টিরও বেশি কুইজ।</p>
+            <a class="book-study-all" href="/studia-quiz?bank=all&amp;from=libreria">
+              <span class="book-record" aria-hidden="true"></span>
+              <strong>All Quiz</strong>
+              <span class="book-study-caption" lang="bn">৭০০০+ কুইজ</span>
+              <span class="book-study-action">Studia i quiz <span lang="bn">কুইজ শিখুন</span></span>
+            </a>
+            <button class="book-choice" type="button" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+`;

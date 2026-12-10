@@ -1,5 +1,7 @@
 # Magic Book learning insights UX contract
 
+The preview is restricted to verified master admins on desktop. The existing book endpoint returns private markup only after authenticating the signed access token, account, device and current master revision. The preview holds this markup in memory for the active session. In both desktop book details the cover floats in open space beside the Bengali introduction. Quiz actions pair Italian and Bangla on one line. The desktop Magic Book detail opens chapters through বই পড়ুন, its first full-width action in both visual and keyboard order. It uses the same chapter navigation as tapping the Magic Book cover on a phone.
+
 ## QuizBank preview contract (2026-10-28)
 
 Practice actions/help copy (2026-10-31): both top and bottom practice links are updated by the same render pass to `/quiz?source=quizbank&scheda=N`, irrespective of local search. Bottom link reads QUIZ and retains a descriptive accessible name; previous/next bounds are unchanged. The bottom pulse observer disconnects on first visibility and its disposer joins the existing sheet-motion cleanup. No timers, requests or persistent state. QuizBank help displays language-tagged বাংলা / Keywords around a decorative dot, preserving the same disclosure handler and expanded state. Top practice CTA uses the crimson outline variant; bottom alone owns the green pulse.
