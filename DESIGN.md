@@ -625,6 +625,8 @@ The member Home announces All Quiz with the approved Bangla poster and a fan of 
 
 The signed-in member study chooser uses two illustrated study routes. All Quiz features the open road-book sculpture on chartreuse. Magic Book uses a vinyl sleeve with Pial Sir at its center. Both use the local Bengali display face and dotted navigation arrow. Each entire cover is a single link.
 
+In external Android browsers, the quiz places the previous and next/finish controls beside the question numbers. A graded result uses the existing pass or fail illustration. Video lessons still open on request. The installed Android viewer and desktop create the celebration player only when showing the result.
+
 In the master admin preview, stacked phone cards show the Quiz Book cover on the road illustration and the Magic Book cover beside its Bengali description. A small inset and soft white shadow define the Magic Book silhouette on the green card. Both covers float gently at different rhythms while the text and actions stay still. Omit the shared record and the zero-error goal in this layout. Other accounts see the shared record on stacked cards. Side-by-side cards keep their individual records. The header credits Pial Sir’s voice. Reduced motion keeps the scene still.
 
 Study catalog rows pair the Italian title and its smaller count on one line, with a regular-weight Bengali title below. Omit repeated product-name eyebrows over section titles.

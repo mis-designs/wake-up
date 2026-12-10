@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="quiz-theory.css?v=2-white-sticker">
     <link rel="stylesheet" href="/android-study-atlas.css?v=5">
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split">
-    <link rel="stylesheet" href="quiz-chrome.css?v=1-outline">
+    <link rel="stylesheet" href="quiz-chrome.css?v=1-outline&navigation=2">
     <script src="/offline-notice.js?v=1.1.0" defer></script>
   <link rel="stylesheet" href="/quiz-video.css?v=7-nodownload">
 <link rel="stylesheet" href="figure-video-player.css?v=6-finale">
@@ -109,6 +109,7 @@
                         </button>
                     </div>
                 </section>
+                <template id="quiz-recorder-template">
                 <section id="quiz-audio-recorder" class="quiz-audio-recorder hidden" aria-label="Registratore spiegazione audio">
                     <div class="quiz-audio-recorder-head">
                         <strong>Spiegazione audio</strong>
@@ -140,6 +141,7 @@
                         </button>
                     </div>
                 </section>
+                </template>
             </div>
             <div class="quiz-question-actions">
                 <div id="quiz-audio-admin-tools" class="quiz-audio-admin-tools hidden">
@@ -242,7 +244,6 @@
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-message">
             <div class="modal-badge">Quiz</div>
             <div id="modal-icon-shell" class="modal-icon-shell hidden">
-                <video id="modal-result-video" class="modal-result-video hidden" playsinline preload="auto"></video>
                 <img id="modal-icon" class="modal-icon hidden" alt="">
                 <span id="modal-icon-fallback" class="modal-icon-fallback hidden">!</span>
             </div>
@@ -320,7 +321,7 @@
   <script src="/quiz-video-optimizer.js?v=3-reduction"></script>
   <script src="/quiz-video-thumbnail.js?v=1"></script>
   <script src="/quiz-video.js?v=20-sheet-index"></script>
-  <script src="quiz.js?v=20261204-topic-quiz&media=2"></script>
+  <script src="quiz.js?v=20261210-browser-result&media=2"></script>
     <script src="quiz-help-desktop.js?v=1-allbooks"></script>
     <script src="quiz-help.js?v=20261030-quizbank-context"></script>
 </body>

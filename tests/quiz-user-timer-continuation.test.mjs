@@ -70,8 +70,7 @@ test("timeout dialog uses the shared emerald pill language and fresh cached asse
   assert.match(styles, /@media \(max-width: 380px\)/u);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/u);
   assert.match(page, /mystyle\.css\?v=61-shared-recorder/u);
-  assert.match(page, /quiz\.js\?v=88-headlight/u);
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/u);
+  const entry = page.match(/<script src="(quiz\.js\?[^"]+)"/u)[1];
+  assert.ok(worker.includes('"/' + entry.replaceAll("&amp;", "&") + '"'));
   assert.match(worker, /mystyle\.css\?v=61-shared-recorder/u);
-  assert.match(worker, /quiz\.js\?v=88-headlight/u);
 });

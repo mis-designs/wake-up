@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v424-floating-covers";
+const CACHE_NAME = "magicbook-pwa-v425-quiz-browser-result";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -148,7 +148,7 @@ const STATIC_ASSETS = [
   "/src/learning-insights.js?v=14-home-icons&ui=9-intact-figures&media=2&review=1",
   "/homebg.css?v=5-home-offers",
   "/mystyle.css?v=61-shared-recorder",
-  "/quiz-chrome.css?v=1-outline",
+  "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
   "/script.js?v=20261130-master-study&insights=2&masthead=1",
   "/study-quiz.html",
@@ -168,7 +168,7 @@ const STATIC_ASSETS = [
   "/figure-study-data.mjs?v=2",
   "/figure-study-notes.mjs?v=1",
   "/quiz-audio-identity.js?v=2-live-catalog-reconcile",
-  "/quiz.js?v=20261204-topic-quiz&media=2",
+  "/quiz.js?v=20261210-browser-result&media=2",
   "/quiz-help.css?v=20260928-desktop",
   "/quiz-help.js?v=20261030-quizbank-context",
   "/quiz-help-desktop.js?v=1-allbooks",

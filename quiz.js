@@ -825,7 +825,8 @@ const modalConfirm = document.getElementById("modal-confirm");
 const modalCancel = document.getElementById("modal-cancel");
 const modalRifai  = document.getElementById("modal-rifai");
 const modalIconShell = document.getElementById("modal-icon-shell");
-const modalResultVideo = document.getElementById("modal-result-video");
+const externalAndroidQuiz = !document.documentElement.classList.contains("android-webview")
+  && (/Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === "Android");
 const modalIcon = document.getElementById("modal-icon");
 const modalIconFallback = document.getElementById("modal-icon-fallback");
 const modalStats         = document.getElementById("modal-stats");
@@ -842,6 +843,14 @@ const prevButton = document.getElementById("prev-btn");
 const nextButton = document.getElementById("next-btn");
 const nextIconWrap = document.getElementById("next-icon-wrap");
 const nextLabel = document.getElementById("next-label");
+if (externalAndroidQuiz) {
+  const progress = document.getElementById("progress");
+  const navigation = document.createElement("nav");
+  navigation.className = "quiz-browser-navigation";
+  navigation.setAttribute("aria-label", "Navigazione domande");
+  progress.before(navigation);
+  navigation.append(prevButton, progress, nextButton);
+}
 const explanationButton = document.getElementById("explanation-btn");
 const explanationModal = document.getElementById("explanation-modal");
 const explanationClose = document.getElementById("explanation-close");
@@ -869,7 +878,7 @@ const quizAudioAddEditIcon = quizAudioAdd?.querySelector("img");
 const quizAudioEditMenu = document.getElementById("quiz-audio-edit-menu");
 const quizAudioRerecord = document.getElementById("quiz-audio-rerecord");
 const quizAudioDelete = document.getElementById("quiz-audio-delete");
-const quizAudioRecorder = document.getElementById("quiz-audio-recorder");
+const quizRecorderTemplate = document.getElementById("quiz-recorder-template");
 
 const sharedAudio = new Audio();
 sharedAudio.preload = "metadata";
@@ -1590,6 +1599,8 @@ function openInlineAudioRecorder(event) {
   if (!isAdmin || TRIAL_MODE || !quiz[current] || !window.MagicQuizAudioRecorder) return;
   if (QUIZBANK_MODE && (quizAudioAdminTools?.classList.contains("hidden") || quizAudioAdd?.dataset.hasAudio === "true")) return;
   if (!inlineAudioRecorder) {
+    const quizAudioRecorder = quizRecorderTemplate.content.firstElementChild.cloneNode(true);
+    quizRecorderTemplate.after(quizAudioRecorder);
     inlineAudioRecorder = window.MagicQuizAudioRecorder.create({
       root: quizAudioRecorder,
       ...(QUIZBANK_MODE ? { maxBytes: 3 * 1024 * 1024 } : {}),
@@ -2630,14 +2641,7 @@ function resetModalState() {
   modalIconShell.removeAttribute("role");
   modalIconShell.removeAttribute("tabindex");
   modalIconShell.removeAttribute("aria-label");
-  if (modalResultVideo) {
-    modalResultVideo.pause();
-    modalResultVideo.onerror = null;
-    modalResultVideo.onended = null;
-    modalResultVideo.removeAttribute("src");
-    modalResultVideo.load();
-    modalResultVideo.classList.add("hidden");
-  }
+  stopResultVideo();
   modalIcon.classList.add("hidden");
   modalIconFallback.classList.add("hidden");
   modalStats.classList.add("hidden");
@@ -2649,24 +2653,36 @@ function resetModalState() {
 }
 
 function stopResultVideo() {
-  if (!modalResultVideo) return;
-  modalResultVideo.pause();
-  modalResultVideo.currentTime = 0;
+  const video = document.getElementById("modal-result-video");
+  if (!video) return;
+  video.onerror = null;
+  video.onended = null;
+  modalIconShell.onclick = null;
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  video.remove();
 }
 
 function setModalVideo(videoSrc, fallbackIconSrc, fallbackText, options = {}) {
-  if (!modalResultVideo || !videoSrc) {
+  if (externalAndroidQuiz || !videoSrc) {
     setModalIcon(fallbackIconSrc, fallbackText);
     return;
   }
 
+  const modalResultVideo = document.createElement("video");
+  modalResultVideo.id = "modal-result-video";
+  modalResultVideo.className = "modal-result-video";
+  modalResultVideo.playsInline = true;
+  modalResultVideo.preload = "none";
+  modalResultVideo.setAttribute("controlslist", "nodownload");
+  modalIconShell.prepend(modalResultVideo);
   const shouldMute = options.muted === true;
   const shouldLoop = options.loop !== false;
   const endIconSrc = String(options.endIconSrc || "").trim();
   modalIcon.classList.add("hidden");
   modalIconFallback.classList.add("hidden");
   modalResultVideo.src = videoSrc;
-  modalResultVideo.classList.remove("hidden");
   modalResultVideo.currentTime = 0;
   modalResultVideo.loop = shouldLoop;
   modalResultVideo.muted = shouldMute;
@@ -2702,17 +2718,15 @@ function setModalIcon(iconSrc, fallbackText) {
   modalIconShell.removeAttribute("role");
   modalIconShell.removeAttribute("tabindex");
   modalIconShell.removeAttribute("aria-label");
-  if (modalResultVideo) modalResultVideo.onended = null;
+  stopResultVideo();
 
   if (!iconSrc) {
-    modalResultVideo?.classList.add("hidden");
     modalIcon.classList.add("hidden");
     modalIconFallback.innerText = fallbackText;
     modalIconFallback.classList.remove("hidden");
     return;
   }
 
-  modalResultVideo?.classList.add("hidden");
   modalIcon.src = iconSrc;
   modalIcon.alt = modalTitle.innerText;
   modalIcon.classList.remove("hidden");

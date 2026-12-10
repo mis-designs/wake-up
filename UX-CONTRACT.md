@@ -588,6 +588,8 @@ Web Quiz opens the same bilingual Magic Book and All Quiz groups as Android. Fai
 
 The member Home announces All Quiz with the approved Bangla poster and a fan of 25 chapter covers. The cards advance after 1.7 seconds with a 650 ms deal. Close is immediate; the practice link appears after 2.9 seconds or immediately with reduced motion.
 
+In external Android browsers, the quiz places the previous and next/finish controls beside the question numbers. A graded result uses the existing pass or fail illustration. Video lessons still open on request. The installed Android viewer and desktop create the celebration player only when showing the result.
+
 In the master admin preview, stacked phone cards show the Quiz Book cover on the road illustration and the Magic Book cover beside its Bengali description. A small inset and soft white shadow define the Magic Book silhouette on the green card. Both covers float gently at different rhythms while the text and actions stay still. Omit the shared record and the zero-error goal in this layout. Other accounts see the shared record on stacked cards. Side-by-side cards keep their individual records. The header credits Pial Sir’s voice. Reduced motion keeps the scene still.
 
 Use the same catalog response for bilingual chapter and topic titles. Counts stay beside the Italian title and may wrap on narrow screens. Signed-in members can read the bilingual catalog and practise. Audio uploads stay restricted to verified Master admins.

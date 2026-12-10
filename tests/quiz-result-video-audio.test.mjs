@@ -20,8 +20,9 @@ test("the passed-result video plays once with audio and settles on a static imag
 });
 
 test("the one-shot passed-result video ships with its static image", () => {
-  assert.match(page, /quiz\.js\?v=88-headlight/u);
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/u);
-  assert.match(worker, /quiz\.js\?v=88-headlight/u);
+  const entry = page.match(/<script src="(quiz\.js\?[^"]+)"/u)[1];
+  assert.ok(worker.includes('"/' + entry.replaceAll("&amp;", "&") + '"'));
+  assert.doesNotMatch(page, /<video\b/iu);
+  assert.match(script, /if \(externalAndroidQuiz \|\| !videoSrc\) \{\s*setModalIcon\(fallbackIconSrc, fallbackText\);\s*return;/u);
   assert.match(worker, /\/icons\/superato\.png/u);
 });
