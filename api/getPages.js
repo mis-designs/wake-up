@@ -358,6 +358,10 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
             <div class="book-study-actions">
               <button class="book-choice" type="button" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
               <a class="book-choice" href="/studia-quiz?bank=all&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
+              <a class="book-choice book-video" href="/studia-quiz?view=videos" aria-label="Pial Sir · Videolezioni in bangla" title="Pial Sir · Videolezioni in bangla">
+                <span class="book-video-icon" aria-hidden="true"><img src="/assets/video-class/study-pial.webp" width="38" height="38" alt="" loading="lazy"></span>
+                <strong>Pial Sir</strong>
+              </a>
             </div>
           </div>
         </div>

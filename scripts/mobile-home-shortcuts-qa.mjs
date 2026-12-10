@@ -4,6 +4,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import {getVideoClassCatalog} from '../api/video-class-catalog.mjs';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const repo=fileURLToPath(new URL('../',import.meta.url));
@@ -25,6 +26,7 @@ try {
    if(u.hostname!=='actions.local')return r.fulfill({status:503,body:''});
    if(u.pathname.startsWith('/api/')){
     api.push(u.pathname);
+    if(u.searchParams.get('action')==='getVideoClasses')return r.fulfill({json:{ok:true,catalog:getVideoClassCatalog()}});
     if(u.searchParams.get('action')==='getAllStudyCatalog')return r.fulfill({json:{success:true,chapters:[{id:'2',title:'Segnali di pericolo',titleBn:'বিপদ সংকেত',count:26,topics:[]}]}});
 
     if(u.pathname==='/api/getPages' && r.request().postDataJSON()?.action==='desktopLibraryPreview'){
@@ -34,7 +36,7 @@ try {
     if(u.pathname==='/api/getPages')return r.fulfill({json:{success:true,role,accessToken:token,accessTokenExpiresAt:Date.now()+86400000,expiry:'2035-01-01',pages:[],totalPages:0}});
     return r.fulfill({json:{success:true,items:[],results:[],figures:[]}});
    }
-   if((u.pathname==='/studia-quiz' && !u.searchParams.has('bank')) || u.pathname.startsWith('/quiz/') || u.pathname === '/quiz')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Destination fixture</title><h1>Destination</h1>'});
+   if((u.pathname==='/studia-quiz' && !u.searchParams.has('bank') && u.searchParams.get('view')!=='videos') || u.pathname.startsWith('/quiz/') || u.pathname === '/quiz')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Destination fixture</title><h1>Destination</h1>'});
    let name=decodeURIComponent(u.pathname).replace(/^\//,'');if(!path.extname(name))name=u.pathname==='/studia-quiz'?'study-quiz.html':'index.html';
    if(failArtwork&&/easy_video|easy-video|new-class/.test(name))return r.fulfill({status:404,body:''});
    const file=path.join(repo,name);
@@ -60,6 +62,7 @@ try {
   };
   await ready();
   const masthead=page.locator('#headerChapterName');
+  await masthead.filter({hasText:'Magic Book'}).waitFor();
   assert.equal(await masthead.innerText(),'Magic Book');
   if(width>=821 && account!=='master'){
     await page.goto('https://actions.local/home?libro=all',{waitUntil:'networkidle'});
@@ -260,13 +263,19 @@ try {
         await page.waitForFunction(previous=>Array.from(document.querySelectorAll('.book-road-scene canvas')).every((el,i)=>el.toDataURL()!==previous[i]),samples);
         const heading=card.getByRole('heading',{name:'Quiz Book',exact:true});
         const summary=card.locator('.book-description');
-        const studyAction=pane.locator('.book-study-actions a');
+        const studyAction=pane.getByRole('link',{name:/^Studia i quiz/});
         const [titleBox,summaryBox,studyBox]=await Promise.all([heading.boundingBox(),summary.boundingBox(),studyAction.boundingBox()]);
         const tagBox=await card.getByText('NEW',{exact:true}).boundingBox();
         assert.ok(tagBox.x>titleBox.x+titleBox.width && Math.abs((tagBox.y+tagBox.height/2)-(titleBox.y+titleBox.height/2))<1,'NEW sits beside the title');
         assert.ok(titleBox.y>=bounds.y && summaryBox.y>=titleBox.y+titleBox.height-1 && summaryBox.y+summaryBox.height<=bounds.y+bounds.height);
         assert.ok(practiceBox.y>=bounds.y+bounds.height && Math.abs(practiceBox.y-studyBox.y)<1 && practiceBox.x+practiceBox.width<studyBox.x,'practice and study in one row below the artwork '+JSON.stringify({bounds,practiceBox,studyBox}));
         assert.equal(await card.getAttribute('href'),await studyAction.getAttribute('href'));
+        const videoAction=pane.getByRole('link',{name:/Pial Sir/});
+        assert.equal(await videoAction.getAttribute('href'),await page.locator('#webClassButton').getAttribute('href'));
+        await videoAction.locator('img').evaluate(img=>img.decode());
+        const videoBox=await videoAction.boundingBox();
+        assert.ok(videoBox.x>=studyBox.x+studyBox.width && Math.abs(videoBox.y-studyBox.y)<1 && videoBox.width>=44 && videoBox.height>=44);
+        assert.ok(videoBox.x+videoBox.width<=bounds.x+bounds.width+1,'three actions fit under the illustration');
         assert.equal(await card.locator('.book-record,.book-study-answers').count(),0);
         assert.equal(await card.locator('button,a,[tabindex]').count(),0);
         if(width===1512 && process.env.QA_ROAD_FRAMES){
@@ -303,7 +312,7 @@ try {
       await page.keyboard.press('Escape');
       await overlay.waitFor({state:'hidden'});
       if(bank==='all' && width===1512) await pane.locator('.book-study-all').click({position:{x:12,y:12}});
-      else await pane.locator('a.book-choice').click();
+      else await pane.getByRole('link',{name:/^Studia i quiz/}).click();
       await page.waitForURL(u=>u.pathname==='/studia-quiz' && u.searchParams.get('bank')===bank);
       await page.locator(bank==='all'?'#study-directory a[data-study-accent]':'#study-chapters .study-chapter').first().waitFor({timeout:8000}).catch(async error=>{console.error({url:page.url(),errors,missing:missing.slice(-8),text:(await page.locator('body').innerText()).slice(0,400),api:api.slice(-8)});throw error;});
       if(width===1024){
@@ -311,6 +320,14 @@ try {
         await page.waitForURL(u=>u.pathname==='/home' && u.searchParams.get('libro')===bank);
       }else await page.goBack();
       await detail.waitFor();
+      if(bank==='all'){
+        await pane.getByRole('link',{name:/Pial Sir/}).click();
+        await page.waitForURL('**/studia-quiz?view=videos');
+        await page.locator('#study-videos #vc-chapters-heading').waitFor();
+        await page.goBack();
+        await detail.waitFor();
+        assert.equal(await masthead.innerText(),'Quiz Book');
+      }
       if(bank==='magic'){
         const readBook = pane.getByRole('button',{name:'বই পড়ুন',exact:true});
         assert.ok(await pane.locator('button, a').first().evaluate(el => el.classList.contains('book-reading')));

@@ -261,15 +261,42 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-study-actions {
     display: flex;
     align-items: stretch;
-    max-width: 100%;
+    max-width: min(100%,43rem,98svh);
     gap: clamp(6px, 1cqi, 12px);
   }
-  .book-study-actions a.book-choice {
+  .book-study-actions a.book-choice:not(.book-video) {
     color: #fff9db;
     background: #143b30;
     border-color: #143b30;
   }
-  .book-study-actions a.book-choice img { filter: brightness(0) invert(1); }
+  .book-study-actions a.book-choice:not(.book-video) img { filter: brightness(0) invert(1); }
+  .book-study-actions .book-video { flex: 0 0 auto; gap: 7px; padding-inline: 10px; background: #f1f5ee; border-color: #cdddcf; }
+  .book-video .book-video-icon { position: relative; }
+  .book-study-actions .book-video .book-video-icon img { display: block; width: 36px; height: 36px; object-fit: contain; }
+  .book-video-icon::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    bottom: 0;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #174937;
+    box-shadow: 0 0 0 1.5px #f1f5ee;
+  }
+  .book-video-icon::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    right: 2px;
+    bottom: 4px;
+    border-block: 3.5px solid transparent;
+    border-left: 5px solid white;
+  }
+  @container (max-width: 620px) {
+    .book-study-actions .book-video > strong { display: none; }
+    .book-study-actions .book-video { min-width: 44px; padding-inline: 6px; }
+  }
   .book-study-all:focus-visible, .book-study-actions .book-choice:focus-visible {
     outline: 3px solid #2c755c;
     outline-offset: 3px;
