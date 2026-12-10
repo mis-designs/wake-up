@@ -163,7 +163,17 @@ try {
       assert.ok(await detail.locator('.book-plate').evaluate(el=>getComputedStyle(el).backgroundImage==='none'));
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.book-portrait')).animationName==='book-cover-float');
+      if(bank==='all'){
+        const card=pane.getByRole('link',{name:/Studia i quiz/});
+        const record=card.locator('.book-record'), answers=card.locator('.book-study-answers');
+        const [disc,pair]=await Promise.all([record.boundingBox(),answers.boundingBox()]);
+        assert.deepEqual(await answers.locator('span').allTextContents(),['Vero','Falso']);
+        assert.ok(disc.width>=52 && disc.y+disc.height<pair.y && Math.abs(disc.x+disc.width/2-pair.x-pair.width/2)<1);
+        assert.equal(await record.evaluate(el=>getComputedStyle(el).animationName),'book-record-turn');
+        assert.equal(await card.locator('button,a,[tabindex]').count(),0);
+      }
       await page.emulateMedia({reducedMotion:'reduce'});
+      if(bank==='all') assert.equal(await pane.locator('.book-record').evaluate(el=>getComputedStyle(el).animationName),'none');
       await page.screenshot({path:path.join(out,`detail-${bank}-${width}.png`)});
       await pane.getByRole('button',{name:/Fai il quiz/}).click();
       const overlay=page.locator('#quizModeOverlay.qms-visible');
@@ -177,7 +187,10 @@ try {
       }
       await page.keyboard.press('Escape');
       await overlay.waitFor({state:'hidden'});
-      await pane.locator('a').click();
+      const studyLink=pane.locator('a');
+      if(bank==='all' && width===1512) await studyLink.click({position:{x:12,y:12}});
+      else if(bank==='all' && width===821) await studyLink.locator('.book-study-false').click();
+      else await studyLink.click();
       await page.waitForURL(u=>u.pathname==='/studia-quiz' && u.searchParams.get('bank')===bank);
       await page.locator(bank==='all'?'#study-directory a[data-study-accent]':'#study-chapters .study-chapter').first().waitFor({timeout:8000}).catch(async error=>{console.error({url:page.url(),errors,missing:missing.slice(-8),text:(await page.locator('body').innerText()).slice(0,400),api:api.slice(-8)});throw error;});
       if(width===1024){

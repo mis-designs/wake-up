@@ -161,10 +161,12 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   }
   .book-study-all { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(9px,1.5svh,16px) 18px; border-radius: 16px; min-height: clamp(142px,23svh,240px); overflow: hidden; color: #133b2d; text-decoration: none; background: #dae477; }
   #home[data-open-book="all"] .book-study-all { width: min(100%,36rem); background: #dae477 url('/assets/video-class/study-road-book.webp?v=2') center / cover no-repeat; }
-  .book-study-all strong { font: italic 700 clamp(30px,3vw,46px)/1 Georgia,serif; letter-spacing: -.05em; }
-  .book-study-caption { margin: 4px 0 14px; font: 400 16px/1.45 var(--font-bn-title,sans-serif); }
-  .book-study-action { display: flex; gap: 7px; align-items: center; padding: 6px 12px; border-radius: 24px; font: 650 13px/1.35 Inter,sans-serif; color: #fff9db; background: #143b30; }
-  .book-record { width: 36px; aspect-ratio: 1; border-radius: 50%; margin-bottom: 8px; background: repeating-radial-gradient(#25372f 0 2px,#405047 3px 4px); display: grid; place-items: center; }
+  .book-study-content { --study-green: #143b30; display: grid; justify-items: center; gap: clamp(6px,1.1svh,12px); }
+  .book-study-answers { display: grid; grid-template-columns: repeat(2,1fr); gap: 7px; color: var(--study-green); }
+  .book-study-answers > span { padding: 4px 13px; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px #27392024; font: 700 14px/1.3 Inter,sans-serif; text-align: center; }
+  .book-study-answers .book-study-false { color: #a42b38; }
+  .book-study-action { display: flex; gap: 7px; align-items: center; padding: 6px 12px; border-radius: 24px; font: 650 13px/1.35 Inter,sans-serif; color: #fff9db; background: var(--study-green); }
+  .book-record { width: clamp(52px,8.5svh,76px); aspect-ratio: 1; border-radius: 50%; background: repeating-radial-gradient(#25372f 0 2px,#405047 3px 4px); display: grid; place-items: center; }
   #home[data-open-book="all"] .book-record::before { content: ''; width: 64%; aspect-ratio: 1; border-radius: 50%; background: #ead2aa url('/assets/video-class/study-pial.webp') center / cover no-repeat; }
   @media (prefers-reduced-motion:no-preference) {
     html:not([data-native-motion-paused]) .book-record { animation: book-record-turn 18s linear infinite; }
@@ -218,8 +220,6 @@ html[data-library-preview] #home .member-links .lesson-class-copy strong { font-
   #home .member-library { padding-block: 10px; }
   #home .member-utilities { padding-block: 4px; }
   #home .member-utilities :is(#adminEntryBtn,#profileBtn,#whatsappBtn,.member-products) { min-height: 46px; height: 46px; }
-  #home .book-study-caption { margin-bottom: 6px; }
-  #home .book-record { width: 28px; margin-bottom: 4px; }
 }
 @media (min-width: 900px) {
   html[data-library-preview] #home .qb-entry { grid-template-columns: 58px max-content minmax(66px,1fr) max-content minmax(44px,.48fr); }
