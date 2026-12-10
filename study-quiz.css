@@ -318,7 +318,12 @@ background:repeating-radial-gradient(circle,transparent 0 2px,#bccca93d 3px,tran
   }
   [data-master-editions] .study-edition-magic .study-edition-heading { grid-area: heading; max-width: 100%; }
   [data-master-editions] .study-edition-magic .study-edition-action { grid-area: action; }
-  [data-master-editions] .study-edition-magic .study-edition-cover { grid-area: cover; align-self: center; }
+  [data-master-editions] .study-edition-magic .study-edition-cover {
+    grid-area: cover;
+    align-self: center;
+    margin-inline-end: clamp(8px, 3.2vw, 18px);
+    filter: drop-shadow(0 0 2px rgb(255 255 255 / 48%)) drop-shadow(0 2px 8px rgb(255 255 255 / 35%));
+  }
 }
 .study-edition-magic .study-magic-intro {
   font: 600 clamp(.91rem, 1.25vw, 1.06rem)/1.4 StudyHind, sans-serif;
