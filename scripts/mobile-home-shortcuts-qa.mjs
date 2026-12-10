@@ -108,7 +108,9 @@ try {
   await page.waitForFunction(()=>document.querySelector('#memberHeaderCap img')?.src.includes('/icons/') && document.querySelector('#memberHeaderCap img').naturalWidth>0);
   const title=await page.locator('#headerChapterName').boundingBox();
   const cap=await page.locator('#memberHeaderCap').boundingBox();
-  assert.ok(cap.x<title.x && Math.abs((cap.x+title.x+title.width-width)/2)<6,'cap and wordmark centered together');
+  assert.ok(Math.abs(title.x+title.width/2-width/2)<3,'shelf wordmark centered');
+  const shelfMiddle=(left.x+left.width+right.x)/2;
+  assert.ok(Math.abs(cap.x+cap.width/2-shelfMiddle)<2 && Math.abs(cap.y+cap.height/2-right.y-right.height/2)<3,'cap between the covers at artwork mid-height');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const hands=page.locator('.member-library .member-tap-cue img');
   assert.equal(await hands.count(),2);
@@ -153,6 +155,7 @@ try {
       await detail.waitFor();
       const pane=detail.locator('[data-collection="'+bank+'"]');
       assert.equal(await masthead.innerText(),bank==='all'?'Quiz Book':'Magic Book');
+      assert.ok(await page.locator('#appHeader #memberHeaderCap').isVisible());
       if(bank==='all'){
         const plate=await detail.locator('.book-plate').boundingBox(), info=await pane.boundingBox();
         assert.ok(plate.x+plate.width<=info.x && await pane.isVisible());

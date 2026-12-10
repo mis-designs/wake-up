@@ -54,12 +54,15 @@ function render(focus = false) {
   const url = new URL(location.href);
   const key = !home.classList.contains('hidden') && url.pathname === '/home' && url.searchParams.get('libro');
   if (key !== 'all' && key !== 'magic') {
+    const magicCover = shelf.querySelector('.book-cover-magic');
+    if (cap.parentElement !== magicCover) magicCover.append(cap);
     detail.hidden = true;
     back.hidden = true;
     setOpenBook();
     return;
   }
   const cover = shelf.querySelector(key === 'all' ? '.member-quiz-book' : '.member-book');
+  if (cap.parentElement !== title.parentElement) title.before(cap);
   const heading = detail.querySelector('#bookDetailTitle');
   const coverCopy = key === 'all' && detail.querySelector('.book-study-copy');
   const titleParent = coverCopy || detail.querySelector('.book-information');
@@ -114,7 +117,6 @@ function mount(markup) {
     (selected === 'all' ? quiz : magic).focus();
   };
   cap.id = 'memberHeaderCap';
-  title.before(cap);
   normalShelf.replaceWith(shelf);
   home.querySelector('.member-footer').before(detail);
   const banner = home.querySelector('.member-home .qb-entry-name');
