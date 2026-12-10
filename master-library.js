@@ -55,7 +55,12 @@ function render(focus = false) {
     return;
   }
   const cover = shelf.querySelector(key === 'all' ? '.member-quiz-book' : '.member-book');
-  const heading = detail.querySelector('h1');
+  const heading = detail.querySelector('#bookDetailTitle');
+  const coverCopy = key === 'all' && detail.querySelector('.book-study-copy');
+  const titleParent = coverCopy || detail.querySelector('.book-information');
+  if (heading.parentElement !== titleParent) titleParent.prepend(heading);
+  if (coverCopy) heading.removeAttribute('tabindex');
+  else heading.tabIndex = -1;
   detail.querySelector('.book-portrait').src = cover.src;
   heading.textContent = key === 'all' ? 'Quiz Book 2027' : 'Magic Book';
   for (const pane of detail.querySelectorAll('[data-collection]')) pane.hidden = pane.dataset.collection !== key;
@@ -68,7 +73,10 @@ function render(focus = false) {
       animateStudyRoad(detail.querySelector('.book-road-scene'), motion.signal);
     }).catch(() => { /* The study link also works with static artwork. */ });
   }
-  if (focus) { heading.focus({preventScroll:true}); window.scrollTo(0,0); }
+  if (focus) {
+    (coverCopy ? coverCopy.closest('a') : heading).focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
 }
 function mount(markup) {
   const template = document.createElement('template');
@@ -143,7 +151,7 @@ async function sync() {
     if (!markup || controller.signal.aborted || session()?.token !== current.token) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/home-library-preview.css?v=6';
+    link.href = '/home-library-preview.css?v=7';
     link.media = 'not all';
     sheet = link;
     link.onload = () => {

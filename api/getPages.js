@@ -340,21 +340,21 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
             <a class="book-choice" href="/studia-quiz?view=chapters&amp;bank=magic&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
           </div>
           <div class="book-paths" data-collection="all">
-            <p class="book-description" lang="bn">অধ্যায় ও বিষয় অনুযায়ী সাজানো ৭,০০০টিরও বেশি কুইজ।</p>
-            <a class="book-study-all" href="/studia-quiz?bank=all&amp;from=libreria">
+            <a class="book-study-all" href="/studia-quiz?bank=all&amp;from=libreria" aria-label="Studia i quiz di Quiz Book 2027">
               <span class="study-scene book-road-scene" aria-hidden="true">
                 <img class="study-road-art" src="/assets/video-class/study-road-book.webp?v=2" width="1200" height="800" loading="lazy" alt="">
                 <canvas class="study-wind" data-tree="large"></canvas><canvas class="study-wind" data-tree="small"></canvas>
                 <i class="study-indicator study-near"></i><i class="study-indicator study-far"></i><i class="study-indicator study-side"></i>
                 <span class="study-tail"><i></i><i></i><i></i></span>
               </span>
-              <span class="book-study-content">
-                <span class="book-record" aria-hidden="true"></span>
-                <span class="book-study-answers" aria-hidden="true"><span>Vero</span><span class="book-study-false">Falso</span></span>
-                <span class="book-study-action">Studia i quiz <span lang="bn">কুইজ শিখুন</span></span>
-              </span>
+              <div class="book-study-copy">
+                <p class="book-description" lang="bn">অধ্যায় ও বিষয় অনুযায়ী সাজানো ৭,০০০টিরও বেশি কুইজ।</p>
+              </div>
             </a>
-            <button class="book-choice" type="button" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
+            <div class="book-study-actions">
+              <button class="book-choice" type="button" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
+              <a class="book-choice" href="/studia-quiz?bank=all&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
+            </div>
           </div>
         </div>
       </div>

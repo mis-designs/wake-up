@@ -52,7 +52,7 @@ design_context:
 
 # Magic Book design context
 
-The desktop Quiz Book study card uses the left half for a prominent rotating record, centered above the white Vero and Falso labels and the bilingual study action. Vero uses the action’s forest green and Falso uses deep red. On the right, show the complete road illustration at its original proportions with the same blinking lights, exhaust and swaying cypresses as the study chooser.
+The desktop Quiz Book study card pairs the Quiz Book 2027 title and Bangla description on the left with the complete animated road illustration on the right. Align the bilingual practice and study actions in one row beneath the illustration, with practice first.
 
 The verified desktop library uses the available window height for the masthead inset, book artwork, actions and vertical spacing. Each cover caption groups its Italian and Bengali labels. Both book details place Libreria at the left of the masthead and center the cap and wordmark together. Each secondary action centers its icon and bilingual label as a group.
 

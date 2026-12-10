@@ -1,6 +1,6 @@
 # Magic Book learning insights UX contract
 
-In the desktop Quiz Book detail the entire road illustration, Vero/Falso labels and bilingual study action form a single link to the All Quiz study catalogue. Scale the complete scene to fit the card at every desktop size. Pause the road animation when the scene leaves the screen. Under reduced motion, show the still illustration and record.
+In the desktop Quiz Book detail both the illustrated title card and the separate bilingual study link open the All Quiz study catalogue. The adjacent practice button opens the All Quiz mode selector. Scale the complete scene to fit at every desktop size. Pause the road animation when it leaves the screen and show the still illustration under reduced motion.
 
 On desktop the library shelf and both book details must fit the navigation, both visible master actions and the sponsor in the initial viewport, including short laptop windows. Aula di teoria sits to the left of the centered navigation and Video Gallery sits to its right. At extreme magnification, content can scroll and controls remain reachable.
 
