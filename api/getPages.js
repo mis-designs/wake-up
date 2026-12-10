@@ -330,14 +330,17 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
           <button class="book-back" type="button"><img src="/icons/go-back.png" alt=""> Libreria</button>
           <h1 id="bookDetailTitle" tabindex="-1"></h1>
           <div class="book-paths" data-collection="magic">
-            <p class="book-description" lang="bn">পরীক্ষার জন্য সবচেয়ে গুরুত্বপূর্ণ আর যেসব প্রশ্নে বেশি ভুল হয়, সেগুলো থেকে বাছাই করা ৭৮৬টি কুইজ।</p>
-            <button type="button" class="book-choice book-reading" lang="bn" onclick="showChapters()">
-              <span class="book-reading-pages" aria-hidden="true"></span>
-              <span class="book-reading-label">বই পড়ুন</span>
-              <img class="book-reading-arrow" src="/icons/next.png" alt="">
-            </button>
-            <button type="button" class="book-choice" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
-            <a class="book-choice" href="/studia-quiz?view=chapters&amp;bank=magic&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
+            <div class="book-introduction">
+              <p class="book-description" lang="bn"><span>পরীক্ষার জন্য সবচেয়ে গুরুত্বপূর্ণ</span> <span>আর যেসব প্রশ্নে বেশি ভুল হয়,</span> <span>সেগুলো থেকে বাছাই করা ৭৮৬টি কুইজ।</span></p>
+              <button type="button" class="book-choice book-reading" lang="bn" onclick="showChapters()">
+                <span class="book-reading-pages" aria-hidden="true"></span>
+                <span class="book-reading-label">বই পড়ুন</span>
+              </button>
+            </div>
+            <div class="book-quiz-actions">
+              <button type="button" class="book-choice" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
+              <a class="book-choice" href="/studia-quiz?view=chapters&amp;bank=magic&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
+            </div>
           </div>
           <div class="book-paths" data-collection="all">
             <a class="book-study-all" href="/studia-quiz?bank=all&amp;from=libreria" aria-label="Quiz Book · Novità · Studia i quiz">

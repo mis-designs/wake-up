@@ -64,6 +64,7 @@ function render(focus = false) {
   const coverCopy = key === 'all' && detail.querySelector('.book-study-copy');
   const titleParent = coverCopy || detail.querySelector('.book-information');
   if (heading.parentElement !== titleParent) titleParent.prepend(heading);
+  heading.hidden = key === 'magic';
   if (coverCopy) heading.removeAttribute('tabindex');
   else heading.tabIndex = -1;
   detail.querySelector('.book-portrait').src = cover.src;
@@ -79,7 +80,8 @@ function render(focus = false) {
     }).catch(() => { /* The study link also works with static artwork. */ });
   }
   if (focus) {
-    (coverCopy ? coverCopy.closest('a') : heading).focus({preventScroll:true});
+    const entry = key === 'magic' ? detail.querySelector('.book-reading') : heading.closest('a');
+    (entry || heading).focus({preventScroll:true});
     window.scrollTo(0,0);
   }
 }
@@ -156,7 +158,7 @@ async function sync() {
     if (!markup || controller.signal.aborted || session()?.token !== current.token) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/home-library-preview.css?v=9';
+    link.href = '/home-library-preview.css?v=10';
     link.media = 'not all';
     sheet = link;
     link.onload = () => {

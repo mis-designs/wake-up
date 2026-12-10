@@ -95,6 +95,16 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-spread { display: grid; grid-template-columns: minmax(0,.86fr) minmax(0,1.14fr); align-items: center; gap: clamp(20px,3vw,54px); }
   .book-plate { display: grid; place-items: center; }
   .book-portrait { display: block; width: 100%; height: clamp(230px,54svh,550px); object-fit: contain; filter: drop-shadow(9px 15px 9px #2739202b); }
+  #home[data-open-book="magic"] .book-spread {
+    --cover-height: clamp(230px, 54svh, 550px);
+    --cover-width: calc(var(--cover-height) * 184 / 247);
+    --spread-gap: clamp(8px, 1vw, 16px);
+    width: min(100%, calc(var(--cover-width) + var(--spread-gap) + 49rem));
+    justify-self: center;
+    grid-template-columns: min(34%, var(--cover-width)) minmax(0, 1fr);
+    column-gap: var(--spread-gap);
+  }
+  #home[data-open-book="magic"] .book-portrait { height: var(--cover-height); }
   .book-information { container-type: inline-size; display: flex; flex-direction: column; justify-content: center; text-align: left; }
   #appHeader .book-back { position: absolute; inset-inline-start: var(--library-gutter); top: 50%; transform: translateY(-50%); padding-inline: 8px; border-radius: 10px; cursor: pointer; }
   #appHeader .book-back[hidden], body:not(:has(#home[data-open-book]:not(.hidden))) #appHeader .book-back { display: none; }
@@ -113,7 +123,7 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-read { justify-self: start; padding-inline: 0; text-decoration: underline; text-underline-offset: 4px; }
   .book-choice.book-reading {
     display: grid;
-    grid-template-columns: auto auto auto;
+    grid-template-columns: auto auto;
     align-items: center;
     padding: 6px 14px;
     color: #fff9db;
@@ -136,9 +146,22 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-reading-pages::before { left: 2%; transform: skewY(12deg); border-radius: 2px 5px 1px 2px; background: #e9c679; }
   .book-reading-pages::after { right: 2%; transform: skewY(-12deg); border-radius: 5px 2px 2px 1px; background: #fff1bd; }
   .book-reading .book-reading-label { font: 400 clamp(25px,2.2vw,34px)/1.4 "Hadi Rounded",sans-serif; }
-  .book-reading img.book-reading-arrow { width: 18px; height: 18px; object-fit: contain; filter: brightness(0) invert(1); }
-  .book-paths[data-collection="magic"]:not([hidden]) { display: flex; flex-wrap: wrap; align-items: stretch; }
-  .book-paths[data-collection="magic"] .book-description { flex-basis: 100%; }
+  .book-paths[data-collection="magic"]:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) max-content;
+    align-items: center;
+    column-gap: clamp(24px, 8cqi, 64px);
+  }
+  .book-introduction { display: grid; justify-items: start; gap: clamp(12px, 2.5cqi, 20px); }
+  .book-introduction .book-description[lang="bn"] { margin: 0; font-size: clamp(17px, 3.25cqi, 23px); line-height: 1.48; }
+  .book-introduction .book-description span { display: block; }
+  .book-quiz-actions { display: grid; gap: 12px; }
+  .book-quiz-actions .book-choice { width: 100%; justify-content: flex-start; }
+  @container (max-width: 610px) {
+    .book-quiz-actions .book-choice { padding-inline: 9px; gap: 6px; }
+    .book-quiz-actions .book-choice img { width: 23px; height: 23px; }
+    .book-quiz-actions .book-choice strong, .book-quiz-actions .book-choice small { font-size: 15px; }
+  }
   @container (min-width: 650px) and (max-width: 749.99px) {
     .book-choice { padding-inline: 10px; gap: 7px; }
     .book-choice strong { font-size: 16px; }
@@ -153,8 +176,6 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
     body:has(#home[data-home-motion="running"]) #memberHeaderCap img { animation: book-cap-nod 4.4s ease-in-out infinite; transform-origin: 50% 70%; }
     @keyframes book-cover-float { 50% { transform: translateY(-7px); } }
     @keyframes book-cap-nod { 50% { transform: translateY(-2px) rotate(5deg); } }
-    html:not([data-native-motion-paused]) .book-reading-arrow { transition: transform .18s ease-out; }
-    html:not([data-native-motion-paused]) .book-reading:is(:hover,:focus-visible) .book-reading-arrow { transform: translateX(3px); }
   }
   .book-study-all { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(9px,1.5svh,16px) 18px; border-radius: 16px; min-height: clamp(142px,23svh,240px); overflow: hidden; color: #133b2d; text-decoration: none; background: #dae477; }
   #home[data-open-book="all"] .book-study-all {

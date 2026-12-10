@@ -158,16 +158,26 @@ try {
       const backBox = await libraryBack.boundingBox();
       assert.ok(backBox && backBox.x < width * .06 && Math.abs(backBox.y + backBox.height/2 - title.y - title.height/2) < 3, 'back on the left of the masthead');
       const practiceBox = await pane.getByRole('button',{name:/Fai il quiz/}).boundingBox();
+      if(bank==='magic'){
+        const coverBox=await detail.locator('.book-portrait').boundingBox();
+        const summaryBox=await pane.locator('.book-description').boundingBox();
+        const gap=summaryBox.x-coverBox.x-coverBox.width;
+        const studyBox=await pane.locator('a').boundingBox(), readBox=await pane.locator('.book-reading').boundingBox();
+        assert.ok(gap>=7 && gap<=17 && await detail.locator('#bookDetailTitle').isHidden(),'Bangla copy beside the cover, book name in masthead only');
+        assert.ok(summaryBox.y+summaryBox.height<readBox.y && Math.abs(summaryBox.x-readBox.x)<1);
+        assert.ok(summaryBox.x+summaryBox.width+20<=practiceBox.x && Math.abs(practiceBox.x-studyBox.x)<1 && practiceBox.y+practiceBox.height<studyBox.y,'practice stacked above study beside the introduction');
+        assert.equal(await pane.locator('.book-reading img').count(),0);
+        const phrases=await pane.locator('.book-description span').allTextContents();
+        assert.deepEqual(phrases.map(text=>text.trim().split(/\s+/u).length),[4,6,6]);
+      }
       assert.ok(practiceBox.width < 300 && practiceBox.height >= 44,'compact practice target');
       if(bank === 'magic' && info.width >= 650) {
-        const studyBox=await pane.locator('a').boundingBox(), readBox=await pane.locator('.book-reading').boundingBox();
-        assert.ok(readBox.x+readBox.width<=practiceBox.x && practiceBox.x+practiceBox.width<=studyBox.x && Math.abs(practiceBox.y-studyBox.y)<2 && Math.abs(practiceBox.y-readBox.y)<2,'read, practice and study share one row in that order');
         await pane.locator('.book-reading').focus();
         await page.keyboard.press('Tab');
         assert.ok(await pane.getByRole('button',{name:/Fai il quiz/}).evaluate(el=>el===document.activeElement));
         await page.keyboard.press('Tab');
         assert.ok(await pane.locator('a').evaluate(el=>el===document.activeElement));
-        await detail.locator('#bookDetailTitle').focus();
+        await pane.locator('a').evaluate(el=>el.blur());
       }
       assert.ok(await pane.locator('.book-description').evaluate(el=>getComputedStyle(el).fontFamily.includes('Anek Bangla') && document.fonts.check('600 22px "Anek Bangla"',el.textContent)));
       assert.ok(await detail.locator('.book-plate').evaluate(el=>getComputedStyle(el).backgroundImage==='none'));
