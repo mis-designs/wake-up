@@ -62,7 +62,7 @@ try {
   if(width>=821 && account!=='master'){
     await page.goto('https://actions.local/home?libro=magic',{waitUntil:'networkidle'});
     await page.locator('#home:not(.hidden) .member-entry .member-open').waitFor();
-    assert.equal(await page.locator('.book-detail,.member-quiz-open,html[data-library-preview]').count(),0);
+    assert.equal(await page.locator('.book-detail,.book-back,.member-quiz-open,html[data-library-preview]').count(),0);
     assert.equal(await page.locator('.member-links #webClassButton').count(),0);
     assert.equal(previewRequests,account==='denied'?2:0);
     await ctx.close(); console.log('Public home for '+account); continue;
@@ -83,7 +83,7 @@ try {
     });
     const message = view + ' ' + width + '×' + height + ' ' + JSON.stringify(frame);
     assert.ok(frame.w <= width + 1 && frame.h <= height + 1 && frame.scroll === 0, message);
-    assert.ok(frame.brand.top >= 14 && frame.logo.bottom <= height - 4, message);
+    assert.ok(frame.brand.top >= 14 && height - frame.logo.bottom >= 4 && height - frame.logo.bottom <= 20, message);
     for (const tool of [frame.classroom, frame.gallery]) {
       assert.ok(tool.bottom > tool.top && Math.abs((tool.top + tool.bottom - frame.nav.top - frame.nav.bottom) / 2) <= 2, message);
     }
@@ -102,7 +102,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('#memberHeaderCap img')?.src.includes('/icons/') && document.querySelector('#memberHeaderCap img').naturalWidth>0);
   const title=await page.locator('#headerChapterName').boundingBox();
   const cap=await page.locator('#memberHeaderCap').boundingBox();
-  assert.ok(cap.x<title.x && Math.abs(title.x+title.width/2-width/2)<12,'cap beside centered title');
+  assert.ok(cap.x<title.x && Math.abs((cap.x+title.x+title.width-width)/2)<6,'cap and wordmark centered together');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const hands=page.locator('.member-library .member-tap-cue img');
   assert.equal(await hands.count(),2);
@@ -133,6 +133,8 @@ try {
   const [name, badge, caption] = await Promise.all(['title','tag','caption'].map(part=>page.locator('#home .member-home .qb-entry-'+part).boundingBox()));
   if(width>=900) assert.ok(Math.abs((badge.x+badge.width/2) - (name.x+name.width+caption.x)/2) < 2,'NEW centered between the two labels');
     const detail=page.locator('.book-detail');
+    const libraryBack=page.locator('#appHeader').getByRole('button',{name:'Libreria'});
+    assert.ok(await libraryBack.isHidden());
     assert.equal(await page.locator('.member-links #webClassButton').isVisible(),true);
     const [bar, grid, dock, videoArrow] = await Promise.all(['.member-home .qb-entry','.member-layout','.member-utilities','.member-links .lesson-class-link img'].map(sel=>page.locator(sel).boundingBox()));
     assert.ok(Math.abs((grid.y-bar.y-bar.height)-(dock.y-grid.y-grid.height))<=2,'equal space on both sides of the book row');
@@ -149,6 +151,14 @@ try {
       await detail.locator('.book-portrait').evaluate(img=>img.decode());
       await page.evaluate(()=>document.fonts.ready);
       await checkDesktopFrame(bank);
+      const backBox = await libraryBack.boundingBox();
+      assert.ok(backBox && backBox.x < width * .06 && Math.abs(backBox.y + backBox.height/2 - title.y - title.height/2) < 3, 'back on the left of the masthead');
+      const practiceBox = await pane.getByRole('button',{name:/Fai il quiz/}).boundingBox();
+      assert.ok(practiceBox.width < 300 && practiceBox.height >= 44,'compact practice target');
+      if(bank === 'magic' && info.width >= 650) {
+        const studyBox=await pane.locator('a').boundingBox(), readBox=await pane.locator('.book-reading').boundingBox();
+        assert.ok(practiceBox.x+practiceBox.width<=readBox.x && readBox.x+readBox.width<=studyBox.x && Math.abs(practiceBox.y-studyBox.y)<2 && Math.abs(practiceBox.y-readBox.y)<2,'practice, read and study share one row');
+      }
       assert.ok(await pane.locator('.book-description').evaluate(el=>getComputedStyle(el).fontFamily.includes('Anek Bangla') && document.fonts.check('600 22px "Anek Bangla"',el.textContent)));
       assert.ok(await detail.locator('.book-plate').evaluate(el=>getComputedStyle(el).backgroundImage==='none'));
       await page.emulateMedia({reducedMotion:'no-preference'});
@@ -179,7 +189,7 @@ try {
         const readBook = pane.getByRole('button',{name:'বই পড়ুন',exact:true});
         assert.ok(await pane.locator('button, a').first().evaluate(el => el.classList.contains('book-reading')));
         const readBounds = await readBook.boundingBox();
-        assert.ok(Math.abs(readBounds.width - info.width) < 2);
+        assert.ok(readBounds.width < 300 && readBounds.height >= 44);
         await readBook.click();
         await page.locator('#chapters:not(.hidden)').waitFor();
         assert.equal(await page.locator('#chapters #webStudyButton').getAttribute('href').then(v=>v.includes('bank=magic')),true);
@@ -187,12 +197,25 @@ try {
         await page.goBack();
         await detail.waitFor();
       }
-      await detail.getByRole('button',{name:'Libreria'}).click();
+      await libraryBack.click();
       await detail.waitFor({state:'hidden'});
       await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-app-transition'));
     }
     await page.locator('#webClassButton').click();
     await page.waitForURL('**/studia-quiz?view=videos');
+    if(width === 1512) {
+      await page.goto('https://actions.local/home?libro=all',{waitUntil:'networkidle'});
+      await libraryBack.click();
+      assert.equal(new URL(page.url()).searchParams.get('libro'), null);
+      assert.ok(await libraryBack.isHidden() && await quizButton.evaluate(el=>el===document.activeElement));
+      await magicCover.click();
+      await page.setViewportSize({width:430,height:844});
+      await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-library-preview'));
+      assert.equal(await page.locator('.book-back').count(),0);
+      await page.setViewportSize({width,height});
+      await libraryBack.waitFor();
+      assert.equal(await page.locator('.book-back').count(),1);
+    }
     await ready();
   }else{
   assert.ok(await quizCover.isHidden());

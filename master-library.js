@@ -34,6 +34,7 @@ function release() {
   preview.shelf.replaceWith(normalShelf);
   preview.bannerTitle.replaceWith(preview.bannerTitle.firstChild);
   preview.detail.remove();
+  preview.back.remove();
   for (const [anchor, tool] of preview.adminSlots) { anchor.replaceWith(tool); }
   preview.adminRow.remove();
   preview = null;
@@ -43,11 +44,12 @@ function release() {
 }
 function render(focus = false) {
   if (!preview) return;
-  const {detail, shelf} = preview;
+  const {detail, shelf, back} = preview;
   const url = new URL(location.href);
   const key = !home.classList.contains('hidden') && url.pathname === '/home' && url.searchParams.get('libro');
   if (key !== 'all' && key !== 'magic') {
     detail.hidden = true;
+    back.hidden = true;
     delete home.dataset.openBook;
     return;
   }
@@ -58,6 +60,7 @@ function render(focus = false) {
   for (const pane of detail.querySelectorAll('[data-collection]')) pane.hidden = pane.dataset.collection !== key;
   home.dataset.openBook = key;
   detail.hidden = false;
+  back.hidden = false;
   if (focus) { heading.focus({preventScroll:true}); window.scrollTo(0,0); }
 }
 function mount(markup) {
@@ -77,7 +80,9 @@ function mount(markup) {
   }
   quiz.onclick = () => choose('all');
   magic.onclick = () => choose('magic');
-  detail.querySelector('.book-back').onclick = () => {
+  const back = detail.querySelector('.book-back');
+  document.getElementById('appHeader').prepend(back);
+  back.onclick = () => {
     if (history.state?.fromShelf) { history.back(); return; }
     const selected = home.dataset.openBook;
     const url = new URL(location.href);
@@ -105,7 +110,7 @@ function mount(markup) {
     return [anchor, tool];
   });
   home.querySelector('.member-utilities').after(adminRow);
-  preview = {shelf, detail, bannerTitle, adminRow, adminSlots};
+  preview = {shelf, detail, back, bannerTitle, adminRow, adminSlots};
   root.dataset.libraryPreview = '';
   notifyLayout();
   render();
@@ -131,7 +136,7 @@ async function sync() {
     if (!markup || controller.signal.aborted || session()?.token !== current.token) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/home-library-preview.css?v=2';
+    link.href = '/home-library-preview.css?v=3';
     link.media = 'not all';
     sheet = link;
     link.onload = () => {
