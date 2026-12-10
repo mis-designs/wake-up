@@ -342,6 +342,12 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
           <div class="book-paths" data-collection="all">
             <p class="book-description" lang="bn">অধ্যায় ও বিষয় অনুযায়ী সাজানো ৭,০০০টিরও বেশি কুইজ।</p>
             <a class="book-study-all" href="/studia-quiz?bank=all&amp;from=libreria">
+              <span class="study-scene book-road-scene" aria-hidden="true">
+                <img class="study-road-art" src="/assets/video-class/study-road-book.webp?v=2" width="1200" height="800" loading="lazy" alt="">
+                <canvas class="study-wind" data-tree="large"></canvas><canvas class="study-wind" data-tree="small"></canvas>
+                <i class="study-indicator study-near"></i><i class="study-indicator study-far"></i><i class="study-indicator study-side"></i>
+                <span class="study-tail"><i></i><i></i><i></i></span>
+              </span>
               <span class="book-study-content">
                 <span class="book-record" aria-hidden="true"></span>
                 <span class="book-study-answers" aria-hidden="true"><span>Vero</span><span class="book-study-false">Falso</span></span>

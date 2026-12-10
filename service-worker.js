@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v411-study-artwork";
+const CACHE_NAME = "magicbook-pwa-v412-study-road-motion";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -63,7 +63,9 @@ const STATIC_ASSETS = [
   "/welcome-page.css?v=4-login-home",
   "/welcome-page.js?v=2-clean",
   "/home-offers.css?v=12-allquiz-deck",
-  "/master-library.js?v=5",
+  "/master-library.js?v=6",
+  "/study-road-motion.mjs?v=1",
+  "/study-road-motion.css?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e",
   "/home-animation.js?v=4-hat&art=fbda23c8df0e",
   "/home-utilities.js?v=2-admin",
@@ -153,13 +155,13 @@ const STATIC_ASSETS = [
   "/study-word-reader.js?v=1",
   "/study-word-reader.css?v=1",
   "/icons/word-lessons-italian-audio.svg",
-  "/study-quiz.css?v=55-master-words",
+  "/study-quiz.css?v=55-master-words&scene=1",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/topic-listen.webp?v=2",
   "/study-topic-reader.css?v=9",
   "/study-topic-reader.js?v=5",
-  "/study-quiz.js?v=90-desktop-library&art=2e0d6787e201&media=2",
+  "/study-quiz.js?v=90-desktop-library&art=2e0d6787e201&media=2&scene=1",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight",
   "/figure-study-catalog.mjs?v=2",

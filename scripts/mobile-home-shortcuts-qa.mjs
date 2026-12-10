@@ -165,19 +165,39 @@ try {
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.book-portrait')).animationName==='book-cover-float');
       if(bank==='all'){
         const card=pane.getByRole('link',{name:/Studia i quiz/});
-        assert.ok(await card.evaluate(el=>{
-          const css=getComputedStyle(el);
-          return css.backgroundImage.includes('study-road-book.webp') && css.backgroundSize.split(',')[0].trim()==='contain';
-        }), 'the complete road illustration fits inside the study card');
+        const scene=card.locator('.book-road-scene[data-road-moving]');
+        await scene.waitFor();
+        const art=await scene.boundingBox(), bounds=await card.boundingBox();
+        assert.ok(Math.abs(art.width-1.5*art.height)<1 && art.x>=bounds.x && art.x+art.width<=bounds.x+bounds.width+1, 'complete 3:2 scene inside the card');
+        assert.equal(await scene.locator('.study-near').evaluate(el=>getComputedStyle(el).animationName),'study-car-signal');
+        assert.equal(await scene.locator('.study-tail i').first().evaluate(el=>getComputedStyle(el).animationName),'study-exhaust-puff');
+        const trees=scene.locator('canvas');
+        const samples=await trees.evaluateAll(els=>els.map(el=>el.toDataURL()));
+        await page.waitForFunction(previous=>Array.from(document.querySelectorAll('.book-road-scene canvas')).every((el,i)=>el.toDataURL()!==previous[i]),samples);
         const record=card.locator('.book-record'), answers=card.locator('.book-study-answers');
         const [disc,pair]=await Promise.all([record.boundingBox(),answers.boundingBox()]);
         assert.deepEqual(await answers.locator('span').allTextContents(),['Vero','Falso']);
-        assert.ok(disc.width>=52 && disc.y+disc.height<pair.y && Math.abs(disc.x+disc.width/2-pair.x-pair.width/2)<1);
+        assert.ok(await record.evaluate(el=>el.offsetWidth>=74));
+        assert.ok(disc.y+disc.height/2<pair.y && Math.abs(disc.x+disc.width/2-pair.x-pair.width/2)<1);
         assert.equal(await record.evaluate(el=>getComputedStyle(el).animationName),'book-record-turn');
         assert.equal(await card.locator('button,a,[tabindex]').count(),0);
+        if(width===1512 && process.env.QA_ROAD_FRAMES){
+          const folder=path.join(out,'frames');
+          fs.mkdirSync(folder,{recursive:true});
+          const timestamps=[];
+          for(let i=0;i<36;i++){
+            timestamps.push(Date.now());
+            await card.screenshot({path:path.join(folder,String(i).padStart(3,'0')+'.png')});
+            await page.waitForTimeout(70);
+          }
+          fs.writeFileSync(path.join(folder,'timing.json'),JSON.stringify(timestamps));
+        }
       }
       await page.emulateMedia({reducedMotion:'reduce'});
-      if(bank==='all') assert.equal(await pane.locator('.book-record').evaluate(el=>getComputedStyle(el).animationName),'none');
+      if(bank==='all'){
+        assert.equal(await pane.locator('.book-record').evaluate(el=>getComputedStyle(el).animationName),'none');
+        assert.ok(await pane.locator('.study-near').isHidden());
+      }
       await page.screenshot({path:path.join(out,`detail-${bank}-${width}.png`)});
       await pane.getByRole('button',{name:/Fai il quiz/}).click();
       const overlay=page.locator('#quizModeOverlay.qms-visible');
@@ -221,6 +241,10 @@ try {
     await page.locator('#webClassButton').click();
     await page.waitForURL('**/studia-quiz?view=videos');
     if(width === 1512) {
+      await page.goto('https://actions.local/study-quiz.html?view=chapters',{waitUntil:'networkidle'});
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.locator('#study-directory .study-scene[data-road-moving] .study-near').waitFor();
+      await page.emulateMedia({reducedMotion:'reduce'});
       await page.goto('https://actions.local/home?libro=all',{waitUntil:'networkidle'});
       await libraryBack.click();
       assert.equal(new URL(page.url()).searchParams.get('libro'), null);

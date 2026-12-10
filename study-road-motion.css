@@ -1,0 +1,47 @@
+.study-wind, .study-indicator, .study-tail {
+  position: absolute;
+  pointer-events: none;
+}
+
+.study-indicator {
+  width: 1%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffcc61;
+  box-shadow: 0 0 5px 1px #ffae25;
+  transform: translate(-50%, -50%);
+  animation: study-car-signal 1.25s infinite;
+}
+.study-far { left: 58.85%; top: 59.55%; }
+.study-near { left: 66.25%; top: 62.35%; }
+.study-side { left: 67.85%; top: 59.15%; width: .5%; }
+
+@keyframes study-car-signal {
+  0%, 44% { opacity: .94; }
+  52%, 100% { opacity: 0; }
+}
+
+.study-tail { left: 81.25%; top: 57%; width: 6%; height: 5.5%; }
+.study-tail i {
+  position: absolute;
+  left: 0;
+  bottom: 15%;
+  width: 36%;
+  height: 43%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #f3f1e4b0, transparent 70%);
+  animation: study-exhaust-puff 2.8s linear infinite;
+}
+.study-tail i:nth-child(2) { animation-delay: -.93s; }
+.study-tail i:nth-child(3) { animation-delay: -1.86s; }
+
+@keyframes study-exhaust-puff {
+  from { transform: translate(0, 0) scale(.5); opacity: 0; }
+  20% { opacity: .65; }
+  to { transform: translate(210%, -95%) scale(2.3); opacity: 0; }
+}
+
+.study-scene:not([data-road-moving]) :is(.study-wind, .study-indicator, .study-tail) { display: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .study-scene :is(.study-wind, .study-indicator, .study-tail) { display: none; }
+}

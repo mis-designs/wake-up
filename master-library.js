@@ -29,6 +29,7 @@ function release() {
   sheet?.remove();
   sheet = null;
   if (!preview) return;
+  preview.roadMotion?.abort();
   capAnchor.after(cap);
   cap.removeAttribute('id');
   preview.shelf.replaceWith(normalShelf);
@@ -61,6 +62,12 @@ function render(focus = false) {
   home.dataset.openBook = key;
   detail.hidden = false;
   back.hidden = false;
+  if (key === 'all' && !preview.roadMotion) {
+    const motion = preview.roadMotion = new AbortController();
+    import('./study-road-motion.mjs?v=1').then(({animateStudyRoad}) => {
+      animateStudyRoad(detail.querySelector('.book-road-scene'), motion.signal);
+    }).catch(() => { /* The study link also works with static artwork. */ });
+  }
   if (focus) { heading.focus({preventScroll:true}); window.scrollTo(0,0); }
 }
 function mount(markup) {
@@ -136,7 +143,7 @@ async function sync() {
     if (!markup || controller.signal.aborted || session()?.token !== current.token) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/home-library-preview.css?v=5';
+    link.href = '/home-library-preview.css?v=6';
     link.media = 'not all';
     sheet = link;
     link.onload = () => {
