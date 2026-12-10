@@ -444,6 +444,24 @@ try {
         const art=await covers.last().boundingBox(), copy=await editions.locator('.study-edition-magic .study-edition-heading').boundingBox();
         assert.ok(art.x>=copy.x+copy.width && art.height>0,'cover to the right of the copy');
         await editions.screenshot({path:path.join(out,`schede-mobile-${width}.png`)});
+        assert.deepEqual(await covers.evaluateAll(imgs=>imgs.map(img=>getComputedStyle(img).animationName)), ['none','none']);
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        for (const cover of await covers.all()) {
+          const motion = await cover.evaluate(img => {
+            const float = img.getAnimations().find(animation => animation.animationName === 'study-cover-float');
+            if (!float) return null;
+            const card = img.closest('a').getBoundingClientRect();
+            const bounds = [0,.5].map(phase => {
+              float.pause();
+              float.currentTime = float.effect.getTiming().delay + phase * float.effect.getTiming().duration;
+              return img.getBoundingClientRect();
+            });
+            float.play();
+            return {lift:bounds[0].top - bounds[1].top, fits:bounds.every(b => b.top >= card.top && b.right <= card.right && b.bottom <= card.bottom && b.left >= card.left)};
+          });
+          assert.ok(motion?.lift > 4 && motion.fits, 'book floats within its card');
+        }
+        await page.emulateMedia({reducedMotion:'reduce'});
         for(const [bank,destination] of [['all','#study-directory .study-catalog-row'],['magic','#study-chapters .study-chapter']]){
           await editions.locator('.study-edition-'+bank).click({position:{x:12,y:12}});
           await page.waitForURL(u=>u.searchParams.get('bank')===bank);

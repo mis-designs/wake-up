@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v423-mobile-cover";
+const CACHE_NAME = "magicbook-pwa-v424-floating-covers";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=7",
   "/android-home-compact.js?v=8",
@@ -155,7 +155,7 @@ const STATIC_ASSETS = [
   "/study-word-reader.js?v=1",
   "/study-word-reader.css?v=1",
   "/icons/word-lessons-italian-audio.svg",
-  "/study-quiz.css?v=57-mobile-cover&scene=1",
+  "/study-quiz.css?v=58-floating-covers&scene=1",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/topic-listen.webp?v=2",
