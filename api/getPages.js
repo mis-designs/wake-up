@@ -331,7 +331,7 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
           <h1 id="bookDetailTitle" tabindex="-1"></h1>
           <div class="book-paths" data-collection="magic">
             <div class="book-introduction">
-              <p class="book-description" lang="bn"><span>পরীক্ষার জন্য সবচেয়ে গুরুত্বপূর্ণ</span> <span>আর যেসব প্রশ্নে বেশি ভুল হয়,</span> <span>সেগুলো থেকে বাছাই করা ৭৮৬টি কুইজ।</span></p>
+              <p class="book-description" lang="bn"><span>পরীক্ষার জন্য <strong>সবচেয়ে গুরুত্বপূর্ণ</strong></span> <span>আর যেসব প্রশ্নে <strong>বেশি ভুল হয়</strong>,</span> <span>সেগুলো থেকে বাছাই করা <strong>৭৮৬টি কুইজ</strong>।</span></p>
               <button type="button" class="book-choice book-reading" lang="bn" onclick="showChapters()">
                 <span class="book-reading-pages" aria-hidden="true"></span>
                 <span class="book-reading-label">বই পড়ুন</span>

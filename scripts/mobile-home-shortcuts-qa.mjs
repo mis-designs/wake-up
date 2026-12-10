@@ -164,7 +164,31 @@ try {
         const coverBox=await detail.locator('.book-portrait').boundingBox();
         const summaryBox=await pane.locator('.book-description').boundingBox();
         const studyBox=await pane.locator('a').boundingBox(), readBox=await pane.locator('.book-reading').boundingBox();
-        assert.ok(Math.abs(coverBox.x+coverBox.width/2-width/2)<2,'cover centered in viewport');
+        const art=await detail.locator('.book-portrait').evaluate(img=>{
+          const canvas=document.createElement('canvas');
+          canvas.width=img.naturalWidth*2;
+          canvas.height=img.naturalHeight*2;
+          const ctx=canvas.getContext('2d');
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          const pixels=ctx.getImageData(0,Math.floor(canvas.height/2),canvas.width,1).data;
+          const printed=x=>pixels[x*4+3]>230 && Math.min(...pixels.slice(x*4,x*4+3))<220;
+          let left=0,right=canvas.width-1;
+          while(left<canvas.width && !printed(left))left++;
+          while(right>left && !printed(right))right--;
+          const box=img.getBoundingClientRect();
+          const drawn=Math.min(box.width,box.height*canvas.width/canvas.height);
+          const start=box.left+(box.width-drawn)/2;
+          return {left:start+left*drawn/canvas.width,right:start+(right+1)*drawn/canvas.width};
+        });
+        const textRight=await pane.locator('.book-description span').evaluateAll(lines=>Math.max(...lines.flatMap(line=>{
+          const range=document.createRange();
+          range.selectNodeContents(line);
+          return [...range.getClientRects()].map(rect=>rect.right);
+        })));
+        const leftGap=art.left-textRight, rightGap=practiceBox.x-art.right;
+        console.log('Cover spacing', {width,leftGap,rightGap,center:(art.left+art.right)/2});
+        assert.ok(Math.abs((art.left+art.right)/2-width/2)<1,'printed cover centered in viewport');
+        assert.ok(leftGap>0 && Math.abs(leftGap-rightGap)<2,'same clearance from text and actions');
         assert.ok(summaryBox.x+summaryBox.width<coverBox.x && readBox.x+readBox.width<coverBox.x && await detail.locator('#bookDetailTitle').isHidden());
         assert.ok(summaryBox.y+summaryBox.height<readBox.y && Math.abs(summaryBox.x-readBox.x)<1);
         assert.ok(coverBox.x+coverBox.width<practiceBox.x && Math.abs(practiceBox.x-studyBox.x)<1 && practiceBox.y+practiceBox.height<studyBox.y,'practice stacked above study on the right');
@@ -173,6 +197,9 @@ try {
         assert.deepEqual(phrases.map(text=>text.trim().split(/\s+/u).length),[4,6,6]);
         const type=await pane.locator('.book-description span').first().evaluate(el=>({family:getComputedStyle(el).fontFamily,weight:getComputedStyle(el).fontWeight}));
         assert.ok(type.family.includes('Anek Bangla') && type.weight==='500');
+        const emphasis=pane.locator('.book-description strong');
+        assert.deepEqual(await emphasis.allTextContents(),['সবচেয়ে গুরুত্বপূর্ণ','বেশি ভুল হয়','৭৮৬টি কুইজ']);
+        assert.ok(await emphasis.evaluateAll(words=>words.every(el=>getComputedStyle(el).fontWeight==='700' && getComputedStyle(el).fontFamily.includes('Anek Bangla'))));
         const cdp=await ctx.newCDPSession(page);
         await cdp.send('DOM.enable');
         await cdp.send('CSS.enable');
@@ -195,6 +222,31 @@ try {
       assert.ok(await detail.locator('.book-plate').evaluate(el=>getComputedStyle(el).backgroundImage==='none'));
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.book-portrait')).animationName==='book-cover-float');
+      if(bank==='magic'){
+        const pages=pane.locator('.book-reading-pages');
+        const pageStyles=await pages.evaluate(el=>['::before','::after'].map(pseudo=>{
+          const style=getComputedStyle(el,pseudo);
+          return [style.animationName,style.animationDelay];
+        }));
+        assert.deepEqual(pageStyles,[['book-page-left','0s'],['book-page-right','0.14s']]);
+        const icons=pane.locator('.book-quiz-actions img');
+        assert.deepEqual(await icons.evaluateAll(images=>images.map(img=>getComputedStyle(img).animationName)),['book-practice-tap','book-study-turn']);
+        if(width===1512 && process.env.QA_MAGIC_FRAMES){
+          const folder=path.join(out,'frames');
+          fs.mkdirSync(folder,{recursive:true});
+          const spread=detail.locator('.book-spread');
+          const clip=await spread.boundingBox();
+          for(let i=0;i<48;i++){
+            await spread.evaluate((el,time)=>{
+              for(const animation of el.getAnimations({subtree:true})){
+                animation.pause();
+                animation.currentTime=time;
+              }
+            },i*100);
+            await page.screenshot({path:path.join(folder,String(i).padStart(3,'0')+'.png'),clip});
+          }
+        }
+      }
       if(bank==='all'){
         const card=pane.locator('.book-study-all');
         const scene=card.locator('.book-road-scene[data-road-moving]');
@@ -230,6 +282,10 @@ try {
         }
       }
       await page.emulateMedia({reducedMotion:'reduce'});
+      if(bank==='magic'){
+        assert.equal(await pane.locator('.book-reading-pages').evaluate(el=>getComputedStyle(el,'::before').animationName),'none');
+        assert.ok(await pane.locator('.book-quiz-actions img').evaluateAll(images=>images.every(img=>getComputedStyle(img).animationName==='none')));
+      }
       if(bank==='all'){
         assert.ok(await pane.locator('.study-near').isHidden());
       }

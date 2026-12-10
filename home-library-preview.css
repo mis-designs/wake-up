@@ -13,6 +13,13 @@
   font-weight: 600;
   font-display: swap;
 }
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/assets/fonts/anek-bangla/bengali-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
 /* Two pools of light keep the cover art legible on the shared shelf. */
 .member-library {
   background: radial-gradient(ellipse at 24% 26%, #fffbef 0, transparent 56%),
@@ -113,7 +120,8 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
     container-type: inline-size;
   }
   #home[data-open-book="magic"] .book-plate { grid-area: 1 / 2; }
-  #home[data-open-book="magic"] .book-portrait { height: var(--cover-height); }
+  /* The printed cover sits to the right of the center of its SVG canvas. */
+  #home[data-open-book="magic"] .book-portrait { height: var(--cover-height); translate: -4.35% 0; }
   .book-information { container-type: inline-size; display: flex; flex-direction: column; justify-content: center; text-align: left; }
   #appHeader .book-back { position: absolute; inset-inline-start: var(--library-gutter); top: 50%; transform: translateY(-50%); padding-inline: 8px; border-radius: 10px; cursor: pointer; }
   #appHeader .book-back[hidden], body:not(:has(#home[data-open-book]:not(.hidden))) #appHeader .book-back { display: none; }
@@ -160,9 +168,11 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-introduction { grid-area: 1 / 1; justify-self: end; max-width: 100%; display: grid; justify-items: start; gap: clamp(12px, 1.6cqi, 20px); }
   .book-introduction .book-description[lang="bn"] { margin: 0; font-size: clamp(17px, 2cqi, 23px); font-weight: 500; line-height: 1.48; }
   .book-introduction .book-description span { display: block; font: inherit; }
+  .book-introduction .book-description strong { font: inherit; font-weight: 700; }
   .book-quiz-actions { grid-area: 1 / 3; justify-self: start; max-width: 100%; display: grid; gap: 12px; }
   .book-quiz-actions .book-choice { width: 100%; justify-content: flex-start; }
   @container (max-width: 930px) {
+    .book-introduction .book-description { text-align: end; }
     .book-quiz-actions .book-choice { padding-inline: 9px; gap: 6px; }
     .book-quiz-actions .book-choice img { width: 23px; height: 23px; }
     .book-quiz-actions .book-choice strong, .book-quiz-actions .book-choice small { font-size: 15px; }
@@ -178,6 +188,32 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-choice.book-reading:active { background: #154e3c; }
   @media (prefers-reduced-motion:no-preference) {
     #home[data-home-motion="running"] .book-portrait { animation: book-cover-float 5.2s ease-in-out infinite; }
+    #home[data-home-motion="running"] .book-reading-pages::before {
+      transform-origin: right center;
+      animation: book-page-left 2.4s ease-in-out infinite;
+    }
+    #home[data-home-motion="running"] .book-reading-pages::after {
+      transform-origin: left center;
+      animation: book-page-right 2.4s .14s ease-in-out infinite;
+    }
+    #home[data-home-motion="running"] .book-quiz-actions button img { animation: book-practice-tap 4.8s ease-in-out infinite; }
+    #home[data-home-motion="running"] .book-quiz-actions a img { animation: book-study-turn 4.8s 2.4s ease-in-out infinite; }
+    @keyframes book-page-left {
+      0%, 74%, 100% { background-color: #e9c679; transform: skewY(12deg); }
+      34%, 48% { background-color: #fff1bd; transform: skewY(17deg) scaleX(.86); }
+    }
+    @keyframes book-page-right {
+      0%, 74%, 100% { background-color: #fff1bd; transform: skewY(-12deg); }
+      34%, 48% { background-color: #e9c679; transform: skewY(-17deg) scaleX(.86); }
+    }
+    @keyframes book-practice-tap {
+      0%, 24%, 100% { transform: none; }
+      12% { transform: translateY(2px) scale(.93); }
+    }
+    @keyframes book-study-turn {
+      0%, 32%, 100% { transform: none; }
+      16% { transform: rotate(16deg); }
+    }
     body:has(#home[data-home-motion="running"]) #memberHeaderCap img { animation: book-cap-nod 4.4s ease-in-out infinite; transform-origin: 50% 70%; }
     @keyframes book-cover-float { 50% { transform: translateY(-7px); } }
     @keyframes book-cap-nod { 50% { transform: translateY(-2px) rotate(5deg); } }
