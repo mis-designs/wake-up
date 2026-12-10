@@ -150,8 +150,10 @@ try {
       await detail.waitFor();
       const pane=detail.locator('[data-collection="'+bank+'"]');
       assert.equal(await masthead.innerText(),bank==='all'?'Quiz Book':'Magic Book');
-      const plate=await detail.locator('.book-plate').boundingBox(), info=await pane.boundingBox();
-      assert.ok(plate.x+plate.width<=info.x && await pane.isVisible());
+      if(bank==='all'){
+        const plate=await detail.locator('.book-plate').boundingBox(), info=await pane.boundingBox();
+        assert.ok(plate.x+plate.width<=info.x && await pane.isVisible());
+      }
       await detail.locator('.book-portrait').evaluate(img=>img.decode());
       await page.evaluate(()=>document.fonts.ready);
       await checkDesktopFrame(bank);
@@ -161,17 +163,27 @@ try {
       if(bank==='magic'){
         const coverBox=await detail.locator('.book-portrait').boundingBox();
         const summaryBox=await pane.locator('.book-description').boundingBox();
-        const gap=summaryBox.x-coverBox.x-coverBox.width;
         const studyBox=await pane.locator('a').boundingBox(), readBox=await pane.locator('.book-reading').boundingBox();
-        assert.ok(gap>=7 && gap<=17 && await detail.locator('#bookDetailTitle').isHidden(),'Bangla copy beside the cover, book name in masthead only');
+        assert.ok(Math.abs(coverBox.x+coverBox.width/2-width/2)<2,'cover centered in viewport');
+        assert.ok(summaryBox.x+summaryBox.width<coverBox.x && readBox.x+readBox.width<coverBox.x && await detail.locator('#bookDetailTitle').isHidden());
         assert.ok(summaryBox.y+summaryBox.height<readBox.y && Math.abs(summaryBox.x-readBox.x)<1);
-        assert.ok(summaryBox.x+summaryBox.width+20<=practiceBox.x && Math.abs(practiceBox.x-studyBox.x)<1 && practiceBox.y+practiceBox.height<studyBox.y,'practice stacked above study beside the introduction');
+        assert.ok(coverBox.x+coverBox.width<practiceBox.x && Math.abs(practiceBox.x-studyBox.x)<1 && practiceBox.y+practiceBox.height<studyBox.y,'practice stacked above study on the right');
         assert.equal(await pane.locator('.book-reading img').count(),0);
         const phrases=await pane.locator('.book-description span').allTextContents();
         assert.deepEqual(phrases.map(text=>text.trim().split(/\s+/u).length),[4,6,6]);
+        const type=await pane.locator('.book-description span').first().evaluate(el=>({family:getComputedStyle(el).fontFamily,weight:getComputedStyle(el).fontWeight}));
+        assert.ok(type.family.includes('Anek Bangla') && type.weight==='500');
+        const cdp=await ctx.newCDPSession(page);
+        await cdp.send('DOM.enable');
+        await cdp.send('CSS.enable');
+        const {root}=await cdp.send('DOM.getDocument');
+        const {nodeId}=await cdp.send('DOM.querySelector',{nodeId:root.nodeId,selector:'.book-introduction .book-description span'});
+        const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',{nodeId});
+        assert.ok(fonts.some(f=>f.isCustomFont && /AnekBangla/i.test(f.postScriptName) && f.glyphCount>0),JSON.stringify(fonts));
+        await cdp.detach();
       }
       assert.ok(practiceBox.width < 300 && practiceBox.height >= 44,'compact practice target');
-      if(bank === 'magic' && info.width >= 650) {
+      if(bank === 'magic') {
         await pane.locator('.book-reading').focus();
         await page.keyboard.press('Tab');
         assert.ok(await pane.getByRole('button',{name:/Fai il quiz/}).evaluate(el=>el===document.activeElement));
@@ -179,7 +191,7 @@ try {
         assert.ok(await pane.locator('a').evaluate(el=>el===document.activeElement));
         await pane.locator('a').evaluate(el=>el.blur());
       }
-      assert.ok(await pane.locator('.book-description').evaluate(el=>getComputedStyle(el).fontFamily.includes('Anek Bangla') && document.fonts.check('600 22px "Anek Bangla"',el.textContent)));
+      assert.ok(await pane.locator('.book-description').evaluate(el=>getComputedStyle(el).fontFamily.includes('Anek Bangla') && document.fonts.check(getComputedStyle(el).fontWeight+' 22px "Anek Bangla"',el.textContent)));
       assert.ok(await detail.locator('.book-plate').evaluate(el=>getComputedStyle(el).backgroundImage==='none'));
       await page.emulateMedia({reducedMotion:'no-preference'});
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.book-portrait')).animationName==='book-cover-float');

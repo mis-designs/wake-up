@@ -1,6 +1,13 @@
 @import url('./study-road-motion.css?v=1');
 @font-face {
   font-family: "Anek Bangla";
+  src: url("/assets/fonts/anek-bangla/bengali-500.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Anek Bangla";
   src: url("/assets/fonts/anek-bangla/bengali-600.woff2") format("woff2");
   font-style: normal;
   font-weight: 600;
@@ -98,12 +105,14 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   #home[data-open-book="magic"] .book-spread {
     --cover-height: clamp(230px, 54svh, 550px);
     --cover-width: calc(var(--cover-height) * 184 / 247);
-    --spread-gap: clamp(8px, 1vw, 16px);
-    width: min(100%, calc(var(--cover-width) + var(--spread-gap) + 49rem));
+    --spread-gap: clamp(14px, 2vw, 32px);
+    width: min(100%, calc(var(--cover-width) + 2 * var(--spread-gap) + 52rem));
     justify-self: center;
-    grid-template-columns: min(34%, var(--cover-width)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) min(30%, var(--cover-width)) minmax(0, 1fr);
     column-gap: var(--spread-gap);
+    container-type: inline-size;
   }
+  #home[data-open-book="magic"] .book-plate { grid-area: 1 / 2; }
   #home[data-open-book="magic"] .book-portrait { height: var(--cover-height); }
   .book-information { container-type: inline-size; display: flex; flex-direction: column; justify-content: center; text-align: left; }
   #appHeader .book-back { position: absolute; inset-inline-start: var(--library-gutter); top: 50%; transform: translateY(-50%); padding-inline: 8px; border-radius: 10px; cursor: pointer; }
@@ -146,18 +155,14 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-reading-pages::before { left: 2%; transform: skewY(12deg); border-radius: 2px 5px 1px 2px; background: #e9c679; }
   .book-reading-pages::after { right: 2%; transform: skewY(-12deg); border-radius: 5px 2px 2px 1px; background: #fff1bd; }
   .book-reading .book-reading-label { font: 400 clamp(25px,2.2vw,34px)/1.4 "Hadi Rounded",sans-serif; }
-  .book-paths[data-collection="magic"]:not([hidden]) {
-    display: grid;
-    grid-template-columns: minmax(0, max-content) max-content;
-    align-items: center;
-    column-gap: clamp(24px, 8cqi, 64px);
-  }
-  .book-introduction { display: grid; justify-items: start; gap: clamp(12px, 2.5cqi, 20px); }
-  .book-introduction .book-description[lang="bn"] { margin: 0; font-size: clamp(17px, 3.25cqi, 23px); line-height: 1.48; }
-  .book-introduction .book-description span { display: block; }
-  .book-quiz-actions { display: grid; gap: 12px; }
+  #home[data-open-book="magic"] .book-information,
+  .book-paths[data-collection="magic"]:not([hidden]) { display: contents; container-type: normal; }
+  .book-introduction { grid-area: 1 / 1; justify-self: end; max-width: 100%; display: grid; justify-items: start; gap: clamp(12px, 1.6cqi, 20px); }
+  .book-introduction .book-description[lang="bn"] { margin: 0; font-size: clamp(17px, 2cqi, 23px); font-weight: 500; line-height: 1.48; }
+  .book-introduction .book-description span { display: block; font: inherit; }
+  .book-quiz-actions { grid-area: 1 / 3; justify-self: start; max-width: 100%; display: grid; gap: 12px; }
   .book-quiz-actions .book-choice { width: 100%; justify-content: flex-start; }
-  @container (max-width: 610px) {
+  @container (max-width: 930px) {
     .book-quiz-actions .book-choice { padding-inline: 9px; gap: 6px; }
     .book-quiz-actions .book-choice img { width: 23px; height: 23px; }
     .book-quiz-actions .book-choice strong, .book-quiz-actions .book-choice small { font-size: 15px; }
