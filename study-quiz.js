@@ -11,6 +11,11 @@
   const magicLibraryPicker = "/studia-quiz?view=chapters&bank=magic" + (fromLibrary ? "&from=libreria" : "");
   const studyTopic = studyParams.get("topic") || "";
   const studyPageNumber = studyParams.get("page") || "1";
+  const setWordSection = allStudy && window.MagicStudyWords
+    ? window.MagicStudyWords.create(document.getElementById("study-word-trigger"), ({chapter, topic}, signal) => {
+        const query = new URLSearchParams({action:"getAllStudyWords", chapters:String(chapter), topic, phone:session.phone, deviceId:session.deviceId});
+        return fetchStudyJson(API + "?" + query, {headers:authHeaders(), cache:"no-store", signal});
+      }) : null;
   // Presentation rollout only, not an access/role check. Web release requires
   // an explicit change to "all"; no query string or persisted opt-in enables it.
   const FIGURE_STUDY_ROLLOUT = "android-preview";
@@ -85,6 +90,7 @@
   let questionOffset = 0;
   let topicReader = null;
   function leaveSharedTopic() {
+    setWordSection?.(null);
     topicReader?.destroy();
     topicReader = null;
     sharedTopic = null;
@@ -2739,6 +2745,10 @@
       root.classList.remove("hidden");
       document.body.classList.toggle("study-topic-directory", Boolean(chapter));
       elements.title.textContent = chapter ? chapter.title : "All Quiz";
+      if (chapter) setWordSection?.({
+        chapter: chapter.id, topic: "", title: chapter.title, titleBn: chapter.titleBn,
+        total: chapter.count, imageUrl: window.MagicBookChapterArt.coverUrl(chapter.id)
+      });
       document.title = chapter ? chapter.title + " | All Quiz" : "All Quiz";
     } catch (error) {
       if (ownRequest !== loadRequestId) return;
@@ -2774,6 +2784,14 @@
     elements.title.replaceChildren(chapterLabel, " ", name);
     document.title = topicTitle + " | " + chapterLabel.textContent;
     document.body.classList.add("study-topic-reader");
+    const sectionFigure = studyTopic && sharedTopic?.figure;
+    setWordSection?.({
+      chapter: currentChapter, topic: studyTopic, total: data.total,
+      title: studyTopic ? sharedTopic?.title || topicTitle : CHAPTERS[currentChapter - 1],
+      titleBn: studyTopic ? sharedTopic?.titleBn : questions[0]?.chapterTitleBn,
+      figure: Boolean(sectionFigure),
+      imageUrl: sectionFigure ? assetUrl(sectionFigure, "topic-cutout-v1") : window.MagicBookChapterArt.coverUrl(currentChapter)
+    });
     elements.reader.setAttribute("aria-labelledby", "study-title");
 
     elements.search.placeholder = "Cerca quiz";

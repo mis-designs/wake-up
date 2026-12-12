@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import { getFigureDetail } from "../figure-catalog.mjs";
 import { createHash, createHmac } from "node:crypto";
 import master from "../lib/master-admin.cjs";
+import { studyWordCounts } from "../lib/study-word-counts.mjs";
 import { allAudioIdentity, studyChapters, studyPage } from "../lib/all-study.mjs";
 
 const phone = "390000111222", deviceId = "fixture-device";
@@ -208,4 +209,33 @@ test("mixed danger signs get the topic reader; whole chapters keep their origina
   assert.ok(full.sharedTopic.title);
   const original = studyPage("2", "", 2);
   assert.deepEqual([full.offset, full.pages, full.quiz], [25, original.pages, original.quiz]);
+});
+
+test("word clues count questions once, preserve exact forms and distinguish accents and elision", () => {
+  const {total, words} = studyWordCounts([
+    {question:"L’incrocio: pericolo, PERICOLO! Può sempre…", correct:true},
+    {question:"Nell'incrocio, PERICOLO; puo\u0300.", correct:false},
+    {question:"Incroci, pericoloso. Sempre!", correct:true}
+  ]);
+  assert.equal(total, 3);
+  assert.deepEqual(words, [
+    {word:"incrocio",vero:1,falso:1}, {word:"pericolo",vero:1,falso:1},
+    {word:"può",vero:1,falso:1}, {word:"sempre",vero:2,falso:0}
+  ]);
+  assert.deepEqual(studyWordCounts([{question:"Pericolo, pericolo",correct:true}]).words, []);
+});
+
+test("word clues require membership and use the entire selected section independently of pagination", async () => {
+  const attrs = {action:"getAllStudyWords", chapters:"2", topic:"tp0051_strada-dissestata"};
+  assert.equal((await request(attrs, "")).code, 401);
+  assert.equal((await request({...attrs, chapters:"1"}, token("user"))).code, 400);
+  assert.equal((await request(attrs, token("user"), "POST")).code, 405);
+  const topic = (await request({...attrs, page:"2"}, token("user"))).data;
+  assert.equal(topic.total, 29);
+  assert.deepEqual(topic.words.find(r=>r.word==="preannuncia"), {word:"preannuncia",vero:4,falso:8});
+  assert.deepEqual(topic.words.find(r=>r.word==="velocità"), {word:"velocità",vero:4,falso:0});
+  assert.deepEqual(topic.words.find(r=>r.word==="dosso"), {word:"dosso",vero:0,falso:2});
+  const chapter = (await request({action:attrs.action, chapters:"1", page:"2"}, token("user"))).data;
+  assert.equal(chapter.total, 531);
+  assert.deepEqual(chapter.words.find(r=>r.word==="strada"), {word:"strada",vero:55,falso:41});
 });

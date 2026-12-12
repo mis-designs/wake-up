@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice">
   <link rel="stylesheet" href="/study-word-reader.css?v=1">
   <link rel="stylesheet" href="study-quiz.css?v=60-public-editions&amp;scene=1">
-  <link rel="stylesheet" href="study-topic-reader.css?v=15">
+  <link rel="stylesheet" href="study-topic-reader.css?v=18-word-panel">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1">
   <link rel="stylesheet" href="video-class.css?v=9-trucchi">
   <link rel="stylesheet" href="car-indicator.css?v=1">
@@ -54,8 +54,66 @@
       <span class="study-voice-credit" lang="bn">পিয়াল স্যারের কণ্ঠে</span>
       <p id="study-subtitle">Scegli un capitolo e studia tutte le domande.</p>
     </div>
-    <a class="study-practice-link" href="/quiz">Fai quiz <img class="study-system-arrow" src="icons/next.png" alt=""></a>
+    <div class="study-header-tools">
+      <a class="study-practice-link" href="/quiz">Fai quiz <img class="study-system-arrow" src="icons/next.png" alt=""></a>
+      <button id="study-word-trigger" type="button" aria-label="Parole ricorrenti e risposte vero o falso" title="Parole ricorrenti" aria-haspopup="dialog" aria-expanded="false" hidden><img src="/icons/idea_trucchi.png" alt="" width="31" height="31"></button>
+    </div>
   </header>
+
+  <template id="study-word-template">
+    <div class="word-sheet-overlay">
+      <section class="word-sheet" role="dialog" aria-modal="true" aria-labelledby="word-sheet-title" aria-describedby="word-sheet-scope" tabindex="-1">
+        <header class="word-sheet-head">
+          <div class="word-sheet-brand"><img src="/icons/idea_trucchi.png" width="25" height="25" alt=""><h2 id="word-sheet-title">Parole ricorrenti</h2></div>
+          <svg aria-hidden="true" focusable="false" class="word-sheet-effects" width="0" height="0"><defs>
+            <filter id="word-sign-outline" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+              <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="edge"/>
+              <feFlood flood-color="#fff5d5"/><feComposite in2="edge" operator="in"/>
+              <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs></svg>
+          <div class="word-sheet-art" aria-hidden="true"><img alt="" decoding="async"></div>
+          <div class="word-sheet-context">
+            <h3 id="word-sheet-scope"></h3>
+            <p class="word-sheet-bn" lang="bn"></p>
+            <p class="word-sheet-total"></p>
+          </div>
+          <div class="word-sheet-observation" hidden>
+            <span class="word-clue-copy"><small>Indizio della sezione</small><strong class="word-clue-term"></strong></span>
+            <span class="word-clue-result"><b class="word-clue-ratio"></b><small class="word-clue-verdict"></small></span>
+          </div>
+        </header>
+        <div class="word-sheet-status" role="status">
+          <div class="magic-loading-indicator magic-loading-indicator--panel">
+            <span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="icons/loading_headlight.gif" alt=""></span>
+            <span class="magic-loading-indicator__label">Caricamento parole…</span>
+          </div>
+        </div>
+        <div class="word-sheet-content" hidden>
+          <div class="word-sheet-toolbar">
+            <div class="word-sheet-filters" role="group" aria-label="Filtra per risposta">
+              <button type="button" data-filter="all" aria-pressed="true"><i class="word-frequency-icon" aria-hidden="true"></i>Frequenti</button>
+              <button type="button" data-filter="vero" aria-pressed="false"><img src="/icons/topic-vero.webp" alt="">Solo vero</button>
+              <button type="button" data-filter="falso" aria-pressed="false"><img src="/icons/topic-falso.webp" alt="">Solo falso</button>
+            </div>
+            <button type="button" class="word-search-toggle" aria-label="Cerca una parola" aria-controls="word-search-field" aria-expanded="false"><i class="word-search-icon" aria-hidden="true"></i></button>
+          </div>
+          <label class="word-search-field" id="word-search-field" hidden>
+            <i class="word-search-icon" aria-hidden="true"></i>
+            <input type="search" class="word-sheet-search" placeholder="Scrivi una parola" aria-label="Cerca una parola nella sezione">
+          </label>
+          <div class="word-sheet-list" tabindex="0" role="region" aria-label="Conteggi per parola">
+            <ul class="word-sheet-words" aria-label="Parole e risposte"></ul>
+            <p class="word-sheet-empty" role="status" hidden></p>
+            <button type="button" class="word-sheet-more" hidden>Mostra altre parole</button>
+          </div>
+        </div>
+        <div class="word-sheet-foot">
+          <button type="button" class="study-help-close" aria-label="Chiudi indizi" title="Chiudi"></button>
+        </div>
+      </section>
+    </div>
+  </template>
 
   <main class="study-main">
     <section id="study-hub" class="vc-hub hidden" aria-labelledby="study-hub-title">
@@ -205,9 +263,10 @@
   <script src="/quiz-video.js?v=19-controls"></script>
   <script src="/quiz-audio-recorder.js?v=2-study-file"></script>
   <script src="study-topic-reader.js?v=8"></script>
+  <script src="study-word-insights.js?v=3"></script>
   <script src="/account-role.js?v=2"></script>
   <script src="/study-word-reader.js?v=1"></script>
   <script src="/study-chapter-art.js?v=1"></script>
-  <script src="study-quiz.js?v=93-shared-reader&art=2e0d6787e201&media=2&amp;scene=1"></script>
+  <script src="study-quiz.js?v=94-word-panel&art=2e0d6787e201&media=2&amp;scene=1"></script>
 </body>
 </html>

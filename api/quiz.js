@@ -1,3 +1,4 @@
+import { studyWordCounts } from "../lib/study-word-counts.mjs";
 import { studyChapters, studyPage, studySelection, allAudioIdentity } from "../lib/all-study.mjs";
 import { figureVideoPractice, drawAllQuiz, allQuizClaims, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
 import figureVideos from '../lib/figure-video.cjs';
@@ -1356,7 +1357,7 @@ export default async function handler(req, res) {
     }
 
     const studyMedia = mode === "allstudy" && ["getQuizAudioStatus", "getQuizAudioBlob", "getQuizAudioPlayback"].includes(action);
-    const studyRequest = studyMedia || ["getAllStudyCatalog", "getAllStudyPage"].includes(action) ||
+    const studyRequest = studyMedia || ["getAllStudyCatalog", "getAllStudyPage", "getAllStudyWords"].includes(action) ||
       (action === "getQuiz" && mode === "allstudy") ||
       (action === "saveQuizAudio" && String(questionId).startsWith("all_"));
     if (studyRequest) {
@@ -1392,6 +1393,9 @@ export default async function handler(req, res) {
       const topic = req.query?.topic || "";
       const topics = req.query?.topics;
       const selection = studySelection(chapters, topic);
+      if (action === "getAllStudyWords") {
+        return res.status(200).json(studyWordCounts(selection.rows));
+      }
       let draw;
       if (topics !== undefined) {
         if (action !== "getQuiz" || topic || typeof topics !== "string" || !topics || topics.length > 6000) {
