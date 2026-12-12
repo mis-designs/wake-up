@@ -666,3 +666,6 @@ Verified masters can open the same full bilingual vocabulary from study or a cha
 Nel menu All Quiz ogni capitolo usa la propria immagine. Tutto il capitolo e i singoli argomenti usano la testata che si riduce scorrendo. Le figure specifiche restano ingrandibili. Il primo tocco apre i comandi audio e Traduzione, il secondo apre i dettagli bilingui. Il lettore e l’Aula condividono le schede di teoria con riferimenti al manuale o al listato.
 
 In the All Quiz study reader, the lamp opens Parole ricorrenti for the current chapter or topic on phone and desktop. Use the actual figure silhouette, the bilingual section heading, the exclusive-verdict clue, whole-word counts, the existing verdict icons, an expandable search and the bottom close control.
+## Video nelle card di Studia quiz
+
+Nel capitolo 1, le intestazioni raggruppano le card direttamente nella griglia. Un tocco sull’argomento apre le domande. Il master verificato apre l’editor video dalla card e sceglie archivio o dispositivo, intervallo e audio. Lo studente vede il filmato salvato nella lezione.

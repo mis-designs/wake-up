@@ -52,7 +52,7 @@
       }
     };
   }
-  function mount({ reader, list, learner, topic, imageUrl, fullSource, summary, requestFigureStudy, stopAudio }) {
+  function mount({ reader, list, learner, topic, imageUrl, fullSource, summary, requestFigureStudy, stopAudio, createTopicVideo }) {
     const life = new AbortController();
     const nav = document.querySelector(".study-header");
     const dock = document.createElement("section");
@@ -199,6 +199,11 @@
       });
     }
     reader.prepend(origin, dock);
+    const lessonVideo = createTopicVideo?.(reader);
+    if (lessonVideo) {
+      lessonVideo.classList.add("study-lesson-video");
+      list.before(lessonVideo);
+    }
     reader.classList.add("shared-topic");
     if (topic.figureId) stopVideo = window.MagicFigureVideo?.attach({
       figure: topic.figureId, image, title, before: all, buttonClass: "topic-tool topic-video", quiet: true
@@ -294,6 +299,7 @@
         }
       },
       destroy() {
+        if (lessonVideo) { window.MagicQuizVideo.destroyButton(lessonVideo); lessonVideo.remove(); }
         life.abort(); obs.disconnect(); cancelAnimationFrame(frame);
         stopVideo?.(); data?.clear(); origin.remove(); dock.remove();
         dismissHint?.(false);

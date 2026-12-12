@@ -48,6 +48,7 @@
   function scope(binding) { return typeof binding.options.cacheScope === 'function' ? binding.options.cacheScope() : binding.options.cacheScope; }
   function admin(binding) { return binding.canUpload === true; }
   function cacheKey(binding) {
+    if(binding.options.topicVideo) return JSON.stringify([scope(binding),'studyTopic',binding.options.question.id,binding.options.manageTopic]);
     if(binding.options.theoryVideo) return JSON.stringify([scope(binding),'theory',binding.options.question.id]);
     return `${scope(binding) || ''}:${binding.options.question.question}:${binding.options.question.figure || ''}`; }
   function getCached(binding) {
@@ -56,6 +57,7 @@
     return entry.value;
   }
   function remember(binding, value) {
+    if (binding.options.topicVideo && (value.error || value.availability === 'unknown')) { cache.delete(cacheKey(binding)); return; }
     if (typeof value.canUpload === 'boolean') binding.canUpload = value.canUpload;
     if (binding.options.theoryVideo) {
       if (typeof value.available !== 'boolean' || value.error || value.availability === 'unknown') {
@@ -147,7 +149,8 @@
     if (!current(binding)) return;
     binding.options.onOpen?.();
     const overlay = node('div', '', 'quiz-video-overlay'), dialog = node('section', '', 'quiz-video-dialog');
-    const header = node('header'), title = node('h2', binding.options.theoryVideo ? 'Video teoria' : binding.options.figureVideo ? 'Video della figura' : 'Spiegazione video'), exit = node('button', '×', 'quiz-video-close');
+    const header = node('header'), title = node('h2', binding.options.topicVideo ? 'Video dell’argomento' : binding.options.theoryVideo ? 'Video teoria' : binding.options.figureVideo ? 'Video della figura' : 'Spiegazione video'), exit = node('button', '×', 'quiz-video-close');
+    if (binding.options.topicVideo) dialog.classList.add('topic-film-dialog');
     exit.type = 'button'; exit.setAttribute('aria-label', 'Chiudi video'); exit.onclick = () => close();
     const titleId = 'quiz-video-title'; title.id = titleId; dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('aria-labelledby', titleId);
     header.append(title, exit);
@@ -190,6 +193,10 @@
     for (const other of bindings) {
       if (!current(other) || cacheKey(other) !== cacheKey(binding)) continue;
       remember(other, result);
+      if (other.options.topicVideo) {
+        setTopicButton(other, result.available, result.canUpload === true);
+        continue;
+      }
       if (other.options.theoryVideo) {
         if (other.options.onTheoryStatus) {
           other.options.onTheoryStatus(result);
@@ -223,6 +230,8 @@
         }).catch(() => { if (active === state && state.renderId === render) report(state,'Impossibile aprire il filmato. Chiudi e riapri per riprovare.'); });
     } else if (result.available) { state.video.src = result.url; if (result.thumbnail?.url) state.video.poster = result.thumbnail.url; }
     report(state, message || (result.available ? 'Premi play per ascoltare la spiegazione.' : (state.binding.options.figureVideo ? 'Nessun video disponibile per questa figura.' : (state.binding.options.theoryVideo ? 'Nessun video caricato per questo argomento.' : 'Nessun video disponibile per questa domanda.'))));
+    const isTopic = state.binding.options.topicVideo;
+    if (isTopic) report(state, message || (result.available ? '' : 'Nessun video per questo argomento.'));
     if (!admin(state.binding) || state.binding.options.isPresenting?.()) return;
     if (result.cleanupPending) {
       const cleanup = node('button', 'Completa rimozione', 'quiz-video-save');
@@ -241,13 +250,14 @@
     } else if (result.available) {
       const actions = node('div', '', 'quiz-video-actions');
       const replace = node('button', 'Sostituisci video'), remove = node('button', 'Rimuovi video', 'quiz-video-danger');
-      replace.onclick = () => { uploadForm(state, result); state.controls.querySelector('input')?.focus(); };
+      replace.onclick = () => { if (isTopic) void topicEditor(state,result); else {uploadForm(state, result); state.controls.querySelector('input')?.focus();} };
       remove.onclick = () => removeVideo(state, result);
       const cover = node('button', result.thumbnail ? 'Modifica copertina' : 'Carica copertina');
       cover.onclick = () => thumbnailForm(state, result);
-      actions.append(replace);if(!state.binding.options.figureVideo && !state.binding.options.theoryVideo)actions.append(cover);actions.append(remove); state.controls.append(actions);
-    } else uploadForm(state, result);
-    if (result.archive) {
+      actions.append(replace);if(!isTopic && !state.binding.options.figureVideo && !state.binding.options.theoryVideo)actions.append(cover);actions.append(remove); state.controls.append(actions);
+    } else if (isTopic) {void topicEditor(state,result);}
+    else uploadForm(state, result);
+    if (result.archive && !isTopic) {
       const details = node('details', '', 'quiz-video-archive'), summary = node('summary', 'Trova questo video in R2', 'tmm-disclosure');
       const label = node('label', 'Percorso della cartella'), path = node('input'); path.readOnly = true; path.value = result.archive.prefix;
       label.append(path);
@@ -264,10 +274,55 @@
     }
     if (message && !result.cleanupPending) report(state, message);
   }
+
+  function setTopicButton(binding, available, manage) {
+    const label = available ? 'Guarda video' : manage ? 'Carica video' : 'Video';
+    const button = binding.button;
+    button.hidden = !available && !manage;
+    button.innerHTML = available ? icon : uploadIcon;
+    button.append(node('span', label));
+    button.setAttribute('aria-label', label + ' · ' + binding.options.question.question);
+  }
+
+  async function topicEditor(state, previous) {
+    state.preparation?.abort();
+    const controller = new AbortController();
+    state.preparation = controller;
+    const signal = AbortSignal.any([state.controller.signal,controller.signal]);
+    const {binding} = state, {question,clipApi} = binding.options;
+    state.video.pause(); state.video.hidden = true;
+    state.controls.replaceChildren();
+    report(state,'Apertura dello studio video…');
+    try {
+      await Promise.all([import('/classroom-clip-media.js?v=3-topic'), import('/classroom-video-file.js?v=3'), import('/classroom-scene-editor.js?v=5-topic')]);
+      signal.throwIfAborted();
+      await root.ClassroomSceneEditor.edit({api:clipApi,item:{id:question.id,title_it:question.question},
+        parent:question.id,box:state.controls,signal,
+        saveTopic: (media,name,progress) => root.ClassroomClipMedia.transfer(
+          (action,video) => request(binding,action,video,signal),media.blob,
+          {bytes:media.blob.size,duration:media.duration,mime:'video/mp4',fileName:name,expectedRevision:previous.revision},signal,progress),
+        onSaved: value => renderVideoState(state,value,'Video salvato per questo argomento.'),
+        reopen: async () => {
+          try {
+            const latest = await request(binding,'getQuizVideo',{},signal);
+            if (latest.error) throw Error(latest.error);
+            if (latest.canUpload && previous.revision === latest.revision) await topicEditor(state,latest);
+            else renderVideoState(state,latest);
+          } catch(error) {if(!signal.aborted)report(state,failMessage(error));}
+        }
+      });
+      if (!signal.aborted) report(state,'');
+    } catch (error) {
+      if(signal.aborted)return;
+      report(state,failMessage(error));
+      const retry=node('button','Riprova');retry.onclick=()=>void topicEditor(state,previous);
+      state.controls.replaceChildren(retry);
+    }
+  }
   function removeVideo(state, previous) {
     state.video.pause(); state.controls.replaceChildren();
     const box = node('div', '', 'quiz-video-confirm');
-    const text = node('p', state.binding.options.figureVideo ? 'Rimuovere il video di questa figura dai tre sistemi?' : (state.binding.options.theoryVideo ? 'Rimuovere il video di questo argomento da entrambe le aule?' : 'Rimuovere questo video? Sarà tolto da questa stessa domanda, risposta e figura in Magic Book, All Books e Quiz Bank.'));
+    const text = node('p', state.binding.options.topicVideo ? 'Rimuovere il video da questo argomento?' : state.binding.options.figureVideo ? 'Rimuovere il video di questa figura dai tre sistemi?' : (state.binding.options.theoryVideo ? 'Rimuovere il video di questo argomento da entrambe le aule?' : 'Rimuovere questo video? Sarà tolto da questa stessa domanda, risposta e figura in Magic Book, All Books e Quiz Bank.'));
     const actions = node('div', '', 'quiz-video-actions'), cancel = node('button', 'Annulla'), remove = node('button', 'Conferma rimozione', 'quiz-video-danger');
     const operationId = crypto.randomUUID();
     cancel.onclick = () => { renderVideoState(state, previous); state.controls.querySelector('button')?.focus(); };
@@ -276,7 +331,7 @@
       try {
         const value = await request(state.binding, 'deleteQuizVideo', { expectedRevision: previous.revision, operationId }, state.controller.signal);
         if (value.removed !== true || value.available !== false) throw new Error('video_storage_unavailable');
-        renderVideoState(state, value, state.binding.options.theoryVideo ? 'Video rimosso dalla lezione.' : 'Video rimosso dai tre sistemi. Puoi caricarne un altro.');
+        renderVideoState(state, value, state.binding.options.topicVideo ? 'Video rimosso dall’argomento.' : state.binding.options.theoryVideo ? 'Video rimosso dalla lezione.' : 'Video rimosso dai tre sistemi. Puoi caricarne un altro.');
         state.controls.querySelector('input')?.focus();
       } catch (error) {
         report(state, failMessage(error)); remove.textContent = 'Verifica rimozione'; remove.disabled = false;
@@ -463,6 +518,22 @@
     const binding = { button, options, epoch, controllers: new Set() }; bindings.add(binding);
     if (options.initialVideo) remember(binding, options.initialVideo);
     binding.click = () => { if (!button.hidden && active?.binding !== binding && current(binding)) void open(binding); }; button.addEventListener('click', binding.click);
+    if (options.topicVideo) {
+      button.setAttribute('aria-haspopup','dialog');
+      setTopicButton(binding, false, options.manageTopic);
+      if (!options.manageTopic) queueMicrotask(async () => {
+        if (!current(binding)) return;
+        try {
+          const result = await lookup(binding);
+          if (current(binding)) setTopicButton(binding, result.available, false);
+        } catch {
+          if (!current(binding)) return;
+          button.hidden = false; button.textContent = 'Riprova video';
+          button.setAttribute('aria-label','Riprova video · ' + options.question.question);
+        }
+      });
+      return button;
+    }
     if (options.theoryVideo) {
       button.hidden=false; button.textContent='Video teoria';button.setAttribute('aria-label','Video teoria');
       if (options.onTheoryStatus) queueMicrotask(async () => {

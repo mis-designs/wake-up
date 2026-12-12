@@ -832,6 +832,10 @@
         setQuizBankCapabilities(data);
       }
       sharedTopic = allStudy && data.sharedTopic || null;
+      if (allStudy && Number(chapter) === 1 && sharedTopic && studyTopic && window.MagicChapterIndex) {
+        Object.assign(sharedTopic, window.MagicChapterIndex.topicLabel(studyTopic, data.title, questions[0]?.topicTitleBn || sharedTopic.titleBn));
+        data.title = sharedTopic.title;
+      }
       questionOffset = Number(data.offset) || 0;
       renderQuestions();
       if (allStudy) showStudyPractice(data);
@@ -855,6 +859,8 @@
           reader: elements.reader, list: elements.list, learner: session.phone, topic: sharedTopic, summary: studyPageSummary,
           imageUrl: sharedTopic.figure ? assetUrl(sharedTopic.figure, "topic-cutout-v1") : window.MagicBookChapterArt.coverUrl(chapter),
           fullSource: sharedTopic.figure ? assetUrl(sharedTopic.figure) : "", requestFigureStudy,
+          createTopicVideo: studyTopic && window.MagicQuizVideo ? host => topicVideoButton(chapter,
+            {id: studyTopic, title: sharedTopic.title}, data.canUploadAudio === true, host) : null,
           stopAudio() { stopPlayback(); closeQuizBankAudioRecorder(); }
         });
       }
@@ -2625,7 +2631,29 @@
     return image;
   }
 
-  function enableTopicQuiz(root, grid, chapter) {
+  function topicVideoButton(chapterId, topic, manage, host) {
+    const identity = studyVideoIdentity();
+    const id = "topic_" + chapterId + "_" + topic.id;
+    async function api(action, fields, signal) {
+      if (!identity || studyVideoIdentity() !== identity) throw new Error("unauthorized");
+      const data = await fetchStudyJson(API, {method: "POST", cache: "no-store", signal,
+        headers: authHeaders({json: true}), body: JSON.stringify({action, ...fields, phone: session.phone, deviceId: session.deviceId})});
+      signal?.throwIfAborted();
+      if (studyVideoIdentity() !== identity) throw new Error("unauthorized");
+      saveAccessToken(data.accessToken, data.accessTokenExpiresAt);
+      return data;
+    }
+    return window.MagicQuizVideo.createButton({
+      topicVideo: true, manageTopic: manage, question: {id, question: topic.title},
+      cacheScope: studyTheoryScope,
+      isCurrent: () => Boolean(identity) && studyVideoIdentity() === identity && host.isConnected && !host.closest(".hidden"),
+      onOpen: () => { window.MagicQuizTheory?.close(); stopPlayback(); },
+      clipApi: api,
+      request: (action, video, signal) => api(action, {questionId: id, video}, signal)
+    });
+  }
+
+  function enableTopicQuiz(root, grid, chapter, manageVideos) {
     const links = [...grid.children];
     const saved = new URL(location.href).searchParams.get("topics");
     const savedIds = new Set((saved || "").split(","));
@@ -2650,6 +2678,18 @@
       check.setAttribute("aria-label", topic ? "Seleziona per il quiz: " + topic.title : "Seleziona tutto il capitolo per il quiz");
       link.replaceWith(row);
       row.append(check, link);
+      if (topic && manageVideos && window.MagicQuizVideo) {
+        const video = topicVideoButton(chapter.id, topic, true, row);
+        video.classList.add("study-manage-video");
+        row.append(video);
+      }
+      const section = chapter.id === "1" && topic && window.MagicChapterIndex?.sectionTitle(topic.id);
+      if (section) {
+        const heading = document.createElement("h2");
+        heading.className = "study-topic-group-title";
+        heading.textContent = section;
+        row.before(heading);
+      }
       check.addEventListener("change", () => {
         if (topic) {
           if (check.checked) chosen.add(topic.id);
@@ -2718,15 +2758,20 @@
       const data = await fetchStudyJson(API + "?" + query, {headers:authHeaders(), cache:"no-store", signal:controller.signal});
       if (ownRequest !== loadRequestId || !studyVideoIdentity()) return;
       saveAccessToken(data.accessToken, data.accessTokenExpiresAt);
-      const chapter = data.chapters.find(c => c.id === studyParams.get("chapter"));
+      let chapter = data.chapters.find(c => c.id === studyParams.get("chapter"));
       if (studyParams.has("chapter") && !chapter) throw new Error("invalid_study_selection");
+      if (chapter?.id === "1" && window.MagicChapterIndex) {
+        chapter = {...chapter, topics: window.MagicChapterIndex.orderedTopics(chapter.topics)};
+      }
       const grid = document.createElement("div"); grid.className = "study-chapter-grid";
+      if (chapter?.id === "1") grid.classList.add("study-lesson-cards");
       if (chapter) {
         const entire = studyLink("Tutto il capitolo", "পুরো অধ্যায়", studyUrl({chapter:chapter.id,read:"1"}), true, chapter.count);
-        entire.append(catalogArt(chapter.id, chapter.id === "1" ? "/img_sign/558.png" : ""));
+        entire.append(catalogArt(chapter.id, ""));
         grid.append(entire);
         for (const topic of chapter.topics) {
           const link = studyLink(topic.title, topic.titleBn, studyUrl({chapter:chapter.id,topic:topic.id,read:"1"}), true, topic.count);
+          link.id = "study-topic-" + topic.id;
           link.append(catalogArt(chapter.id, topic.figure || topic.referenceFigure));
           grid.append(link);
         }
@@ -2741,10 +2786,13 @@
       root.classList.remove("study-bank-picker");
       root.replaceChildren(grid);
       if (chapter) { root.prepend(wordSlot(chapter.id)); syncWordEntries(); }
-      if (chapter && chapter.topics.length) enableTopicQuiz(root, grid, chapter);
+      if (chapter && chapter.topics.length) enableTopicQuiz(root, grid, chapter, data.canManageTopicVideos === true);
       root.classList.remove("hidden");
       document.body.classList.toggle("study-topic-directory", Boolean(chapter));
       elements.title.textContent = chapter ? chapter.title : "All Quiz";
+      if (chapter && studyParams.has("ritorno")) {
+        document.getElementById("study-topic-" + studyParams.get("ritorno"))?.focus();
+      }
       if (chapter) setWordSection?.({
         chapter: chapter.id, topic: "", title: chapter.title, titleBn: chapter.titleBn,
         total: chapter.count, imageUrl: window.MagicBookChapterArt.coverUrl(chapter.id)
@@ -2903,7 +2951,7 @@
 
   elements.back.addEventListener("click", () => {
     if (allStudy) {
-      location.href = studyParams.has("read") ? studyUrl({chapter:studyParams.get("chapter"), ...(studyParams.get("picked") ? {topics:studyParams.get("picked")} : {})}) :
+      location.href = studyParams.has("read") ? studyUrl({chapter:studyParams.get("chapter"), ...(studyParams.get("chapter") === "1" && studyTopic ? {ritorno:studyTopic} : {}), ...(studyParams.get("picked") ? {topics:studyParams.get("picked")} : {})}) :
         studyParams.has("chapter") ? studyUrl({}) : fromLibrary ? "/home?libro=all" : "/studia-quiz?view=chapters";
       return;
     }

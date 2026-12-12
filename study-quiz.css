@@ -534,6 +534,12 @@ background:repeating-radial-gradient(circle,transparent 0 2px,#bccca93d 3px,tran
   gap: .2rem .55rem;
 }
 .study-catalog-title strong { overflow-wrap: anywhere; }
+.study-lesson-cards .study-catalog-title {
+  display: grid;
+  justify-items: start;
+  gap: .25rem;
+}
+.study-lesson-cards .study-catalog-title strong { font-size: 1rem; line-height: 1.3; }
 .study-catalog-count {
   display: inline-flex;
   flex-wrap: wrap;
@@ -775,6 +781,53 @@ html.android-webview body.study-topic-reader #study-reader .study-reader-languag
 }
 
 .study-topic-row { position: relative; display: grid; min-width: 0; }
+.study-topic-group-title {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: .9rem;
+  margin: .65rem 0 0; color: var(--section-ink); font-size: 1.15rem; line-height: 1.3;
+}
+.study-topic-group-title::after { content: ""; flex: 1; height: 1px; background: var(--section-line, #cbd8d2); }
+#study-directory .study-topic-row:has(> .study-manage-video) > a { padding-block-end: 3.2rem; }
+.study-topic-row > .study-manage-video {
+  position: absolute; inset-inline-start: 3.35rem; bottom: .25rem;
+  gap: .45rem; min-height: 44px; padding: 0 .45rem; border: 0; background: transparent; box-shadow: none;
+}
+.study-lesson-video { margin: .4rem 0 .9rem; }
+.study-lesson-cards > .study-topic-row:first-child { grid-column: 1 / -1; }
+.quiz-video-dialog.topic-film-dialog {
+  width: min(100%, 38rem); padding: clamp(16px, 3vw, 28px); border: 1px solid #d5e0d9;
+  border-radius: 22px; background: #fcfcf8; color: #173c31;
+}
+.topic-film-dialog .quiz-video-question { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 650; }
+.topic-film-dialog .quiz-video-status:empty, .topic-film-dialog [hidden], .topic-clip-editor video:not([src]) { display: none; }
+.topic-clip-editor fieldset { display: grid; gap: .75rem; min-width: 0; border: 0; padding: 0; margin: 0; }
+.topic-clip-editor .clip-sources, .topic-clip-editor .clip-actions { display: flex; align-items: end; gap: .65rem; flex-wrap: wrap; }
+.topic-clip-editor .clip-library { display: grid; gap: .35rem; flex: 1 1 12rem; min-width: 0; font-weight: 650; }
+.topic-clip-editor .clip-device {
+  display: inline-flex; position: relative; align-items: center; gap: .45rem; min-height: 44px; padding: 0 .8rem;
+  border: 1px solid #b8cdc2; border-radius: .75rem; background: #edf4ee; color: #194533; font-weight: 650; cursor:pointer;
+}
+.clip-device img { width: 1.2rem; height: 1.2rem; }
+.clip-device input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.clip-device:focus-within { outline: 2px solid #376d55; outline-offset: 3px; }
+.topic-clip-editor video[src] { border-radius: .85rem; max-height: 30dvh; }
+.topic-clip-editor .clip-bounds { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.clip-bounds > div { background: #edf2eb; border-radius: .85rem; padding: .65rem; }
+.clip-bounds label { display: grid; gap: .25rem; font-weight: 650; }
+.clip-bounds input { min-width: 0; width: 100%; box-sizing: border-box; padding: .45rem; border: 1px solid #c7d4ca; border-radius: .4rem; font: inherit; }
+.topic-film-dialog .clip-bounds button { background: transparent; padding: .3rem; border: 0; text-align: left; }
+.clip-sound { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+.clip-sound input { width: 1.15rem; height: 1.15rem; accent-color: #14503a; }
+.topic-clip-editor .clip-timeline { display: grid; gap: .15rem; }
+.clip-timeline-heading { display: flex; align-items: center; gap: .55rem; }
+.clip-length { color: #355845; font-variant-numeric: tabular-nums; }
+.topic-film-dialog .clip-timeline-heading button { margin-inline-start: auto; border: 0; background: transparent; color: #285d46; text-decoration: underline; }
+.clip-track { position: relative; margin-inline: .5rem; height: 30px; }
+.clip-track::before { content: ""; position: absolute; inset: 9px 0; border-radius: 6px; background: linear-gradient(to right,#d4ddd5 var(--cut-in),#477962 var(--cut-in) var(--cut-out),#d4ddd5 var(--cut-out)); }
+.clip-track input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; pointer-events: none; }
+.clip-track input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 18px; height: 28px; border: 3px solid #fff; border-radius: 6px; background: #204e3b; box-shadow: 0 0 0 1px #658578; cursor: ew-resize; }
+.clip-track input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 22px; border: 3px solid #fff; border-radius: 6px; background: #204e3b; cursor: ew-resize; }
+.topic-film-dialog .clip-actions button { flex: 1 1 auto; }
+.topic-film-dialog .clip-actions [type=submit] { background: #174e39; color: #fff; }
 #study-directory .study-topic-row > a { padding-inline-start: 3.35rem; }
 #study-directory .study-topic-row > a:is(:hover, :focus-visible) { transform: none; }
 .study-topic-check {

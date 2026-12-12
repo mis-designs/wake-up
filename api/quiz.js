@@ -1,5 +1,5 @@
 import { studyWordCounts } from "../lib/study-word-counts.mjs";
-import { studyChapters, studyPage, studySelection, allAudioIdentity } from "../lib/all-study.mjs";
+import { studyChapters, studyPage, studySelection, studyTopicVideoRow, allAudioIdentity } from "../lib/all-study.mjs";
 import { figureVideoPractice, drawAllQuiz, allQuizClaims, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
 import figureVideos from '../lib/figure-video.cjs';
 import crypto from "crypto";
@@ -1310,7 +1310,7 @@ export default async function handler(req, res) {
     }
     const booksProof = req.headers?.['x-tmm-theory-video-proof'];
     if (booksProof !== undefined) {
-      if (req.method !== 'POST' || !classroom.isTheoryVideo(action,questionId)) {
+      if (req.method !== 'POST' || String(questionId).startsWith('topic_') || !classroom.isTheoryVideo(action,questionId)) {
         return res.status(403).json({error:'master_admin_required'});
       }
       res.setHeader('Cache-Control','private, no-store');
@@ -1383,7 +1383,7 @@ export default async function handler(req, res) {
       }
       if (studyMedia) return await serveQuizBankMedia({action, identity: allAudioIdentity(questionId, question, figure)}, res);
       if (action === "getAllStudyCatalog") {
-        return res.status(200).json({ chapters: studyChapters(), ...renewal });
+        return res.status(200).json({ chapters: studyChapters(), canManageTopicVideos: canUploadAudio, ...renewal });
       }
       if (req.method === "POST" && action === "saveQuizAudio") {
         const identity = allAudioIdentity(questionId, question, figure);
@@ -1427,6 +1427,7 @@ export default async function handler(req, res) {
       const {isAdmin, access} = await requireQuizAudioAccess({phone, deviceId, accessToken, adminOnly:true});
       if (!isAdmin || !isQuizVideoMaster({phone, deviceId, accessToken:access.accessToken || accessToken})) return res.status(403).json({error:'master_admin_required'});
       res.setHeader('Cache-Control','private, no-store');
+      if (action === 'getStudyTopicVideoSources' && !studyTopicVideoRow(questionId)) return res.status(404).json({error:'invalid_study_selection'});
       return res.status(200).json(await classroom.request(action, {entryId,questionId,video:getRequestData(req).video,owner:normalizePhoneNumber(phone)}, req, res,classroomTopics));
     }
     if(req.method==='POST'&&action==='getFigureVideo'){
@@ -1444,9 +1445,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ ...(await (action==='getFigureVideoGallery'?figureVideos.figureVideoGallery():gallerySnapshot())), ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
     }
     if (req.method === 'POST' && quizVideo.ACTIONS.has(action)) {
+      const topicVideo = typeof questionId === 'string' && questionId.startsWith('topic_');
+      if (topicVideo) {
+        res.setHeader('Cache-Control', 'private, no-store');
+        const proof = verifySignedToken(accessToken, {phone, deviceId, purpose:'access'});
+        if (!proof.ok && !(proof.signatureValid && proof.error === 'token_expired')) return res.status(401).json({error:'unauthorized'});
+        if (action !== 'getQuizVideo' && !(isAdminPhone(phone) && masterAdmin.isMaster(proof.payload))) return res.status(403).json({error:'master_admin_required'});
+      }
       const { isAdmin, access } = await requireQuizAudioAccess({ phone, deviceId, accessToken, adminOnly: action !== 'getQuizVideo' });
       const master = isAdmin && isQuizVideoMaster({ phone, deviceId, accessToken: access.accessToken || accessToken });
       if (action !== 'getQuizVideo' && !master) return res.status(403).json({ error: 'master_admin_required' });
+      if (topicVideo) {
+        const row = studyTopicVideoRow(questionId);
+        if (!row) return res.status(404).json({error:'invalid_study_selection'});
+        const result = await serveQuizVideo({action, row, master, owner:normalizePhoneNumber(phone), video:getRequestData(req).video}, req, res);
+        if (result.saved || result.removed) require('../lib/video-archive.cjs').invalidate('studyTopic');
+        return res.status(200).json({...result, ...(access.accessToken ? {accessToken:access.accessToken, accessTokenExpiresAt:access.accessTokenExpiresAt} : {})});
+      }
       const figureRow=String(questionId).startsWith('fv_');
       const galleryRow = figureRow || String(questionId).startsWith('vg_');
       if (galleryRow && !master) return res.status(403).json({ error: 'master_admin_required' });

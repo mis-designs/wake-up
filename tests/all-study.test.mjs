@@ -5,6 +5,8 @@ import { runInNewContext } from "node:vm";
 import { getFigureDetail } from "../figure-catalog.mjs";
 import { createHash, createHmac } from "node:crypto";
 import master from "../lib/master-admin.cjs";
+import topicVideoService from "../lib/quiz-video.cjs";
+import videoFixture from "./fixtures/video-r2.cjs";
 import { studyWordCounts } from "../lib/study-word-counts.mjs";
 import { allAudioIdentity, studyChapters, studyPage } from "../lib/all-study.mjs";
 
@@ -155,6 +157,38 @@ test("a member can practice selected topics together and grade the same draw", a
   for (const topics of ["", a.id + ",", studyChapters()[0].topics[0].id]) {
     assert.equal((await get(topics)).code, 400);
   }
+});
+
+test("topic videos belong to the selected card; only the verified master edits or browses sources", async t => {
+  const masterToken = token("admin", true), id = "topic_1_tp0019_banchina";
+  const storage = videoFixture.storageFixture();
+  const service = topicVideoService.makeService({storage:storage.storage, bucket:"fixture", secret:"fixture", sign:storage.sign});
+  t.mock.method(topicVideoService, "configuredService", () => service);
+  const post = (action, auth, video = {}, questionId = id) => request({action, questionId, video}, auth, "POST");
+  assert.equal((await post("getQuizVideo", "")).code, 401);
+  for (const role of ["user", "admin"]) {
+    const auth = token(role);
+    assert.equal((await request({action:"getAllStudyCatalog"},auth)).data.canManageTopicVideos, false);
+    for (const action of [...topicVideoService.ACTIONS, "getStudyTopicVideoSources"].filter(a=>a !== "getQuizVideo")) {
+      assert.equal((await post(action,auth)).code,403,action);
+    }
+  }
+  assert.equal((await request({action:"getAllStudyCatalog"},masterToken)).data.canManageTopicVideos,true);
+  assert.equal((await post("getQuizVideo", masterToken, {}, "topic_2_tp0019_banchina")).code,404);
+  assert.equal(storage.calls.length,0);
+  const ticket = await post("createQuizVideoUpload", masterToken, {bytes:64, duration:3, mime:"video/mp4", expectedRevision:null});
+  assert.equal(ticket.code,200);
+  const bytes = Buffer.alloc(64); bytes.write("ftyp",4);
+  storage.put(new URL(ticket.data.uploadUrl).pathname.slice("/r2/".length), bytes);
+  const saved = await post("confirmQuizVideoUpload", masterToken, {uploadToken:ticket.data.uploadToken});
+  assert.equal(saved.data.saved,true);
+  const beforeRead = storage.calls.length;
+  const view = await post("getQuizVideo",token("user"));
+  assert.equal(view.data.available,true);
+  assert.equal(view.data.canUpload,false);
+  assert.equal(view.data.archive,undefined);
+  assert.equal(storage.calls.length-beforeRead,1);
+  assert.equal((await post("getQuizVideo",token("admin"),{},"topic_1_tp0020_marciapiede")).data.available,false);
 });
 
 test("topic layout checks every original association before joining pages", async () => {

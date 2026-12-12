@@ -15,25 +15,27 @@
     return new Blob(chunks,{type:'video/mp4'});
   }
 
-  async function edit({api,item,parent,box,signal,onSaved,reopen}) {
+  async function edit({api,item,parent,box,signal,onSaved,reopen,saveTopic}) {
     const [settings,archive]=await Promise.all([
-      api('getClassroomSceneSettings',{entryId:item.id},signal),
-      api('getTheorySources',{questionId:parent,video:{includeSections:true}},signal).catch(()=>null)
+      saveTopic ? {sources:[]} : api('getClassroomSceneSettings',{entryId:item.id},signal),
+      api(saveTopic ? 'getStudyTopicVideoSources' : 'getTheorySources',{questionId:parent,video:{includeSections:true}},signal).catch(()=>null)
     ]);
     const {cut}=settings;
     const uploaded=[...(archive?.sources || [])].sort((a,b)=>Number(b.id===parent)-Number(a.id===parent) || a.title.localeCompare(b.title,'it',{numeric:true}));
     const sources=[...uploaded,...settings.sources];
     signal.throwIfAborted();
-    const form=document.getElementById('sceneEditor').content.firstElementChild.cloneNode(true);
+    const form=document.getElementById(saveTopic ? 'topic-clip-editor' : 'sceneEditor').content.firstElementChild.cloneNode(true);
     const field=name=>form.elements.namedItem(name);
     const source=field('source'),start=field('start'),end=field('end'),audio=field('audio');
     const player=form.querySelector('video'),status=form.querySelector('[role=status]');
     const preview=field('preview'),save=field('save'),retry=field('retry');
     let revision=cut?.revision || 0, previous=cut, request, url, ready=false, saving=false, previewing=false, endTimer;
     const fileInput=field('file'),note=form.querySelector('.source-note');
-    let file,prepared,chosenLocal;
+    let file,prepared,chosenLocal,loadedBlob;
     const local={id:'local',title:'File dal dispositivo',duration:0};
     const sectionNames={theory:'Teoria',figure:'Figure',quiz:'Quiz'};
+    if (saveTopic) sectionNames.studyTopic='Argomenti';
+    const timeline=form.querySelector('.clip-timeline');
     const groups={};
     for(const [id,title] of Object.entries(sectionNames)){
       const group=document.createElement('optgroup');
@@ -45,7 +47,7 @@
       groups[section].append(new Option(label,s.id));
     }
     uploaded.forEach(addUploaded);
-    const stock=document.createElement('optgroup');stock.label='Filmati della biblioteca';source.append(stock);
+    const stock=document.createElement('optgroup');stock.label='Filmati della biblioteca';if(settings.sources.length)source.append(stock);
     for(const s of settings.sources)stock.append(new Option('Biblioteca · '+s.title,s.id));
     if(cut && !sources.some(s=>s.id===cut.source)){
       sources.unshift({id:cut.source,missing:true,duration:cut.end});
@@ -77,13 +79,29 @@
       request?.abort();stopPreview();player.pause();player.removeAttribute('src');player.load();
       if(url) URL.revokeObjectURL(url);
       url=null;ready=false;
+      loadedBlob=null;
     }
     signal.addEventListener('abort',dispose,{once:true});
     function update() {
       const v=values();
+      if(timeline){
+        const total=selected()?.duration || 0;
+        timeline.hidden=!ready || !total;
+        if(!timeline.hidden){
+          const a=Math.max(0,Math.min(total,v.start || 0)), b=Math.max(0,Math.min(total,v.end || 0));
+          for(const [name,value] of [['inPoint',a],['outPoint',b]]){
+            const handle=field(name);handle.max=String(total);handle.value=String(value);
+            handle.setAttribute('aria-valuetext',value.toLocaleString('it-IT')+' secondi');
+          }
+          timeline.style.setProperty('--cut-in',100*a/total+'%');
+          timeline.style.setProperty('--cut-out',100*Math.max(a,b)/total+'%');
+          timeline.querySelector('.clip-length').textContent=Math.max(0,b-a).toLocaleString('it-IT',{maximumFractionDigits:2})+' s';
+        }
+      }
       const valid=Number.isFinite(v.start) && Number.isFinite(v.end) &&
         (selected().version || selected()===local || (Number.isInteger(v.start) && Number.isInteger(v.end))) && v.start>=0 && v.end>v.start && v.end<=selected().duration;
       const unchanged=previous && Object.keys(v).every(k=>v[k]===previous[k]);
+      if(saveTopic) for(const name of ['startHere','endHere','start','end','audio']) field(name).disabled=!ready;
       save.disabled=!ready || !valid || saving || unchanged;
       preview.disabled=!ready || !valid || saving;
       if(ready && !valid) status.textContent='La fine deve seguire l’inizio e rientrare nella durata del filmato.';
@@ -100,7 +118,7 @@
       if(s===local && reset)s.duration=0;
       if(reset) {
         start.value=initial?.start ?? (item.scene?.id===s.id?s.defaultStart:0);
-        end.value=initial?.end ?? Math.min(s.duration,Number(start.value)+7);
+        end.value=initial?.end ?? (saveTopic?s.duration:Math.min(s.duration,Number(start.value)+7));
         audio.checked=initial?.audio ?? precise;
       }
       start.max=String(s.duration);end.max=String(s.duration);
@@ -110,7 +128,7 @@
         if(s.missing)throw Error('scene_source_changed');
         const blob=s===local ? file : s.version ? await ClassroomClipMedia.original(api,s.id,s.version,active)
           : await movie(api,item.id,{source:s.id,start:0,end:s.duration},active);
-        active.throwIfAborted();url=URL.createObjectURL(blob);player.src=url;
+        active.throwIfAborted();loadedBlob=blob;url=URL.createObjectURL(blob);player.src=url;
       } catch(error) {
         if(active.aborted)return;
         if(error.message==='scene_source_changed'){
@@ -126,7 +144,7 @@
       if(!Number.isFinite(player.duration) || player.duration<=0){status.textContent='Durata del video non disponibile.';return;}
       if(selected()===local && !local.duration){
         local.duration=player.duration;start.max=end.max=String(local.duration);
-        start.value='0';end.value=String(Math.min(7,local.duration));
+        start.value='0';end.value=String(saveTopic?local.duration:Math.min(7,local.duration));
       }
       if(Number.isFinite(player.duration)) {
         form.querySelector('output').textContent='Durata · '+player.duration.toLocaleString('it-IT',{maximumFractionDigits:1})+' s';
@@ -148,6 +166,19 @@
     player.ontimeupdate=enforceEnd;player.onplaying=enforceEnd;player.onpause=stopPreview;
     player.oncontextmenu=e=>e.preventDefault();
     source.onchange=()=>void loadSource(true);retry.onclick=()=>void loadSource(false);
+    if(timeline){
+      for(const [handle,edge] of [[field('inPoint'),start],[field('outPoint'),end]]){
+        handle.oninput=()=>{
+          const duration=selected().duration;
+          const delta=Math.min(0.01,duration);
+          const position=edge===start ? Math.max(0,Math.min(handle.valueAsNumber,end.valueAsNumber-delta)) :
+            Math.min(duration,Math.max(handle.valueAsNumber,start.valueAsNumber+delta));
+          edge.value=String(position);edge.dispatchEvent(new Event('input'));
+          player.pause();player.currentTime=position;
+        };
+      }
+      field('whole').onclick=()=>{start.value='0';end.value=String(selected().duration);end.dispatchEvent(new Event('input'));};
+    }
     for(const input of [start,end,audio]) input.oninput=()=>{stopPreview();player.muted=!audio.checked;status.textContent='';update();};
     for(const name of ['start','end'])field(name+'Here').onclick=()=>{
       if(!ready)return;
@@ -164,6 +195,16 @@
       const data=values();saving=true;form.querySelector('fieldset').disabled=true;update();
       status.textContent='Salvataggio…';
       try {
+        if(saveTopic){
+          if(data.end-data.start>600)throw Error('clip_too_long');
+          const whole=data.start===0 && data.end===selected().duration && data.audio && loadedBlob.type==='video/mp4';
+          if(whole && loadedBlob.size>128*1024*1024)throw Error('video_size_invalid');
+          status.textContent=whole?'Preparazione del video…':'Preparazione dello spezzone…';
+          const media=whole ? {blob:loadedBlob,duration:data.end} : await ClassroomClipMedia.localCut(loadedBlob,data.start,data.end,signal,data.audio);
+          const name=item.title_it+' · '+data.start+'–'+data.end+' s.mp4';
+          const saved=await saveTopic(media,name,text=>{status.textContent=text;});
+          signal.throwIfAborted();onSaved(saved);return;
+        }
         let range=data;
         if(selected()===local){
           const selection=data.start+'/'+data.end;
@@ -192,10 +233,11 @@
         if(error.message==='scene_source_changed'){
           status.textContent='Questo filmato è stato sostituito. Ricarica le sorgenti e verifica i secondi.';field('reload').hidden=false;field('reload').onclick=reopen;return;
         }
-        if(error.message==='scene_changed'){
+        if(error.message==='scene_changed' || error.message==='video_changed' || error.message==='video_already_exists'){
           status.textContent='La lezione è stata modificata altrove.';
           const reload=field('reload');reload.hidden=false;reload.onclick=reopen;return;
         }
+        if(error.message==='video_size_invalid'){status.textContent='Scegli un intervallo più breve. Il video può occupare fino a 128 MB.';return;}
         status.textContent='Salvataggio non confermato. Puoi riprovare con questi secondi.';
       } finally {
         if(!signal.aborted && field('reload').hidden){saving=false;form.querySelector('fieldset').disabled=false;update();}

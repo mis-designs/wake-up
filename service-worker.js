@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v429-word-panel";
+const CACHE_NAME = "magicbook-pwa-v430-topic-video";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=8",
   "/android-home-compact.js?v=8",
@@ -17,6 +17,7 @@ const STATIC_ASSETS = [
   "/tmm-controls.css?v=1",
   "/tmm-controls.js?v=1",
   "/quiz-video.js?v=19-controls",
+  "/quiz-video.js?v=20-topic",
   "/video-gallery.js?v=8-controls",
   "/video-gallery.css?v=6-chapters",
   "/quiz-video.css?v=7-nodownload",
@@ -156,15 +157,16 @@ const STATIC_ASSETS = [
   "/study-word-reader.js?v=1",
   "/study-word-reader.css?v=1",
   "/icons/word-lessons-italian-audio.svg",
-  "/study-quiz.css?v=60-public-editions&scene=1",
+  "/study-quiz.css?v=62-topic-video&scene=1",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/italian_audio.svg",
   "/study-topic-reader.css?v=18-word-panel",
-  "/study-topic-reader.js?v=8",
+  "/study-topic-reader.js?v=9-topic",
+  "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=3",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=94-word-panel&art=2e0d6787e201&media=2&scene=1",
+  "/study-quiz.js?v=97-topic-video&art=2e0d6787e201&media=2&scene=1",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight",
   "/figure-study-catalog.mjs?v=2",
