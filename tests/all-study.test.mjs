@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { getFigureDetail } from "../figure-catalog.mjs";
 import { createHash, createHmac } from "node:crypto";
 import master from "../lib/master-admin.cjs";
@@ -48,8 +49,15 @@ test("study vocabulary opens inside Magic Book and only a verified master can re
   assert.deepEqual(reads, ["ch02"]);
 });
 test("catalog artwork covers every chapter and never assigns a reference diagram to a quiz question", () => {
+  const assetScope = { window: {} };
+  runInNewContext(readFileSync(new URL("../study-chapter-art.js", import.meta.url), "utf8"), assetScope);
+  const homeSource = readFileSync(new URL("../script.js", import.meta.url), "utf8");
+  const practiceTitles = JSON.parse(homeSource.match(/const CHAPTER_TITLES = Object\.freeze\((\[[\s\S]*?\])\);/)[1]);
   for (const chapter of studyChapters()) {
-    const cover = new URL("../assets/video-class/study-chapters/chapter-" + chapter.id.padStart(2, "0") + ".webp", import.meta.url);
+    assert.equal(practiceTitles[Number(chapter.id) - 1], chapter.title);
+    const coverPath = assetScope.window.MagicBookChapterArt.coverUrl(chapter.id);
+    assert.equal(coverPath, "/assets/video-class/study-chapters/chapter-" + chapter.id.padStart(2, "0") + ".webp");
+    const cover = new URL(".." + coverPath, import.meta.url);
     assert.ok(existsSync(cover), chapter.title);
     for (const topic of chapter.topics.filter(t => t.referenceFigure)) {
       assert.ok(getFigureDetail(topic.referenceFigure), topic.title);
@@ -165,4 +173,39 @@ test("topic layout checks every original association before joining pages", asyn
   for (const topic of ["tp0091_divieto-sorpasso", ""]) {
     assert.deepEqual(studyPage("3", topic, 1, true), studyPage("3", topic));
   }
+});
+
+test("the compact reader covers every topic and preserves every original question figure", () => {
+  let total = 0;
+  for (const chapter of studyChapters()) {
+    for (const topic of chapter.topics) {
+      const read = studyPage(chapter.id, topic.id, 1, "reader");
+      const original = [];
+      for (let page = 1; page <= Math.ceil(topic.count / 25); page++) {
+        original.push(...studyPage(chapter.id, topic.id, page).quiz);
+      }
+      assert.deepEqual(read.quiz, original, topic.id);
+      assert.deepEqual([read.pages, read.total, read.offset], [1, topic.count, 0]);
+      assert.equal(read.sharedTopic.figure, topic.figure || topic.referenceFigure);
+      assert.ok(read.sharedTopic.title && read.sharedTopic.titleBn);
+      total += read.total;
+    }
+  }
+  assert.equal(total, 7139);
+});
+
+test("mixed danger signs get the topic reader; whole chapters keep their original page boundaries", async () => {
+  const member = token("user");
+  const get = attrs => request({action:"getAllStudyPage", chapters:"2", layout:"reader", ...attrs}, member);
+  const {data: mixed} = await get({topic:"tp0051_strada-dissestata"});
+  assert.equal(mixed.sharedTopic.figure, "/img_sign/1.png");
+  assert.equal(mixed.quiz.length, 29);
+  assert.deepEqual(mixed.quiz.filter(q => q.figure !== mixed.sharedTopic.figure).map(q => q.figure).sort(),
+    ["/img_sign/901.png", "/img_sign/902.png"]);
+  const {data: full} = await get({page:"2"});
+  const first = await get({page:"1"});
+  assert.equal(first.data.sharedTopic.figure, mixed.sharedTopic.figure);
+  assert.ok(full.sharedTopic.title);
+  const original = studyPage("2", "", 2);
+  assert.deepEqual([full.offset, full.pages, full.quiz], [25, original.pages, original.quiz]);
 });

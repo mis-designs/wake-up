@@ -11,31 +11,46 @@ const repo = fileURLToPath(new URL('../', import.meta.url));
 const out = path.resolve(process.argv[2] || path.join(repo, 'outputs/desktop-help'));
 fs.mkdirSync(out, { recursive: true });
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.json': 'application/json' };
-const question = 'Il salvagente può essere segnalato con colonnine luminose a luce gialla fissa';
-const bangla = 'নিরাপত্তা দ্বীপটি স্থির হলুদ বাতিযুক্ত আলোকিত খুঁটি দিয়ে চিহ্নিত করা যেতে পারে।';
-const word = { italian: 'Salvagente', bangla: 'নিরাপত্তা দ্বীপ', simpleIt: 'Una zona protetta per i pedoni.', simpleBn: 'পথচারীদের জন্য একটি সুরক্ষিত স্থান।' };
-const help = { questionBnStandard: bangla, words: [word, { ...word, italian: 'Colonnine', bangla: 'খুঁটি' }, { ...word, italian: 'Luce gialla', bangla: 'হলুদ আলো' }], chapter: { italian: 'Strada e veicoli', bangla: 'রাস্তা ও যানবাহন' }, topic: { italian: 'Salvagente', bangla: 'নিরাপত্তা দ্বীপ' } };
+// Same question as the owner’s All Books reference (q05633).
+const question = "Il traino per incombente situazione di emergenza di un veicolo in avaria deve avvenire attraverso un solido collegamento, anche se non è possibile segnalarlo";
+const bangla = "তাৎক্ষণিক জরুরি পরিস্থিতিতে বিকল যান টানার সময় একটি দৃঢ় সংযোগ ব্যবহার করতে হবে, সেটিকে চিহ্নিত করা সম্ভব না হলেও।";
+const words = [
+  { italian: "traino", bangla: "টেনে নেওয়ার কাজ", simpleBn: "একটি যান দিয়ে অন্য যান বা ট্রেলার টেনে নেওয়া।" },
+  { italian: "incombente", bangla: "তাৎক্ষণিক", simpleBn: "খুব কাছে এসে পড়া ও দ্রুত ব্যবস্থা দরকার এমন জরুরি পরিস্থিতি।" },
+  { italian: "situazione", bangla: "পরিস্থিতি", simpleBn: "কোনো সময়ের অবস্থা বা ঘটনা।" },
+  { italian: "emergenza", bangla: "জরুরি", simpleBn: "তাৎক্ষণিক সহায়তা প্রয়োজন এমন অবস্থা বা কাজের সঙ্গে সম্পর্কিত।" },
+  { italian: "veicolo", bangla: "যানবাহন", simpleBn: "মানুষ বা পণ্য বহনের জন্য সড়কে চলা মোটরচালিত বা মোটরবিহীন যান।" },
+  { italian: "avaria", bangla: "যান্ত্রিক ত্রুটি", simpleBn: "যানবাহনের কোনো যন্ত্র নষ্ট হয়ে যাওয়া।" },
+  { italian: "deve", bangla: "করতে হয়", simpleBn: "বাধ্যতামূলক কাজ বোঝায়।" },
+  { italian: "avvenire", bangla: "ঘটা", simpleBn: "কোনো ঘটনা সংঘটিত হওয়া।" }
+];
+const help = { questionBnStandard: bangla, words, chapter: { italian: "Circolazione su autostrade", bangla: "মহাসড়কে চলাচল" }, topic: { italian: "Regole traino veicoli", bangla: "যানবাহন টানার নিয়ম" } };
 const baseline = new Map();
-for (const file of ['quiz.html', 'quiz-help.js', 'quiz-help.css']) baseline.set(file, execFileSync('git', ['show', `HEAD:${file}`], { cwd: repo }));
+for (const file of ['quiz.html', 'quiz-help.js', 'quiz-help.css', 'quiz-help-desktop.js']) baseline.set(file, execFileSync('git', ['show', `HEAD:${file}`], { cwd: repo }));
 const browser = await chromium.launch({ headless: true, channel: 'msedge' });
 const report = [];
 
-async function fixture({ width = 1440, height = 900, native = false, touch = false, before = false, motion = 'reduce', forcedColors = 'none' } = {}) {
+async function fixture({ width = 1440, height = 900, native = false, touch = false, before = false, quizbank = false, figure = '', motion = 'reduce', forcedColors = 'none' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: motion, forcedColors, serviceWorkers: 'block', ...(native ? { userAgent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 MagicBookViewer/1.3' } : {}) });
   const errors = [], api = [], missing = [];
   await ctx.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.hostname !== 'quiz.local') return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
-    if (url.pathname === '/api/quiz') {
+    if (url.pathname === '/api/quizbank' && url.searchParams.get('action') === 'getQuiz') {
+      api.push('getQuiz');
+      const quiz = Array.from({ length: 30 }, (_, i) => ({ id: 'qb_s01_q' + String(i + 1).padStart(2, '0'), question: i ? 'Domanda ' + (i + 1) : question }));
+      return route.fulfill({ json: { quiz, quizbankRevision: 'a'.repeat(64), timerMinutes: 20 } });
+    }
+    if (['/api/quiz', '/api/quizbank'].includes(url.pathname)) {
       const action = url.searchParams.get('action'); api.push(action);
-      if (action === 'getQuiz') return route.fulfill({ json: { quiz: [{ id: 'fixture-1', question }, { id: 'fixture-2', question: 'Seconda domanda' }], quizSessionToken: 'fixture', timerMinutes: 20 } });
+      if (action === 'getQuiz') return route.fulfill({ json: { quiz: [{ id: 'fixture-1', question, figure }, { id: 'fixture-2', question: 'Seconda domanda' }], quizSessionToken: 'fixture', timerMinutes: 20 } });
       if (action === 'getExplanationFigures') return route.fulfill({ json: { figures: [] } });
       if (action === 'getBengaliAudio' || action === 'getTTS') return route.fulfill({ status: 503, json: { error: 'fixture-unavailable' } });
       return route.fulfill({ json: { ok: true, available: false } });
     }
     if (url.pathname === '/api/asset') return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><circle cx="40" cy="40" r="30" fill="#eee"/></svg>' });
-    if (url.pathname === '/quizHelpRuntimeV3Loader.js') return route.fulfill({ contentType: 'text/javascript', body: `window.QuizHelpRuntimeV3={load:()=>window.fixtureLibrary||=(window.helpLoads=(window.helpLoads||0)+1,new Promise(r=>window.releaseHelp=r).then(()=>({resolver:{resolve:()=>window.fixtureHelp}})))};` });
-    const file = url.pathname.startsWith('/quiz/') ? 'quiz.html' : decodeURIComponent(url.pathname).slice(1);
+    if (url.pathname === '/quizHelpRuntimeV3Loader.js') return route.fulfill({ contentType: 'text/javascript', body: `window.QuizHelpRuntimeV3={load:()=>window.fixtureLibrary||=(window.helpLoads=(window.helpLoads||0)+1,new Promise(r=>window.releaseHelp=r).then(()=>({runtime:{quizzes:{one:{question:${JSON.stringify(question)}}}},resolver:{resolve:()=>window.fixtureHelp}})))};` });
+    const file = (url.pathname === '/quiz' || url.pathname.startsWith('/quiz/')) ? 'quiz.html' : decodeURIComponent(url.pathname).slice(1);
     const absolute = path.resolve(repo, file);
     if (!absolute.startsWith(repo) || !fs.existsSync(absolute) || !mime[path.extname(file)]) { missing.push(file); return route.fulfill({ status: 404, body: '' }); }
     return route.fulfill({ contentType: mime[path.extname(file)], body: before && baseline.has(file) ? baseline.get(file) : fs.readFileSync(absolute) });
@@ -50,7 +65,7 @@ async function fixture({ width = 1440, height = 900, native = false, touch = fal
     window.fixtureHelp = help;
   }, help);
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
-  await page.goto('http://quiz.local/quiz/capitolo-1', { waitUntil: 'load' });
+  await page.goto(quizbank ? 'http://quiz.local/quiz?source=quizbank&scheda=1' : 'http://quiz.local/quiz/capitolo-1', { waitUntil: 'load' });
   await page.waitForFunction(() => document.querySelector('#question').textContent.length && !document.body.classList.contains('loading-open'));
   await page.waitForFunction(() => typeof window.releaseHelp === 'function');
   // Use the project's existing local Bangla support face in the offline fixture.
@@ -71,47 +86,56 @@ async function fixture({ width = 1440, height = 900, native = false, touch = fal
 
 try {
   for (const [width, height] of [[1024, 600], [1280, 720], [1440, 900], [1920, 1080], [1280, 420]]) {
-    const f = await fixture({ width, height }); const { page, panel } = f;
-    await f.open(); assert.equal(await panel.getAttribute('role'), 'dialog');
-    assert.equal(await panel.getAttribute('aria-modal'), 'false');
+    const f = await fixture({ width, height, quizbank: width === 1280, figure: width === 1440 ? '26' : '' }); const { page, panel } = f;
+    const keywords = page.locator('#quiz-question-keywords'), listen = page.locator('#quiz-question-listen');
+    await keywords.click();
+    assert.equal(await keywords.getAttribute('aria-expanded'), 'true');
+    assert.equal(await panel.getAttribute('role'), null);
     assert.equal(await page.locator('.quiz-container').getAttribute('inert'), null);
-    const tabs = page.getByRole('tab'); assert.equal(await tabs.count(), 2);
-    assert.equal(await page.getByRole('tabpanel').count(), 1);
-    await tabs.nth(1).click(); await page.locator('.quiz-help-desktop-loading').waitFor({ state: 'visible' });
-    const pendingBox = await panel.boundingBox(); await f.release();
-    const readyBox = await panel.boundingBox(); assert.deepEqual(readyBox, pendingBox);
-    assert.ok(readyBox.x >= 12 && readyBox.y >= 12 && readyBox.x + readyBox.width <= width - 12 && readyBox.y + readyBox.height <= height - 12);
-    assert.equal(await page.locator('.quiz-help-word-bn').count(), 3);
-    await page.screenshot({ path: path.join(out, `desktop-${width}-${height}-word-pairs.png`) });
+    await page.getByText('Caricamento traduzione…', { exact: true }).waitFor();
+    await f.release();
+    const columns = panel.locator('.quiz-help-column');
+    const left = await columns.first().boundingBox(), right = await columns.last().boundingBox();
+    const prompt = await page.locator('#question').boundingBox();
+    assert.ok(left.y >= prompt.y + prompt.height - 1 && Math.abs(left.y - right.y) < 1);
+    assert.ok(left.x + left.width < right.x && right.x + right.width <= width);
+    assert.ok(await panel.evaluate(n => n.parentElement.matches('.quiz-question-content')));
+    assert.equal(await page.locator('.quiz-help-word-bn').count(), words.length);
+    assert.equal(await page.locator('#quiz-help-translation-text').textContent(), bangla);
+    assert.equal(await page.locator('#vero').isVisible(), true);
+    assert.ok(Math.abs(left.width - right.width) < 1, 'two equally wide columns');
+    assert.equal(await page.locator('#figure-wrap').isVisible(), width === 1440);
+    const tools = await keywords.boundingBox();
+    assert.ok(tools.y + tools.height <= left.y && tools.x > left.x + left.width);
+    if (width === 1440) {
+      await listen.click();
+      await page.waitForFunction(() => document.getElementById('quiz-question-listen').getAttribute('aria-busy') === 'false');
+      assert.equal(f.api.filter(action => action === 'getItalianAudio').length, 1);
+    }
+    if (width === 1280 && height === 720) {
+      await page.screenshot({ path: path.join(out, 'quizbank-traduzione-pc.png') });
+      await page.locator('.quiz-question-content').screenshot({ path: path.join(out, 'pannello-come-allbooks.png') });
+    }
     await page.locator('.quiz-help-word').first().click(); await page.locator('#quiz-help-word-detail').waitFor({ state: 'visible' });
-    assert.match(await page.locator('#quiz-help-word-detail').textContent(), /Ascolta in Bangla/);
     if (width === 1440) {
       await page.getByRole('button', { name: 'Ascolta in Bangla' }).click();
       await page.waitForFunction(() => !document.querySelector('.quiz-help-word-audio').classList.contains('is-loading'));
       assert.equal(f.api.filter(action => action === 'getTTS').length, 1);
     }
-    await tabs.nth(1).focus(); await page.keyboard.press('ArrowLeft');
-    assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true');
-    assert.equal(await page.locator('#quiz-help-desktop-page-1').getAttribute('inert'), '');
-    assert.equal(await page.locator('#quiz-help-title').textContent(), 'Traduzione del quiz');
-    assert.equal(await page.locator('.quiz-help-word').first().isVisible(), true); // offscreen but inert
+    await page.keyboard.press('Escape');
+    assert.equal(await panel.getAttribute('aria-hidden'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'quiz-question-keywords');
+    assert.equal(await keywords.getAttribute('aria-expanded'), 'false');
+    await keywords.click(); await keywords.click(); assert.equal(await panel.getAttribute('aria-hidden'), 'true');
+    for (const index of [0, 1]) {
+      await f.open(); await panel.locator('.quiz-help-inline-close').nth(index).click();
+      assert.equal(await panel.getAttribute('aria-hidden'), 'true');
+    }
+    await f.open();
     assert.equal(await page.evaluate(() => window.helpLoads), 1);
-    await page.screenshot({ path: path.join(out, `desktop-${width}-${height}-translation.png`) });
-    await tabs.nth(1).click(); await page.screenshot({ path: path.join(out, `desktop-${width}-${height}-words.png`) });
-    await page.keyboard.press('Escape'); assert.equal(await panel.getAttribute('aria-hidden'), 'true');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'question');
-    await f.open(); assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true');
-    // Keyboard positioning is the non-drag alternative. Pointer positioning clamps.
-    const header = page.locator('.quiz-help-heading'); await header.focus();
-    const oldBox = await panel.boundingBox(); await page.keyboard.press('Alt+ArrowLeft');
-    assert.equal(Math.round((await panel.boundingBox()).x), Math.round(oldBox.x - 24));
-    const h = await header.boundingBox(); await page.mouse.move(h.x + 20, h.y + 20); await page.mouse.down();
-    await page.mouse.move(0, 0, { steps: 5 }); await page.mouse.up();
-    assert.equal(Math.round((await panel.boundingBox()).x), 12); assert.equal(Math.round((await panel.boundingBox()).y), 12);
-    // Non-modal background is usable; question navigation closes and cancels help.
     await page.locator('#vero').click(); assert.equal(await page.locator('#vero').getAttribute('aria-pressed'), 'true');
     await page.locator('#next-btn').click(); assert.equal(await panel.getAttribute('aria-hidden'), 'true');
-    await f.finish(`desktop ${width}x${height}`);
+    await f.finish(`${width === 1280 ? 'QuizBank' : 'Magic Book'} ${width}x${height}`);
   }
   // Compare mobile/native directly to the pre-change source: exact help DOM/style.
   for (const config of [{ width: 375, height: 812, touch: true }, { width: 844, height: 390, touch: true }, { width: 1024, height: 768, touch: true }, { width: 375, height: 812, touch: true, native: true }, { width: 1280, height: 800, native: true }]) {
@@ -126,7 +150,7 @@ try {
   }
   {
     const f = await fixture(); const { page, panel } = f;
-    await f.open(); await page.getByRole('tab').nth(1).click();
+    await f.open();
     await page.keyboard.press('Escape'); await f.release();
     assert.equal(await panel.getAttribute('aria-hidden'), 'true');
     assert.equal(await page.locator('#quiz-help-translation-text').textContent(), '');
@@ -136,7 +160,8 @@ try {
     assert.equal(await page.locator('.quiz-help-word-bn').count(), 0);
     assert.match(await panel.getAttribute('class'), /quiz-help-workspace/);
     await page.setViewportSize({ width: 1440, height: 900 });
-    assert.equal(await panel.getAttribute('role'), 'dialog'); assert.equal(await page.getByRole('tab').count(), 2);
+    await panel.locator('.quiz-help-inline-close').first().waitFor();
+    assert.equal(await panel.locator('.quiz-help-column').count(), 2); assert.equal(await panel.getAttribute('role'), null);
     await page.evaluate(() => { void showConfirm('Tempo scaduto', 'Continuare?'); });
     assert.equal(await panel.getAttribute('aria-hidden'), 'true');
     assert.equal(await page.locator('#custom-modal').getAttribute('aria-hidden'), 'false');
@@ -157,10 +182,9 @@ try {
       await f.open();
       await page.waitForFunction(() => !!document.querySelector('#quiz-help-translation-text').textContent);
     }
-    if (mode === 'long') assert.equal(await page.locator('#quiz-help-desktop-page-0').evaluate(node => node.scrollHeight > node.clientHeight), true);
-    await page.getByRole('tab').nth(1).click();
+    if (mode === 'long') assert.equal(await page.locator('.quiz-help-inline-translation').evaluate(node => node.scrollHeight > node.clientHeight), true);
     if (mode === 'empty') await page.getByText('Parole chiave non disponibili per questa domanda.').waitFor();
-    if (mode === 'long') { await page.locator('#quiz-help-desktop-page-1').evaluate(node => { node.scrollTop = node.scrollHeight; }); assert.equal(await page.getByRole('tab').nth(1).isVisible(), true); }
+    if (mode === 'long') { await page.locator('.quiz-help-inline-vocabulary').evaluate(node => { node.scrollTop = node.scrollHeight; }); assert.equal(await page.locator('.quiz-help-column h3').last().isVisible(), true); }
     await page.screenshot({ path: path.join(out, `desktop-${mode}.png`) });
     await f.finish(mode);
   }

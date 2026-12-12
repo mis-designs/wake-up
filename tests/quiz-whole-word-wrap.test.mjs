@@ -32,9 +32,9 @@ test("translation reader and study questions preserve the same whole-word rule",
 
 test("changed question styles are versioned and included in the new worker cache", () => {
   const worker = read("service-worker.js");
-  for (const [page, asset] of [["quiz.html", "mystyle.css?v=61-shared-recorder"], ["quiz.html", "quiz-help.css?v=20260928-desktop"], ["study-quiz.html", "study-quiz.css?v=30-trucchi"]]) {
-    assert.ok(read(page).includes(asset));
-    assert.ok(worker.includes(asset));
+  for (const [page, file] of [["quiz.html", "mystyle.css"], ["quiz.html", "quiz-help.css"], ["study-quiz.html", "study-quiz.css"]]) {
+    const asset = [...read(page).matchAll(/href="([^"]+)"/g)].map(match => match[1]).find(href => href.startsWith(file + "?v="));
+    assert.ok(asset, file);
+    assert.ok(worker.includes(asset.replaceAll("&amp;", "&")), asset);
   }
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/);
 });

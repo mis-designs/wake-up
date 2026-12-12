@@ -54,7 +54,7 @@
     start.disabled = true;
     const count = element('span', '', 'quiz-hub-count');
     count.setAttribute('role', 'status');
-    names.forEach((name, index) => {
+    function chapterOption(name, index) {
       const number = index + 1;
       const label = element('label');
       const box = element('input');
@@ -66,8 +66,12 @@
         count.textContent = checked.size === 1 ? '1 capitolo' : checked.size + ' capitoli';
         start.disabled = !checked.size;
       };
-      label.append(box, element('b', String(number).padStart(2, '0')), element('span', name));
-      options.append(label);
+      label.append(box, element('b', String(number).padStart(2, '0')), element('span', name),
+        window.MagicBookChapterArt.coverImage(number, 'quiz-hub-art'));
+      return label;
+    }
+    chapters.addEventListener('toggle', () => {
+      if (chapters.open && !options.childElementCount) options.append(...names.map(chapterOption));
     });
     start.onclick = () => {
       if (!checked.size || !allowStart()) return;

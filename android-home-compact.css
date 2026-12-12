@@ -122,8 +122,31 @@ html.android-webview .android-home-quiz-panel [lang=bn] {font:400 16px/1.45 "Had
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-chapters summary::-webkit-details-marker {display:none}
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-chapters summary::after {transform:rotate(90deg)}
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-chapters[open] summary::after {transform:rotate(-90deg)}
-:is(html.android-webview, #quizModeOverlay) .quiz-hub-options label {display:grid; grid-template-columns:20px 2ch 1fr; align-items:center;gap:10px;min-height:44px;padding:4px 6px;border-bottom:1px solid #e2dbe8;font:500 15px/1.35 Arial,sans-serif;cursor:pointer}
-:is(html.android-webview, #quizModeOverlay) .quiz-hub-options input {width:18px;height:18px;accent-color:#65429b}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-options {column-gap:16px}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-options label {
+  display:grid; grid-template-columns:20px 2ch minmax(0,1fr) clamp(50px,14vw,70px);
+  align-items:center; gap:8px; min-height:58px; padding:6px; box-sizing:border-box;
+  border-bottom:1px solid #e2dbe8; font:500 15px/1.35 Arial,sans-serif; cursor:pointer;
+}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-options label:has(input:checked) {background:#f4effa}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-options input {
+  appearance:none; -webkit-appearance:none; width:20px; height:20px; margin:0; padding:0;
+  box-sizing:border-box; border:1.5px solid #867791; border-radius:5px; background:white; box-shadow:none; cursor:pointer;
+}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-options input:checked {
+  border:0; border-radius:0; background:#573782;
+  -webkit-mask:url('/icons/topic-selected.svg') center/contain no-repeat;
+  mask:url('/icons/topic-selected.svg') center/contain no-repeat;
+}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-options label:has(input:focus-visible) {
+  outline:2px solid #674798; outline-offset:-2px; border-radius:6px;
+}
+:is(html.android-webview, #quizModeOverlay) .quiz-hub-art {
+  justify-self:end; width:100%; aspect-ratio:1.4; object-fit:contain; border-radius:6px;
+}
+@media (forced-colors:active) {
+  :is(html.android-webview, #quizModeOverlay) .quiz-hub-options input:checked {background:Highlight}
+}
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-options b,.quiz-hub-count {color:#655773;font-variant-numeric:tabular-nums}
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-footer {position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--atlas-paper,#faf8fe);padding:8px 0}
 :is(html.android-webview, #quizModeOverlay) .quiz-hub-start {width:auto;min-height:44px;padding:8px 16px;color:white;background:#4d337a;border:0;border-radius:11px}

@@ -298,31 +298,145 @@ background:repeating-radial-gradient(circle,transparent 0 2px,#bccca93d 3px,tran
 @keyframes study-disc-spin{to{transform:rotate(360deg)}}
 .study-card-disc { display: none; }
 .study-edition-cover { display: none; }
+.study-edition-heading .study-phone-book-name { display: none; }
 .study-edition-heading .study-magic-goal { font: inherit; }
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/assets/fonts/anek-bangla/bengali-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 @media (width < 740px) {
-  [data-master-editions] :is(.study-bridge, .study-edition-all .study-edition-heading, .study-magic-goal) { display: none; }
-  [data-master-editions] .study-edition-cover {
-    display: block;
-    width: clamp(68px, 22vw, 122px);
-    height: auto;
-    object-fit: contain;
-  }
-  [data-master-editions] .study-edition-all .study-edition-cover { margin-inline-start: clamp(6px, 3vw, 20px); }
-  [data-master-editions] .study-edition-magic {
+  [data-master-editions] :is(.study-bridge, .study-magic-goal, .study-all-name) { display: none; }
+  [data-master-editions] .study-phone-book-name { display: block; }
+  [data-master-editions] .study-editions { --gap: 16px; }
+  [data-master-editions] .study-edition {
+    --inset: clamp(17px, 5vw, 29px);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "heading cover" "action cover";
-    align-content: center;
-    justify-items: start;
-    gap: 10px 12px;
+    justify-content: stretch;
+    padding: 0;
+    gap: 0;
+    border-radius: 20px;
+    box-shadow: 0 7px 17px -12px #163a32a6;
   }
-  [data-master-editions] .study-edition-magic .study-edition-heading { grid-area: heading; max-width: 100%; }
-  [data-master-editions] .study-edition-magic .study-edition-action { grid-area: action; }
+  [data-master-editions] .study-edition-cover { display: block; align-self: center; height: auto; object-fit: contain; }
+  [data-master-editions] .study-edition-heading {
+    grid-area: heading;
+    display: flex;
+    max-width: none;
+    min-width: 0;
+  }
+  [data-master-editions] .study-edition-heading strong {
+    order: -1;
+    font: 600 clamp(29px, 8.6vw, 43px)/1.07 Georgia, serif;
+    letter-spacing: -.055em;
+  }
+  [data-master-editions] .study-edition-heading > span { font: 500 clamp(16px, 4.3vw, 20px)/1.32 "Anek Bangla", StudyHind, sans-serif; }
+  [data-master-editions] .study-edition-action {
+    grid-area: action;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 12px;
+    min-height: 47px;
+    margin-inline: var(--inset);
+    padding: 3px 0;
+    color: var(--edition-ink);
+    background: transparent;
+    border-top: 1px solid var(--edition-rule);
+    border-radius: 0;
+  }
+  [data-master-editions] .study-edition-action > span { font-size: clamp(16px, 4.4vw, 20px); }
+  [data-master-editions] .study-edition-action::after {
+    content: "";
+    grid-area: 1 / 2;
+    width: 36px; height: 32px;
+    border-radius: 50%;
+    background: var(--edition-arrow);
+  }
+  [data-master-editions] .study-edition-action img {
+    grid-area: 1 / 2;
+    justify-self: center;
+    z-index: 1;
+    width: 22px;
+    height: 22px;
+    filter: brightness(0);
+  }
+
+  [data-master-editions] .study-edition-all {
+    --edition-rule: #d7d4be;
+    --edition-ink: #244332;
+    --edition-arrow: #224b3c;
+    --art-height: clamp(148px, 44vw, 220px);
+    grid-template: "art" var(--art-height) "heading" auto "action" auto / minmax(0, 1fr);
+    aspect-ratio: auto;
+    border: 1px solid #d6d5bd;
+    color: #172f28;
+    background: #fffdf3;
+  }
+  [data-master-editions] .study-edition-all::before {
+    content: "";
+    grid-area: art;
+    align-self: stretch;
+    background: linear-gradient(110deg, #f8f3ce, #e6e999 62%, #d2d87b);
+  }
+  [data-master-editions] .study-edition-all .study-scene {
+    inset: 0 0 auto auto;
+    width: min(100%, calc(var(--art-height) * 1.5));
+    aspect-ratio: 1.5;
+    z-index: 0;
+    mask-image: linear-gradient(to right, transparent, black 44%);
+  }
+  [data-master-editions] .study-edition-all .study-edition-cover {
+    grid-area: art;
+    justify-self: start;
+    width: clamp(87px, 25vw, 136px);
+    margin-inline-start: var(--inset);
+    z-index: 1;
+    filter: drop-shadow(2px 6px 5px #363b2233);
+  }
+  [data-master-editions] .study-edition-all .study-edition-heading {
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 3px 12px;
+    margin: 0 var(--inset);
+    padding-block: 12px 9px;
+  }
+  [data-master-editions] .study-edition-all .study-edition-heading > span { color: #475b41; }
+  [data-master-editions] .study-edition-all .study-edition-action img { filter: brightness(0) invert(1); }
+
+  [data-master-editions] .study-edition-magic {
+    --edition-rule: #d6c49255;
+    --edition-ink: #f7e3ae;
+    --edition-arrow: #e3cf9b;
+    grid-template: "heading cover" minmax(135px, auto) "action action" auto / minmax(0, 1fr) auto;
+    min-height: 0;
+    color: #fff4d8;
+    border: 1px solid #264b3f;
+    background: radial-gradient(ellipse at 87% 45%, #396351 0, transparent 56%), linear-gradient(115deg, #102d26, #173c31);
+  }
+  [data-master-editions] .study-edition-magic::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-radial-gradient(ellipse at 109% -39%, transparent 0 22px, #d6c49326 23px, transparent 24px 31px);
+    mask-image: linear-gradient(100deg, transparent 38%, black);
+  }
+  [data-master-editions] .study-edition-magic .study-edition-heading {
+    align-self: center;
+    flex-direction: column;
+    gap: 9px;
+    margin: 18px 4px 18px var(--inset);
+  }
+  [data-master-editions] .study-edition-magic .study-edition-heading > span { max-width: 25ch; color: #e6e9d8; }
   [data-master-editions] .study-edition-magic .study-edition-cover {
     grid-area: cover;
-    align-self: center;
-    margin-inline-end: clamp(8px, 3.2vw, 18px);
-    filter: drop-shadow(0 0 2px rgb(255 255 255 / 48%)) drop-shadow(0 2px 8px rgb(255 255 255 / 35%));
+    width: clamp(82px, 23vw, 122px);
+    margin: 12px var(--inset) 12px 5px;
+    filter: drop-shadow(0 0 2px #ffffffe0) drop-shadow(0 2px 8px #ffffff38);
   }
 }
 @media (width < 740px) and (prefers-reduced-motion: no-preference) {

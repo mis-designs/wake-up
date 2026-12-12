@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="audio-player-ui.css?v=10-web-quiz-slim">
     <link rel="stylesheet" href="quiz-audio-recorder.css?v=2-add-voice">
     <link rel="stylesheet" href="/magic-styles.css?v=3-liquid-glass">
-    <link rel="stylesheet" href="quiz-help.css?v=20260928-desktop">
+    <link rel="stylesheet" href="quiz-help.css?v=20261209-allbooks">
     <link rel="stylesheet" href="/assets/fonts/magicbook-bangla-fonts.css?v=1-adorsho">
     <link rel="stylesheet" href="magic-dictionary.css?v=1.4.1-dictionary-cleanup&button=wordbook-pairs">
     <link rel="stylesheet" href="screen-protection.css?v=1.1.0">
@@ -81,6 +81,14 @@
                 <!-- Il testo ufficiale del quiz deve restare in italiano anche con la traduzione del browser. -->
                 <button id="question" type="button" class="notranslate" translate="no" lang="it" aria-expanded="false" aria-controls="quiz-help-workspace" aria-describedby="quiz-help-trigger-description"></button>
                 <span id="quiz-help-trigger-description" class="sr-only">Apri la traduzione Bangla e le parole chiave.</span>
+                <div id="quiz-help-tools" role="group" aria-label="Strumenti della domanda">
+                    <button id="quiz-question-listen" type="button" aria-label="Ascolta la domanda in italiano" aria-pressed="false">
+                        <span class="quiz-help-listen-icon" aria-hidden="true"></span>Ascolta
+                    </button>
+                    <button id="quiz-question-keywords" type="button" aria-controls="quiz-help-workspace" aria-expanded="false">
+                        <svg class="quiz-keywords-icon" width="100%" height="100%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M8 14C8 14 9.5 16 12 16C14.5 16 16 14 16 14M15 9H15.01M8 9H10M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM15.5 9C15.5 9.27614 15.2761 9.5 15 9.5C14.7239 9.5 14.5 9.27614 14.5 9C14.5 8.72386 14.7239 8.5 15 8.5C15.2761 8.5 15.5 8.72386 15.5 9Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Parole chiave</span>
+                    </button>
+                </div>
                 <section id="quiz-help-workspace" class="quiz-help-workspace magic-glass-panel hidden" aria-hidden="true" aria-labelledby="quiz-help-title">
                     <div class="quiz-help-heading">
                         <h2 id="quiz-help-title" class="sr-only">Traduzione</h2>
@@ -109,6 +117,24 @@
                         </button>
                     </div>
                 </section>
+                <template id="quiz-help-columns-template">
+                    <div class="quiz-help-columns">
+                        <section class="quiz-help-column" aria-labelledby="quiz-help-inline-bn">
+                            <header>
+                                <h3 id="quiz-help-inline-bn" lang="bn"><img src="icons/help-bangla-flag.webp" alt="" width="48" height="48">বাংলা অনুবাদ</h3>
+                                <button class="quiz-help-inline-close" type="button" aria-label="Chiudi traduzione e parole chiave">×</button>
+                            </header>
+                            <div class="quiz-help-column-body quiz-help-inline-translation"></div>
+                        </section>
+                        <section class="quiz-help-column" aria-labelledby="quiz-help-inline-words">
+                            <header>
+                                <h3 id="quiz-help-inline-words">Keywords</h3>
+                                <button class="quiz-help-inline-close" type="button" aria-label="Chiudi traduzione e parole chiave">×</button>
+                            </header>
+                            <div class="quiz-help-column-body quiz-help-inline-vocabulary"></div>
+                        </section>
+                    </div>
+                </template>
                 <template id="quiz-recorder-template">
                 <section id="quiz-audio-recorder" class="quiz-audio-recorder hidden" aria-label="Registratore spiegazione audio">
                     <div class="quiz-audio-recorder-head">
@@ -176,7 +202,7 @@
         <div class="quiz-command-bar">
             <div class="quiz-media-controls">
                 <div class="audio-controls">
-                    <button class="audio-btn magic-loading-control" type="button" onclick="speakItalian()" aria-label="Ascolta in italiano">
+                    <button id="quiz-italian-audio" class="audio-btn magic-loading-control" type="button" onclick="speakItalian()" aria-label="Ascolta in italiano">
                         <img src="icons/italian.png" alt="">
                     </button>
                     <button class="audio-btn magic-loading-control" type="button" onclick="playBanglaAudio()" aria-label="Ascolta in Bengali">
@@ -322,8 +348,8 @@
   <script src="/quiz-video-thumbnail.js?v=1"></script>
   <script src="/quiz-video.js?v=20-sheet-index"></script>
   <script src="quiz.js?v=20261210-browser-result&media=2"></script>
-    <script src="quiz-help-desktop.js?v=1-allbooks"></script>
-    <script src="quiz-help.js?v=20261030-quizbank-context"></script>
+    <script src="quiz-help-desktop.js?v=3-allbooks"></script>
+    <script src="quiz-help.js?v=20261209-allbooks"></script>
 </body>
 
 </html>

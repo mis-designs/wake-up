@@ -384,138 +384,83 @@ html.android-webview .quiz-help-workspace.is-fullscreen .quiz-help-thumb-actions
   .quiz-help-word-audio:focus-visible, .quiz-help-context summary:focus-visible { outline-color: Highlight; }
 }
 
-/* PC web only: All Books' two-page floating reader, not a blocking modal.
-   quiz-help-desktop.js alone applies this variant; phone/native rules above
-   and their exact DOM are retained on closing or shrinking the browser. */
-html:not(.android-webview) .quiz-page .quiz-help-workspace.is-desktop-help {
-  --help-paper: #18181b;
-  --help-chrome: #050505;
-  --help-ink: #ffffff;
-  --help-muted: #c7c7cc;
-  --help-accent: #9eff00;
-  --help-line: color-mix(in srgb, var(--help-accent) 24%, transparent);
-  --help-height: min(350px, 52dvh);
-  --help-width: min(500px, calc(100vw - 48px));
-  --magic-glass-ink: var(--help-ink);
-  --magic-glass-muted: var(--help-muted);
-  --magic-glass-line: var(--help-line);
-  --magic-glass-focus: var(--help-accent);
-  position: fixed;
-  z-index: var(--quiz-layer-help);
-  left: var(--help-left, calc((100vw - var(--help-width)) / 2));
-  top: var(--help-top, calc(100dvh - var(--help-height) - clamp(24px, 5dvh, 56px)));
-  width: var(--help-width);
-  height: var(--help-height);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) 44px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid color-mix(in srgb, var(--help-accent) 55%, transparent);
-  border-radius: 18px;
-  background: var(--help-paper);
-  color: var(--help-ink);
-  box-shadow: 0 24px 65px rgb(0 0 0 / .4);
-  animation: quizWebHelpEnter 160ms ease-out;
-}
-html:not(.android-webview) .quiz-page .is-desktop-help.hidden { display: none; }
-.quiz-page .is-desktop-help .quiz-help-heading {
-  min-height: 62px;
-  padding: 8px 12px 8px 16px;
-  background: var(--help-chrome);
-  border-bottom: 1px solid var(--help-line);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.quiz-page .is-desktop-help.is-dragging .quiz-help-heading { cursor: grabbing; }
-html:not(.android-webview) .quiz-page .is-desktop-help #quiz-help-title { color: var(--help-ink); font-size: 1rem; }
-.quiz-page .is-desktop-help .quiz-help-close.magic-glass-chip {
-  color: var(--help-ink);
-  background: var(--help-paper);
-  border: 1px solid var(--help-line);
-  border-radius: 11px;
-  cursor: pointer;
-}
-.quiz-page .is-desktop-help .quiz-help-close:hover { background: var(--help-accent); color: var(--help-chrome); }
-.quiz-page .is-desktop-help .quiz-help-close:active { opacity: .8; }
-html:not(.android-webview) .quiz-page .is-desktop-help .quiz-help-content { min-height: 0; overflow: hidden; }
-.quiz-help-desktop-track {
-  display: flex;
-  height: 100%;
-  min-width: 0;
-  transform: translateX(calc(var(--help-page, 0) * -100%));
-  transition: transform 220ms ease;
-}
-.quiz-help-desktop-page {
-  flex: 0 0 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 16px 18px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #74747a var(--help-paper);
-  scrollbar-gutter: stable;
-  scroll-padding-block: 16px;
-}
-.quiz-help-desktop-page::-webkit-scrollbar { width: 6px; }
-.quiz-help-desktop-page::-webkit-scrollbar-track { background: var(--help-paper); }
-.quiz-help-desktop-page::-webkit-scrollbar-thumb { background: #74747a; border-radius: 8px; }
-.quiz-help-desktop-page::-webkit-scrollbar-thumb:hover { background: var(--help-muted); }
-.quiz-help-desktop-page::-webkit-scrollbar-thumb:active { background: var(--help-accent); }
-.quiz-page .is-desktop-help .quiz-help-translation-text { color: var(--help-ink); line-height: 1.75; }
-.quiz-page .is-desktop-help .quiz-help-words { margin: 0; gap: 8px; }
-html:not(.android-webview) .quiz-page .is-desktop-help .quiz-help-word {
-  display: inline-flex;
-  align-items: stretch;
-  padding: 0;
-  border: 1px solid var(--help-line);
-  border-radius: 10px;
-  background: var(--help-chrome);
-  color: var(--help-ink);
-  box-shadow: none;
-  overflow: hidden;
-  cursor: pointer;
-}
-.quiz-page .is-desktop-help .quiz-help-word > * { align-content: center; padding: 8px 10px; }
-.quiz-page .is-desktop-help .quiz-help-word-bn {
-  border-left: 1px solid var(--help-line);
-  background: color-mix(in srgb, var(--help-accent) 10%, var(--help-paper));
-  color: var(--help-accent);
-  font-size: 1rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-html:not(.android-webview) .quiz-page .is-desktop-help .quiz-help-word:hover,
-html:not(.android-webview) .quiz-page .is-desktop-help .quiz-help-word[aria-expanded="true"] { border-color: var(--help-accent); }
-html:not(.android-webview) .quiz-page .is-desktop-help .quiz-help-word:active { background: var(--help-paper); }
-.quiz-page .is-desktop-help .quiz-help-word-detail { margin-top: 16px; }
-.quiz-page .is-desktop-help .quiz-help-word-audio { color: var(--help-ink); background: var(--help-chrome); border-color: var(--help-line); box-shadow: none; }
-html:not(.android-webview) .quiz-page .is-desktop-help .quiz-help-context { background: var(--help-chrome); border-color: var(--help-line); }
-html:not(.android-webview) .quiz-page .is-desktop-help .quiz-help-context[open] summary { border-color: var(--help-line); }
-html:not(.android-webview) .quiz-page .is-desktop-help .quiz-help-context summary:hover { background: var(--help-paper); }
-.quiz-help-desktop-loading { display: none; color: var(--help-muted); margin: 0; font-size: .8rem; }
-.is-desktop-help[aria-busy="true"] .quiz-help-desktop-loading { display: flex; }
-.quiz-help-desktop-pager { display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--help-chrome); border-top: 1px solid var(--help-line); }
-.quiz-help-desktop-pager button { display: grid; place-items: center; width: 50px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
-.quiz-help-desktop-pager button::after { content: ""; width: 28px; height: 5px; border-radius: 99px; background: #737373; transition: width 180ms ease, background 180ms ease; }
-.quiz-help-desktop-pager button[aria-selected="true"]::after { width: 42px; background: var(--help-accent); }
-.quiz-help-desktop-pager button:hover::after { background: var(--help-ink); }
-.quiz-help-desktop-pager button:active::after { opacity: .7; }
-html:not(.android-webview) .quiz-page .is-desktop-help :focus-visible { outline: 2px solid var(--help-accent); outline-offset: -3px; }
-@media (prefers-reduced-motion: reduce) {
-  html:not(.android-webview) .quiz-page .quiz-help-workspace.is-desktop-help { animation: none; }
-  .quiz-help-desktop-track, .quiz-help-desktop-pager button::after { transition: none; }
-}
-@media (forced-colors: active) {
-  html:not(.android-webview) .quiz-page .quiz-help-workspace.is-desktop-help {
-    --help-paper: Canvas; --help-chrome: Canvas; --help-ink: CanvasText;
-    --help-muted: CanvasText; --help-accent: Highlight; --help-line: CanvasText;
-    border-color: CanvasText; box-shadow: none;
+/* All Books quiz reading surface. The two app shells share the same reading geometry. */
+#quiz-help-tools { display: none; }
+@media (min-width: 951px) and (hover: hover) and (pointer: fine) {
+  html:not(.android-webview) #quiz-help-tools {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    flex: none; min-height: 54px; padding: 2px 4px 12px;
   }
-  .quiz-help-desktop-page { scrollbar-color: auto; }
-  .quiz-help-desktop-pager button::after { forced-color-adjust: none; background: CanvasText; }
-  .quiz-help-desktop-pager button[aria-selected="true"]::after { background: Highlight; }
+  #quiz-help-tools button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 40px; min-width: 104px; padding: 7px 12px; cursor: pointer;
+    border: 1px solid #dce6e3; border-radius: 10px; background: #fff; color: #142b24;
+    box-shadow: 3px 4px 9px rgb(40 65 70 / .13), -2px -2px 6px rgb(255 255 255 / .95), inset 0 1px 0 rgb(255 255 255 / .8);
+    font: 600 12px/1.4 "Ekushey Lal Sabuj", "Hind Siliguri", Inter, sans-serif;
+  }
+  #quiz-help-tools button:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { background: #f1f8ef; border-color: #8cae9e; }
+  #quiz-help-tools button:is(:active, [aria-expanded="true"], [aria-pressed="true"]) { box-shadow: inset 2px 3px 5px rgb(40 65 70 / .13), inset -2px -2px 5px #fff; }
+  #quiz-help-tools button[aria-busy="true"] { opacity: .65; }
+  #quiz-help-tools :is(svg, .quiz-help-listen-icon) { width: 22px; height: 22px; flex: none; }
+  .quiz-help-listen-icon { background: url("icons/help-ascolta.webp") center / contain no-repeat; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #quiz-help-tools .quiz-help-listen-icon { background-image: url("icons/help-ascolta-still.webp"); }
+}
+.quiz-page { --help-reader-scale: 1; }
+html[data-reader-size="large"] .quiz-page { --help-reader-scale: 1.15; }
+html[data-reader-size="xlarge"] .quiz-page { --help-reader-scale: 1.3; }
+html:not(.android-webview) .quiz-page .quiz-question-content:has(> .is-inline-desktop) {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content; align-content: start; align-items: center; gap: 8px 24px;
+}
+.quiz-question-content:has(> .is-inline-desktop) #question {
+  color: #142b24; font-family: Inter, system-ui, sans-serif;
+  font-size: calc(clamp(20px, 1.7vw, 27px) * var(--help-reader-scale)); font-weight: 750; line-height: 1.5;
+}
+.quiz-question-content:has(> .is-inline-desktop:not(.has-topic-figure)) #figure-wrap { display: none; }
+html:not(.android-webview) .quiz-page .quiz-question-content:has(> .is-inline-desktop.has-topic-figure) { grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); }
+.quiz-question-content:has(> .is-inline-desktop.has-topic-figure) :is(#question, #figure-wrap) { grid-row: 1; }
+.quiz-question-content:has(> .is-inline-desktop.has-topic-figure) #question { grid-column: 2; }
+.quiz-question-content:has(> .is-inline-desktop.has-topic-figure) #figure-wrap { grid-column: 1; width: 100%; }
+.quiz-question-content:has(> .is-inline-desktop) :is(#quiz-help-tools, #quiz-help-workspace, #quiz-audio-recorder) { grid-column: 1 / -1; }
+
+html:not(.android-webview) .quiz-page .quiz-help-workspace.is-inline-desktop {
+  background: transparent; border: 0; border-top: 1px solid #dce6e3;
+  border-radius: 0; padding: 24px 0 8px; color: #142b24;
+}
+.is-inline-desktop > .quiz-help-heading { display: none; }
+.quiz-help-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.quiz-help-column { min-width: 0; }
+.quiz-help-column + .quiz-help-column { padding-left: 22px; border-left: 1px solid #dce6e3; }
+.quiz-help-column header { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-bottom: 14px; gap: 9px; }
+.quiz-help-column h3 { margin: 0; font: 700 14px/1.4 Inter, system-ui, sans-serif; color: #146640; }
+.quiz-help-column h3[lang="bn"] { display: inline-flex; align-items: center; gap: 9px; font: 600 20px/1.5 var(--font-bn-ekushey); }
+.quiz-help-inline-close {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px;
+  border: 0; border-radius: 10px; color: #142b24; background: transparent; font: 400 21px/1 system-ui; cursor: pointer;
+}
+.quiz-help-inline-close:hover { background: #f1f8ef; }
+.quiz-help-column-body { overflow: auto; max-height: clamp(9rem, 27vh, 20rem); overscroll-behavior: contain; scrollbar-gutter: stable; padding: 0 8px 4px 2px; scrollbar-width: thin; scrollbar-color: #a3b7ae transparent; }
+html:not(.android-webview) .quiz-page .is-inline-desktop .quiz-help-translation-text {
+  color: #142b24; font: 400 calc(22px * var(--help-reader-scale))/1.8 "Hind Siliguri", var(--font-bn-adorsho); font-synthesis: none;
+}
+.is-inline-desktop .quiz-help-words { gap: 8px; margin: 0 0 12px; align-items: stretch; align-content: start; }
+html:not(.android-webview) .quiz-page .is-inline-desktop .quiz-help-word {
+  display: flex; flex: 1 1 max-content; flex-wrap: wrap; align-items: center; justify-content: start; align-self: stretch; gap: 6px 14px;
+  width: max-content; min-width: 0; max-width: 100%; min-height: 44px; padding: 8px 10px; white-space: normal;
+  border: 1px solid #dce6e3; border-radius: 9px; background: #fff; color: #142b24;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 2px 4px rgb(40 65 70 / .025);
+}
+.is-inline-desktop .quiz-help-word > :is(strong, span) {
+  display: block; flex: 1 1 auto; min-width: 0; width: max-content; max-width: 100%;
+  text-align: left; text-wrap: pretty; word-break: normal; overflow-wrap: normal; hyphens: none;
+}
+.is-inline-desktop .quiz-help-word strong { font: 600 calc(17px * var(--help-reader-scale))/1.45 Inter, system-ui, sans-serif; }
+.is-inline-desktop .quiz-help-word-bn { font: 400 calc(16px * var(--help-reader-scale))/1.5 "Hind Siliguri", var(--font-bn-adorsho); font-synthesis: none; }
+html:not(.android-webview) .quiz-page .is-inline-desktop .quiz-help-word:is(:hover, [aria-expanded="true"]) { border-color: #8cae9e; background: #f1f8ef; }
+.is-inline-desktop :focus-visible, #quiz-help-tools :focus-visible { outline: 2px solid #7950b5; outline-offset: -2px; }
+@media (forced-colors: active) {
+  .quiz-help-column + .quiz-help-column, .is-inline-desktop .quiz-help-word { border-color: CanvasText; }
+  .is-inline-desktop :focus-visible, #quiz-help-tools :focus-visible { outline-color: Highlight; }
 }

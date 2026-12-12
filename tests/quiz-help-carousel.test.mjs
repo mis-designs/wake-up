@@ -39,7 +39,7 @@ test("inline help keeps the quiz usable and exposes native disclosure controls",
   assert.doesNotMatch(helpScript, /setSlide|helpFocusOrigin|setPointerCapture|event.key !== "Tab"/u);
   assert.match(helpScript, /workspace\?\.addEventListener\("keydown"[\s\S]*?event.key !== "Escape"/u);
   assert.match(helpScript, /workspace.contains\(document.activeElement\)/u);
-  assert.match(helpScript, /questionText\?\.focus\(\{ preventScroll: true \}\)/u);
+  assert.match(helpScript, /returnTarget\?\.focus\(\{ preventScroll: true \}\)/u);
   assert.match(helpScript, /button.setAttribute\("aria-controls", "quiz-help-word-detail"\)/u);
   assert.match(helpScript, /wordDetail.classList.toggle\("hidden", wasOpen\)/u);
   assert.doesNotMatch(helpScript, /wordsList.innerHTML =/u);
@@ -61,13 +61,8 @@ test("the correct-answer marker is private to signed Admin quiz sessions", () =>
 });
 
 test("the bilingual card and Admin marker ship through fresh PWA assets", () => {
-  assert.match(page, /mystyle\.css\?v=61-shared-recorder/u);
-  assert.match(page, /quiz\.js\?v=88-headlight/u);
-  assert.match(page, /quiz-help\.css\?v=20260928-desktop/u);
-  assert.match(page, /quiz-help\.js\?v=20260928-desktop/u);
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/u);
-  assert.match(worker, /mystyle\.css\?v=61-shared-recorder/u);
-  assert.match(worker, /quiz\.js\?v=88-headlight/u);
-  assert.match(worker, /quiz-help\.css\?v=20260928-desktop/u);
-  assert.match(worker, /quiz-help\.js\?v=20260928-desktop/u);
+  for (const name of ["mystyle.css", "quiz.js", "quiz-help.css", "quiz-help.js"]) {
+    const asset = page.match(new RegExp('(?:src|href)="(' + name.replace('.', '\\.') + '\\?v=[^"]+)"'))?.[1];
+    assert.ok(asset && worker.includes('"/' + asset + '"'), name);
+  }
 });

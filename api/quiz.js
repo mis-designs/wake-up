@@ -1410,7 +1410,7 @@ export default async function handler(req, res) {
         }
         draw = shuffleQuestions([...shuffleQuestions(first), ...shuffleQuestions(remaining)].slice(0, 30));
       }
-      const result = action === "getAllStudyPage" ? studyPage(chapters, topic, req.query?.page, req.query?.layout === "topic") : {
+      const result = action === "getAllStudyPage" ? studyPage(chapters, topic, req.query?.page, req.query?.layout) : {
         title: selection.title,
         quiz: (draw || shuffleQuestions(selection.rows).slice(0, 30))
           .map(({id, question, figure, chapter}) => ({id, question, figure, chapter, hasSharedAudioSource: true}))

@@ -70,8 +70,9 @@
     const compactHeight = 72;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const zoom = button("Ingrandisci figura", "zoom", "topic-zoom");
-    const theory = button("Teoria", "book", "topic-tool");
-    theory.append("Teoria");
+    const theoryLabel = topic.theory?.example ? "Dal listato" : "Teoria";
+    const theory = button(theoryLabel, "book", "topic-tool");
+    theory.append(theoryLabel);
     const eyeLabel = "Evidenzia tutte le domande";
     const all = button(eyeLabel, "highlight", "topic-tool topic-eye");
     const smallAll = button(eyeLabel, "highlight", "topic-mini-all");
@@ -112,7 +113,8 @@
     }
     for (const b of [zoom, theory]) b.setAttribute("aria-haspopup", "dialog");
     theory.onclick = () => openDetail(theory, true);
-    if (topic.theory || image) tools.append(theory);
+    const illustratedTheory = topic.figureId && !topic.illustrationOnly;
+    if (topic.theory || illustratedTheory) tools.append(theory);
     tools.append(all);
     surface.append(smallAll);
     function openDetail(trigger, showTheory) {
@@ -120,22 +122,38 @@
       window.MagicBookFigureDetail.open(image, trigger, {
         title, titleBn: topic.titleBn, fullSource,
         addTheory(card) {
+          if (!topic.theory && !illustratedTheory) return;
           const disclosure = document.createElement("details");
           disclosure.className = "topic-theory";
           const heading = document.createElement("summary");
-          heading.textContent = "Teoria";
+          heading.textContent = topic.theory?.example ? "Esempi dal listato d’esame" : "Teoria";
           disclosure.append(heading);
           if (topic.theory) {
-            for (const lang of ["it", "bn"]) {
-              const p = document.createElement("p");
-              p.lang = lang;
-              p.textContent = topic.theory[lang];
-              disclosure.append(p);
-            }
-            if (topic.theory.example) {
-              const source = document.createElement("small");
-              source.textContent = "Dal listato · Affermazione vera";
-              disclosure.append(source);
+            for (const passage of [topic.theory, ...(topic.theory.others || [])]) {
+              for (const lang of ["it", "bn"]) {
+                const p = document.createElement("p");
+                p.lang = lang;
+                p.textContent = passage[lang];
+                disclosure.append(p);
+              }
+              const credit = document.createElement("small");
+              if (passage.fromManual) {
+                const start = passage.pdfPage - 3;
+                const end = passage.pdfEnd - 3;
+                credit.append("Manuale di teoria · " + (end > start ? "pp. " + start + "–" + end : "p. " + start) + " (2008)");
+              }
+              for (const citation of [passage.source, passage.extraSource].filter(Boolean)) {
+                if (credit.childNodes.length) credit.append(" · ");
+                const link = document.createElement("a");
+                link.href = citation.url;
+                link.textContent = citation.label;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                credit.append(link);
+              }
+              if (!passage.source && passage.example) credit.textContent = "Dal listato · Affermazione vera";
+              if (passage.pdfPage && !passage.fromManual) credit.append(" · Manuale 2008, p. " + (passage.pdfPage - 3));
+              disclosure.append(credit);
             }
           }
           card.querySelector("footer").before(disclosure);
@@ -143,7 +161,7 @@
           disclosure.append(art);
           let closed = false, loading = false, done = false;
           async function illustrated() {
-            if (!topic.figureId || !disclosure.open || closed || loading || done) return;
+            if (!illustratedTheory || !disclosure.open || closed || loading || done) return;
             loading = true;
             try {
               modulePromise ||= import("./figure-study-data.mjs?v=2").catch(e => { modulePromise = null; throw e; });
@@ -182,7 +200,7 @@
     }
     reader.prepend(origin, dock);
     reader.classList.add("shared-topic");
-    if (image) stopVideo = window.MagicFigureVideo?.attach({
+    if (topic.figureId) stopVideo = window.MagicFigureVideo?.attach({
       figure: topic.figureId, image, title, before: all, buttonClass: "topic-tool topic-video", quiet: true
     });
     function measure() {

@@ -81,6 +81,16 @@
 .topic-compact :is(.topic-mini-all,.topic-zoom) { border-color: transparent; background: transparent; }
 .topic-compact .topic-mini-all[aria-pressed=true] { background: #17513b; }
 .topic-surface [hidden],#study-reader.shared-topic .study-actions[hidden] { display: none !important; }
+#study-reader.shared-topic .study-actions:not(.topic-with-details) > :not(.study-reader-controls) { display: none !important; }
+.shared-topic .topic-with-figure { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 6px; }
+.shared-topic .topic-with-figure > :is(.study-actions, .topic-focus-hint) { grid-column: 1 / -1; }
+#study-reader.shared-topic .topic-with-figure > .study-figure-frame {
+  width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; cursor: zoom-in;
+}
+.topic-with-figure .study-figure { width: 100%; height: 100%; object-fit: contain; }
+.topic-figure-error img { visibility: hidden; }
+.topic-figure-error::after { content: "Riprova"; position: absolute; inset: 0; display: grid; place-items: center; font-size: .73rem; }
 #study-reader.shared-topic .study-question-card {
   --row-text: #182b23; --row-edge: #d3dad6; --row-paper: #fff;
   --index-text: #465158;
@@ -138,7 +148,7 @@ body.study-page.study-topic-reader #study-reader.shared-topic .study-question-ma
 #study-reader.shared-topic .topic-listen:is(:hover,:focus-visible,.is-playing,.is-loading) img {
   opacity: 1;
 }
-.topic-listen.is-playing img { filter: invert(32%) sepia(43%) saturate(750%) hue-rotate(98deg); }
+.topic-listen.is-playing img { transform: scale(1.08); }
 .topic-listen.is-loading { cursor: progress; }
 #study-reader.shared-topic .study-actions:not([hidden]) { margin-block: 6px 4px; }
 .topic-focus-hint {
@@ -148,13 +158,40 @@ body.study-page.study-topic-reader #study-reader.shared-topic .study-question-ma
 }
 .topic-focus-hint [lang=bn] { font: 400 .96rem/1.5 var(--font-bn-support, sans-serif); }
 .shared-topic :is(button,summary):focus-visible,.topic-theory summary:focus-visible { outline: 2px solid #187149; outline-offset: -2px; }
+.figure-detail-card:has(> .topic-theory[open]):has(> .figure-detail-media) {
+  --theory-figure-size: clamp(68px, 20vw, 86px);
+  display: grid;
+  grid-template-columns: var(--theory-figure-size) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  column-gap: clamp(12px, 3vw, 20px);
+}
+.figure-detail-card:has(> .topic-theory[open]) > .figure-detail-media {
+  align-self: center;
+  min-width: 0;
+}
+.figure-detail-card:has(> .topic-theory[open]) > .figure-detail-media > img {
+  width: 100% !important;
+  height: var(--theory-figure-size) !important;
+}
+.figure-detail-card:has(> .topic-theory[open]) > .figure-detail-media > button {
+  max-width: 100%;
+  white-space: normal;
+}
+.figure-detail-card:has(> .topic-theory[open]) > .figure-detail-media + .figure-detail-copy {
+  align-self: center;
+  padding: 0;
+  text-align: start;
+}
+.figure-detail-card:has(> .topic-theory[open]) > .figure-detail-media + .figure-detail-copy :is(h2, p) { overflow-wrap: anywhere; }
+.figure-detail-card:has(> .topic-theory[open]) > .figure-detail-media + .figure-detail-copy p[lang="bn"] { margin-top: 3px; }
+.figure-detail-card:has(> .topic-theory[open]) > :is(.topic-theory, footer) { grid-column: 1 / -1; }
 .topic-theory { margin: 12px 0; border-block: 1px solid #d3e2d8; text-align: left; }
 .topic-theory summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: #1b543d; font-weight: 700; cursor: pointer; list-style: none; }
 .topic-theory summary::-webkit-details-marker { display: none; }
 .topic-theory summary::after { content: "+"; font-size: 19px; }
 .topic-theory[open] summary::after { content: "−"; }
-.topic-theory p { margin: .4rem 0 .7rem; line-height: 1.55; }
-.topic-theory p[lang=bn] { font-family: var(--font-bn-title); font-size: 1.12rem; }
+.topic-theory p { margin: .4rem 0 .7rem; line-height: 1.55; white-space: pre-line; }
+.topic-theory p[lang=bn] { font: 400 1.12rem/1.65 var(--font-bn-support, sans-serif); }
 .topic-theory small { display: block; margin-bottom: .7rem; color: #4a6658; }
 .topic-theory img { display: block; max-width: 100%; height: auto; margin: .75rem auto; }
 @media (max-width: 360px) {

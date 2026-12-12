@@ -399,14 +399,36 @@
     source.replaceChildren();pages.replaceChildren();
     $('manual').hidden=!item.sourceText?.length;
     if($('manual').hidden)return;
-    for(const [index,paragraph] of item.sourceText.entries()){
-      const p=el('p');p.lang='it';richText(p,paragraph);source.append(p);
+    const reviewed=item.reviewedTheory;
+    $('manualHeading').textContent=reviewed && !reviewed.fromManual?'Teoria':'Teoria del manuale';
+    const originalCredit=$('manual').querySelector('.source-credit');
+    originalCredit.hidden=Boolean(reviewed && !reviewed.fromManual);
+    let original=source;
+    if(reviewed){
+      const paragraph=el('p');paragraph.lang='it';richText(paragraph,reviewed.it);
+      const translation=el('div',null,'manual-bangla');translation.lang='bn';
+      const body=el('p');richText(body,reviewed.bn);translation.append(body);
+      const credit=el('p',null,'source-credit');
+      for(const citation of [reviewed.source,reviewed.extraSource].filter(Boolean)){
+        if(credit.childNodes.length)credit.append(' · ');
+        const link=el('a',citation.label);link.href=citation.url;
+        link.target='_blank';link.rel='noopener noreferrer';credit.append(link);
+      }
+      source.append(paragraph,translation,credit);
+      if(reviewed.fromManual)original=null;
+      else {
+        original=el('details');original.append(el('summary','Testo del manuale · Edizione 2008'));
+        source.append(original);
+      }
+    }
+    for(const [index,paragraph] of (original ? item.sourceText : []).entries()){
+      const p=el('p');p.lang='it';richText(p,paragraph);original.append(p);
       const translated=item.sourceTextBn?.[index];
       if(translated){
         const block=el('div',null,'manual-bangla');block.lang='bn';
         const label=el('h3','বাংলা অনুবাদ');
         const body=el('p');richText(body,translated);
-        block.append(label,body);source.append(block);
+        block.append(label,body);original.append(block);
       }
     }
     for(let page=item.pdfPage;page<=(item.pdfEnd || item.pdfPage);page++){

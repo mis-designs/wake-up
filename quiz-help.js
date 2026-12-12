@@ -74,9 +74,10 @@
   const questionHelpCache = new Map();
   // Named PC-only presentation; the existing data/audio and phone owners stay here.
   const desktopHelp = !isNativeQuiz ? window.MagicQuizDesktopHelp?.create({
-    workspace, home: workspaceHome, content: helpContent, words: wordsList,
+    workspace, content: helpContent, words: wordsList,
     detail: wordDetail, context, translation: translationText, status: translationStatus,
-    onChange: syncHelpPresentation, onPageChange: stopWordAudio
+    questionButton: questionText, hasFigure: () => getFigureKey(currentQuestion()),
+    onChange: syncHelpPresentation, onClose: close
   }) : null;
 
   // Make the existing click-to-open help discoverable on the first question,
@@ -469,7 +470,7 @@
     audio.addEventListener("click", () => playBanglaWord(word.ttsBn || `${word.bangla}। ${word.simpleBn}`, audio));
     wordDetail.append(heading, italian, bangla, audio);
     wordDetail.classList.remove("hidden");
-    // Detail precedes the word list; reveal it inside the question scroller.
+    // Reveal the expanded meaning within the active reading area.
     wordDetail.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
 
@@ -556,6 +557,9 @@
     desktopHelp?.sync();
     setHelpFullscreen(isNativeQuiz && phoneHelpQuery.matches);
     questionArea.classList.toggle("has-web-help", !isNativeQuiz && !desktopHelp?.active);
+    if (desktopHelp?.active && hadFocus && (!workspace.contains(document.activeElement) || !document.activeElement.getClientRects().length)) {
+      desktopHelp.focusClose();
+    }
     if (!fullscreenHelp && !desktopHelp?.active && hadFocus) {
       workspace.querySelector("[data-help-close]").focus({ preventScroll: true });
       workspace.scrollIntoView({ block: "nearest", behavior: "instant" });
@@ -607,7 +611,10 @@
     workspace.setAttribute("aria-hidden", "false");
     desktopHelp?.sync();
     setHelpFullscreen(isNativeQuiz && phoneHelpQuery.matches);
-    if (!isNativeQuiz && !desktopHelp?.active) {
+    if (desktopHelp?.active) {
+      desktopHelp.focusClose();
+      revealWebHelp();
+    } else if (!isNativeQuiz) {
       questionArea.classList.add("has-web-help");
       workspace.querySelector("[data-help-close]")?.focus({ preventScroll: true });
       revealWebHelp();
@@ -627,7 +634,15 @@
   }
 
   function revealWebHelp() {
-    if (desktopHelp?.active) return;
+    if (desktopHelp?.active) {
+      // Keep short questions on screen. With a tall figure, bring the start of the help into view.
+      const available = questionScroller.getBoundingClientRect();
+      const panel = workspace.getBoundingClientRect();
+      if (panel.top > available.bottom - Math.min(140, available.height / 2)) {
+        questionScroller.scrollTop += panel.top - available.top - Math.min(80, available.height / 3);
+      }
+      return;
+    }
     // One existing scroller, not a second page or nested mobile scroll area.
     if (window.matchMedia("(min-width: 768px) and (min-height: 501px), (min-width: 951px)").matches) questionScroller.scrollTop = 0;
     else {
@@ -639,6 +654,7 @@
 
   function close() {
     const restoreFocus = workspace.contains(document.activeElement);
+    const returnTarget = desktopHelp?.returnTarget || questionText;
     requestId += 1;
     workspace.classList.add("hidden");
     workspace.setAttribute("aria-hidden", "true");
@@ -648,7 +664,7 @@
     setHelpFullscreen(false);
     questionArea.classList.remove("has-web-help");
     stopWordAudio();
-    if (restoreFocus && !hasBlockingQuizLayer()) questionText?.focus({ preventScroll: true });
+    if (restoreFocus && !hasBlockingQuizLayer()) returnTarget?.focus({ preventScroll: true });
   }
 
   questionText?.addEventListener("click", () => {

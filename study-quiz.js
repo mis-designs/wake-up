@@ -82,6 +82,7 @@
   let currentChapter = null;
   let questions = [];
   let sharedTopic = null;
+  let questionOffset = 0;
   let topicReader = null;
   function leaveSharedTopic() {
     topicReader?.destroy();
@@ -792,10 +793,8 @@
       });
       if (allStudy) {
         query.set("action","getAllStudyPage"); query.set("page",studyPageNumber);
-        if (studyTopic) {
-          query.set("topic", studyTopic);
-          if (window.MagicStudyTopic) query.set("layout", "topic");
-        }
+        if (studyTopic) query.set("topic", studyTopic);
+        if (window.MagicStudyTopic) query.set("layout", "reader");
       }
       if (QUIZBANK_MODE) query.set("mediaIndex", "1");
       const data = await fetchStudyJson(`${API}?${query}`, {
@@ -828,6 +827,7 @@
         setQuizBankCapabilities(data);
       }
       sharedTopic = allStudy && data.sharedTopic || null;
+      questionOffset = Number(data.offset) || 0;
       renderQuestions();
       if (allStudy) showStudyPractice(data);
       else {
@@ -848,7 +848,7 @@
       if (sharedTopic) {
         topicReader = window.MagicStudyTopic.mount({
           reader: elements.reader, list: elements.list, learner: session.phone, topic: sharedTopic, summary: studyPageSummary,
-          imageUrl: sharedTopic.figure ? assetUrl(sharedTopic.figure, "topic-cutout-v1") : "",
+          imageUrl: sharedTopic.figure ? assetUrl(sharedTopic.figure, "topic-cutout-v1") : window.MagicBookChapterArt.coverUrl(chapter),
           fullSource: sharedTopic.figure ? assetUrl(sharedTopic.figure) : "", requestFigureStudy,
           stopAudio() { stopPlayback(); closeQuizBankAudioRecorder(); }
         });
@@ -988,6 +988,7 @@
   }
 
   function renderQuestion(question, index) {
+    const ordinal = questionOffset + index + 1;
     const card = document.createElement("article");
     card.className = "study-question-card";
     card.dataset.questionIndex = String(index);
@@ -1022,14 +1023,27 @@
       main.appendChild(meta);
     }
 
-    if (!sharedTopic && String(question.figure || "").trim()) {
-      const figure = document.createElement("div");
+    if (question.figure && question.figure !== sharedTopic?.figure) {
+      const figure = document.createElement(sharedTopic ? "button" : "div");
       figure.className = "study-figure-frame";
       const image = document.createElement("img");
       image.className = "study-figure";
       image.loading = "lazy";
-      image.alt = `Figura della domanda ${index + 1}`;
-      if (QUIZBANK_MODE) {
+      image.alt = `Figura della domanda ${ordinal}`;
+      if (sharedTopic) {
+        main.classList.add("topic-with-figure");
+        figure.type = "button";
+        const label = "Ingrandisci la figura della domanda " + ordinal;
+        figure.setAttribute("aria-label", label);
+        figure.setAttribute("aria-haspopup", "dialog");
+        image.onload = () => { figure.classList.remove("topic-figure-error"); figure.setAttribute("aria-label", label); };
+        image.onerror = () => { figure.classList.add("topic-figure-error"); figure.setAttribute("aria-label", "Riprova figura della domanda " + ordinal); };
+        figure.onclick = () => {
+          if (figure.classList.contains("topic-figure-error")) image.src = assetUrl(question.figure);
+          else window.MagicBookFigureDetail?.open(image, figure);
+        };
+        image.src = assetUrl(question.figure);
+      } else if (QUIZBANK_MODE) {
         if (question.figureRotation) image.classList.add("quizbank-figure-rotated");
         window.MagicQuizBankFigures.load(image, question, { isCurrent: () => figure.isConnected });
       } else {
@@ -1050,20 +1064,20 @@
       row.className = "topic-question-row";
       const number = document.createElement("span");
       number.className = "topic-index";
-      number.textContent = String(index + 1).padStart(2, "0");
+      number.textContent = String(ordinal).padStart(2, "0");
       number.setAttribute("aria-hidden", "true");
       const wording = document.createElement("span");
       wording.textContent = sentence;
       text.append(number, wording);
-      text.setAttribute("aria-label", ["Domanda " + (index + 1), sentence, answer].filter(Boolean).join(". "));
+      text.setAttribute("aria-label", ["Domanda " + ordinal, sentence, answer].filter(Boolean).join(". "));
       const listen = document.createElement("button");
       listen.type = "button";
       listen.className = "topic-listen";
-      listen.setAttribute("aria-label", "Ascolta in italiano la domanda " + (index + 1));
+      listen.setAttribute("aria-label", "Ascolta in italiano la domanda " + ordinal);
       listen.title = "Ascolta in italiano";
       const speaker = new Image(17, 17);
       speaker.alt = "";
-      speaker.src = "/icons/topic-listen.webp?v=2";
+      speaker.src = "/icons/italian_audio.svg";
       listen.append(speaker);
       listen.addEventListener("click", () => playTts(question, "it", listen, card));
       row.append(text, listen);
@@ -1088,8 +1102,8 @@
     italian.classList.toggle("is-trial-preview", TRIAL_MODE && trialAudioAvailable);
     italian.classList.toggle("is-trial-locked", TRIAL_MODE && !trialAudioAvailable);
     italian.setAttribute("aria-label", trialAudioAvailable
-      ? `Ascolta in italiano la domanda ${index + 1}`
-      : `Audio italiano Premium per la domanda ${index + 1}`);
+      ? `Ascolta in italiano la domanda ${ordinal}`
+      : `Audio italiano Premium per la domanda ${ordinal}`);
     italian.addEventListener("click", () => {
       if (!trialAudioAvailable) window.location.href = trialOfferUrl("Audio italiano completo");
       else playTts(question, "it", italian, card);
@@ -1099,13 +1113,13 @@
     bangla.classList.toggle("is-trial-preview", TRIAL_MODE && trialAudioAvailable);
     bangla.classList.toggle("is-trial-locked", TRIAL_MODE && !trialAudioAvailable);
     bangla.setAttribute("aria-label", trialAudioAvailable
-      ? `Ascolta in bengali la domanda ${index + 1}`
-      : `Audio Bengali Premium per la domanda ${index + 1}`);
+      ? `Ascolta in bengali la domanda ${ordinal}`
+      : `Audio Bengali Premium per la domanda ${ordinal}`);
     bangla.addEventListener("click", () => {
       if (!trialAudioAvailable) window.location.href = trialOfferUrl("Audio Bengali completo");
       else playTts(question, "bn", bangla, card);
     });
-    const explanation = createExplanationPlayer(question, index);
+    const explanation = createExplanationPlayer(question, ordinal - 1);
     const lockedExplanation = TRIAL_MODE
       ? actionButton("study-action-locked", "Spiegazione audio Premium", "🔒")
       : null;
@@ -1153,7 +1167,7 @@
       uploadIcon.setAttribute("aria-hidden", "true");
       upload.appendChild(uploadIcon);
       upload.hidden = true;
-      upload.setAttribute("aria-label", `Aggiungi spiegazione audio per la domanda ${index + 1}`);
+      upload.setAttribute("aria-label", `Aggiungi spiegazione audio per la domanda ${ordinal}`);
       upload.title = "Aggiungi spiegazione audio";
       upload.setAttribute("aria-expanded", "false");
       explanation.surface._uploadButton = upload;
@@ -1184,15 +1198,11 @@
       actions.id = "topic-controls-" + index;
       text.setAttribute("aria-controls", actions.id);
       actions.hidden = true;
-      let observed = false;
+      help.addEventListener("click", () => observeAudioAvailability(card, question, explanation.surface), {once: true});
       card.setTopicOpen = open => {
         text.setAttribute("aria-expanded", String(open));
         actions.hidden = !open;
-        if (open && !observed) {
-          observeAudioAvailability(card, question, explanation.surface);
-          observed = true;
-        }
-        if ((help.getAttribute("aria-expanded") === "true") !== open) help.click();
+        if (!open && help.getAttribute("aria-expanded") === "true") help.click();
       };
     } else if (!TRIAL_MODE) observeAudioAvailability(card, question, explanation.surface);
     return card;
@@ -1344,9 +1354,9 @@
   }
 
   const prewarmHelpLibrary = () => loadHelpLibrary().catch(() => {});
-  if (!QUIZBANK_MODE && typeof window.requestIdleCallback === "function") {
+  if (!allStudy && !QUIZBANK_MODE && typeof window.requestIdleCallback === "function") {
     window.requestIdleCallback(prewarmHelpLibrary, { timeout: 1500 });
-  } else if (!QUIZBANK_MODE) {
+  } else if (!allStudy && !QUIZBANK_MODE) {
     window.setTimeout(prewarmHelpLibrary, 500);
   }
 
@@ -1640,14 +1650,14 @@
 
   async function toggleHelp(question, card, button) {
     const existing = card.querySelector(":scope > .study-help");
+    const willShow = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(willShow));
+    if (card.setTopicOpen) button.closest(".study-actions").classList.toggle("topic-with-details", willShow);
     if (existing) {
-      const willShow = existing.classList.contains("hidden");
       if (!willShow) existing.querySelector('.study-word[aria-expanded="true"]')?.click();
       existing.classList.toggle("hidden", !willShow);
-      button.setAttribute("aria-expanded", String(willShow));
       return;
     }
-    button.setAttribute("aria-expanded", "true");
     const skeleton = helpSkeleton();
     card.appendChild(skeleton);
     let help;
@@ -2594,24 +2604,19 @@
   }
 
   function catalogArt(chapter, figure, overview = false) {
+    const coverClass = overview ? "study-catalog-art" : "study-topic-cover";
+    if (!figure) return window.MagicBookChapterArt.coverImage(chapter, coverClass);
     const image = new Image();
-    const cover = "/assets/video-class/study-chapters/chapter-" + String(chapter).padStart(2, "0") + ".webp";
     image.alt = "";
     image.loading = "lazy";
     image.decoding = "async";
-    const coverClass = overview ? "study-catalog-art" : "study-topic-cover";
-    if (figure) {
-      image.className = "study-topic-figure";
-      if (/\/5\d{2}\.png$/.test(figure)) image.classList.add("study-road-diagram");
-      image.addEventListener("error", () => {
-        image.className = coverClass;
-        image.src = cover;
-      }, {once: true});
-      image.src = assetUrl(figure, "topic-cutout-v1");
-    } else {
+    image.className = "study-topic-figure";
+    if (/\/5\d{2}\.png$/.test(figure)) image.classList.add("study-road-diagram");
+    image.addEventListener("error", () => {
       image.className = coverClass;
-      image.src = cover;
-    }
+      image.src = window.MagicBookChapterArt.coverUrl(chapter);
+    }, {once: true});
+    image.src = assetUrl(figure, "topic-cutout-v1");
     return image;
   }
 
