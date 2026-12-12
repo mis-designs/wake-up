@@ -303,7 +303,6 @@
     const token = sameAccount && (localStorage.getItem("accessToken") || current.accessToken);
     const role = !TRIAL_MODE && !QUIZBANK_MODE && token && token !== deniedWordToken
       ? window.AccountRole?.status(token) : null;
-    document.getElementById("study-directory")?.toggleAttribute("data-master-editions", Boolean(role?.master));
     const allowed = Boolean(wordReader && role?.master);
     if (!allowed || (wordPrincipal && wordPrincipal !== role.principal)) wordReader?.close();
     wordPrincipal = allowed ? role.principal : '';

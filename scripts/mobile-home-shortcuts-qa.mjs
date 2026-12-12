@@ -434,46 +434,44 @@ try {
       await chooser.waitFor();
       const editions=chooser.locator('.study-editions');
       const covers=editions.locator('.study-edition-cover');
-      assert.equal(await editions.locator('.study-bridge').isHidden(),account==='master');
-      assert.equal(await editions.locator('.study-magic-goal').isHidden(),account==='master');
-      assert.equal(await editions.locator('.study-edition-cover:visible').count(),account==='master'?2:0);
-      if(account==='master'){
-        await editions.scrollIntoViewIfNeeded();
-        await covers.evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
-        await page.evaluate(()=>document.fonts.ready);
-        const art=await covers.last().boundingBox(), copy=await editions.locator('.study-edition-magic .study-edition-heading').boundingBox();
-        assert.ok(art.x>=copy.x+copy.width && art.height>0,'cover to the right of the copy');
-        await editions.screenshot({path:path.join(out,`schede-mobile-${width}.png`)});
-        assert.deepEqual(await covers.evaluateAll(imgs=>imgs.map(img=>getComputedStyle(img).animationName)), ['none','none']);
-        await page.emulateMedia({reducedMotion:'no-preference'});
-        for (const cover of await covers.all()) {
-          const motion = await cover.evaluate(img => {
-            const float = img.getAnimations().find(animation => animation.animationName === 'study-cover-float');
-            if (!float) return null;
-            const card = img.closest('a').getBoundingClientRect();
-            const bounds = [0,.5].map(phase => {
-              float.pause();
-              float.currentTime = float.effect.getTiming().delay + phase * float.effect.getTiming().duration;
-              return img.getBoundingClientRect();
-            });
-            float.play();
-            return {lift:bounds[0].top - bounds[1].top, fits:bounds.every(b => b.top >= card.top && b.right <= card.right && b.bottom <= card.bottom && b.left >= card.left)};
+      assert.ok(await editions.locator('.study-bridge').isHidden());
+      assert.ok(await editions.locator('.study-magic-goal').isHidden());
+      assert.equal(await editions.locator('.study-edition-cover:visible').count(),2);
+      await editions.scrollIntoViewIfNeeded();
+      await covers.evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+      await page.evaluate(()=>document.fonts.ready);
+      const art=await covers.last().boundingBox(), copy=await editions.locator('.study-edition-magic .study-edition-heading').boundingBox();
+      assert.ok(art.x>=copy.x+copy.width && art.height>0,'cover to the right of the copy');
+      await editions.screenshot({path:path.join(out,`schede-mobile-${width}.png`)});
+      assert.deepEqual(await covers.evaluateAll(imgs=>imgs.map(img=>getComputedStyle(img).animationName)), ['none','none']);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      for (const cover of await covers.all()) {
+        const motion = await cover.evaluate(img => {
+          const float = img.getAnimations().find(animation => animation.animationName === 'study-cover-float');
+          if (!float) return null;
+          const card = img.closest('a').getBoundingClientRect();
+          const bounds = [0,.5].map(phase => {
+            float.pause();
+            float.currentTime = float.effect.getTiming().delay + phase * float.effect.getTiming().duration;
+            return img.getBoundingClientRect();
           });
-          assert.ok(motion?.lift > 4 && motion.fits, 'book floats within its card');
-        }
-        await page.emulateMedia({reducedMotion:'reduce'});
-        for(const [bank,destination] of [['all','#study-directory .study-catalog-row'],['magic','#study-chapters .study-chapter']]){
-          await editions.locator('.study-edition-'+bank).click({position:{x:12,y:12}});
-          await page.waitForURL(u=>u.searchParams.get('bank')===bank);
-          await page.locator(destination).first().waitFor();
-          await page.goBack();
-          await chooser.waitFor();
-        }
-        await page.setViewportSize({width:1024,height:768});
-        assert.equal(await editions.locator('.study-card-disc:visible').count(),2);
-        assert.ok(await covers.first().isHidden() && await covers.last().isHidden());
-        await page.setViewportSize({width,height});
+          float.play();
+          return {lift:bounds[0].top - bounds[1].top, fits:bounds.every(b => b.top >= card.top && b.right <= card.right && b.bottom <= card.bottom && b.left >= card.left)};
+        });
+        assert.ok(motion?.lift > 4 && motion.fits, 'book floats within its card');
       }
+      await page.emulateMedia({reducedMotion:'reduce'});
+      for(const [bank,destination] of [['all','#study-directory .study-catalog-row'],['magic','#study-chapters .study-chapter']]){
+        await editions.locator('.study-edition-'+bank).click({position:{x:12,y:12}});
+        await page.waitForURL(u=>u.searchParams.get('bank')===bank);
+        await page.locator(destination).first().waitFor();
+        await page.goBack();
+        await chooser.waitFor();
+      }
+      await page.setViewportSize({width:1024,height:768});
+      assert.equal(await editions.locator('.study-card-disc:visible').count(),2);
+      assert.ok(await covers.first().isHidden() && await covers.last().isHidden());
+      await page.setViewportSize({width,height});
     }
     await ready();
    }
@@ -484,7 +482,7 @@ try {
    assert.ok(await page.evaluate(()=>document.querySelector('#backBtn').getBoundingClientRect().bottom < document.querySelector('#chapters>.web-chapter-heading').getBoundingClientRect().top));
    await page.screenshot({path:path.join(out,`chapters-${width}.png`),fullPage:true});
   }else{assert.equal(await page.locator('#chapters #quizButton').count(),1);assert.equal(await page.locator('.member-learning-actions').isVisible(),false);}
-  if(width===375 && account==='master'){
+  if(width===375){
     const cdp=await ctx.newCDPSession(page);
     await cdp.send('Emulation.setUserAgentOverride',{userAgent:'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 MagicBookViewer/1.3'});
     await page.goto('https://actions.local/studia-quiz?view=chapters');
