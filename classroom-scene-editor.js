@@ -15,9 +15,9 @@
     return new Blob(chunks,{type:'video/mp4'});
   }
 
-  async function edit({api,item,parent,box,signal,onSaved,reopen,saveTopic}) {
+  async function edit({api,item,parent,box,signal,onSaved,reopen,saveTopic,linkTopic,savedCut}) {
     const [settings,archive]=await Promise.all([
-      saveTopic ? {sources:[]} : api('getClassroomSceneSettings',{entryId:item.id},signal),
+      saveTopic ? {sources:[],cut:savedCut} : api('getClassroomSceneSettings',{entryId:item.id},signal),
       api(saveTopic ? 'getStudyTopicVideoSources' : 'getTheorySources',{questionId:parent,video:{includeSections:true}},signal).catch(()=>null)
     ]);
     const {cut}=settings;
@@ -197,6 +197,11 @@
       try {
         if(saveTopic){
           if(data.end-data.start>600)throw Error('clip_too_long');
+          if(selected()!==local){
+            if(!data.sourceVersion || !linkTopic)throw Error('scene_source_changed');
+            const saved=await linkTopic(data);
+            signal.throwIfAborted();onSaved(saved);return;
+          }
           const whole=data.start===0 && data.end===selected().duration && data.audio && loadedBlob.type==='video/mp4';
           if(whole && loadedBlob.size>128*1024*1024)throw Error('video_size_invalid');
           status.textContent=whole?'Preparazione del video…':'Preparazione dello spezzone…';

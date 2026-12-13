@@ -6,7 +6,8 @@
       "maxDuration": 35
     },
     "api/quiz.js": {
-      "maxDuration": 60
+      "maxDuration": 280,
+      "includeFiles": "node_modules/ffmpeg-static/ffmpeg"
     }
   },
   "headers": [

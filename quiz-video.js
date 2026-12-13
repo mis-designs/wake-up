@@ -212,8 +212,75 @@
       other.button.setAttribute('aria-label', available ? 'Spiegazione video' : 'Carica spiegazione video');
     }
   }
+  async function playTopicCut(state,result) {
+    state.playback?.abort();
+    const controller = state.playback = new AbortController();
+    const signal = AbortSignal.any([state.controller.signal,controller.signal]);
+    const {video,binding} = state;
+    state.status.innerHTML = '<span class="magic-loading-indicator magic-loading-indicator--panel"><span class="magic-loading-indicator__media"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt="Caricamento video"></span></span>';
+    function attach(media) {
+      signal.throwIfAborted();
+      const url = URL.createObjectURL(media);
+      state.urls.push(url);
+      video.src = url;
+      video.hidden = false;
+      video.addEventListener('loadeddata',()=>report(state,''),{once:true,signal});
+      video.play().catch(()=>{if(!signal.aborted && video.paused) report(state,'Premi play per guardare lo spezzone.');});
+    }
+    try {
+      const response = await binding.options.request('playStudyTopicCut',{cutId:result.cutId},signal);
+      signal.throwIfAborted();
+      const withAudio = 'video/mp4; codecs="avc1.42C028, mp4a.40.2"';
+      if (!response.body || !root.MediaSource?.isTypeSupported(withAudio)) {
+        attach(await response.blob());
+        return;
+      }
+      // The upload itself can be silent even when "Mantieni l'audio" is set.
+      // Inspect the MP4 initialization segment before declaring the tracks.
+      const reader = response.body.getReader(), initial = [];
+      let header = '';
+      while (!header.includes('moof') && header.length<65536) {
+        const {value,done} = await reader.read();
+        if (done) break;
+        initial.push(value);
+        header += new TextDecoder('latin1').decode(value.subarray(0,65536));
+      }
+      const mime = header.split('moof')[0].includes('soun') ? withAudio : 'video/mp4; codecs="avc1.42C028"';
+      const source = new MediaSource();
+      const wait = (target,event) => new Promise((resolve,reject)=>{
+        function finish(e) {
+          target.removeEventListener(event,finish);
+          target.removeEventListener('error',finish);
+          signal.removeEventListener('abort',finish);
+          if(e.type===event)resolve();else reject(Error('video_unavailable'));
+        }
+        target.addEventListener(event,finish);
+        target.addEventListener('error',finish);
+        signal.addEventListener('abort',finish,{once:true});
+      });
+      attach(source);
+      await wait(source,'sourceopen');
+      const buffer = source.addSourceBuffer(mime);
+      source.duration = result.duration;
+      for (;;) {
+        const {value,done} = initial.length ? {value:initial.shift()} : await reader.read();
+        signal.throwIfAborted();
+        if(done)break;
+        buffer.appendBuffer(value);
+        await wait(buffer,'updateend');
+      }
+      source.endOfStream();
+    } catch {
+      if (signal.aborted) return;
+      controller.abort();
+      cache.delete(cacheKey(binding));
+      video.pause();video.hidden = true;
+      report(state,'Spezzone non disponibile. Chiudi e riapri per riprovare.');
+    }
+  }
   function renderVideoState(state, result, message) {
     if (active !== state) return;
+    state.playback?.abort();
     state.preparation?.abort(); state.preparation = null; state.thumbnailPicker?.destroy(); state.thumbnailPicker = null;
     if (!state.controls) { state.controls = node('div', '', 'quiz-video-management'); state.dialog.append(state.controls); }
     state.controls.replaceChildren(); refreshButtons(state.binding, result);
@@ -222,7 +289,9 @@
     state.video.hidden = !result.available;
     state.video.removeAttribute('poster');
     const render = state.renderId = Symbol();
-    if (result.available && result.protection) {
+    if (result.available && result.cutId) {
+      state.video.hidden = true;
+    } else if (result.available && result.protection) {
       root.ClassroomVideoFile.load(result,index => request(state.binding,'getTheoryVideoPart',{index,revision:result.revision},state.controller.signal),state.controller.signal)
         .then(blob => {
           if (active !== state || state.renderId !== render) return;
@@ -232,6 +301,16 @@
     report(state, message || (result.available ? 'Premi play per ascoltare la spiegazione.' : (state.binding.options.figureVideo ? 'Nessun video disponibile per questa figura.' : (state.binding.options.theoryVideo ? 'Nessun video caricato per questo argomento.' : 'Nessun video disponibile per questa domanda.'))));
     const isTopic = state.binding.options.topicVideo;
     if (isTopic) report(state, message || (result.available ? '' : 'Nessun video per questo argomento.'));
+    if (isTopic && result.sourceChanged) report(state,'L’originale è cambiato. Controlla la sorgente e i secondi prima di salvare di nuovo.');
+    if (isTopic && result.available && result.cutId) {
+      if (!admin(state.binding) || state.binding.options.isPresenting?.()) {
+        void playTopicCut(state,result);
+        return;
+      }
+      const watch = node('button','Guarda spezzone','quiz-video-save');
+      watch.onclick = () => { watch.remove(); void playTopicCut(state,result); };
+      state.controls.append(watch);
+    }
     if (!admin(state.binding) || state.binding.options.isPresenting?.()) return;
     if (result.cleanupPending) {
       const cleanup = node('button', 'Completa rimozione', 'quiz-video-save');
@@ -247,9 +326,9 @@
         } catch (error) { cache.delete(cacheKey(state.binding)); report(state, failMessage(error)); cleanup.disabled = false; }
       };
       state.controls.append(cleanup);
-    } else if (result.available) {
+    } else if (result.available || result.sourceChanged) {
       const actions = node('div', '', 'quiz-video-actions');
-      const replace = node('button', 'Sostituisci video'), remove = node('button', 'Rimuovi video', 'quiz-video-danger');
+      const replace = node('button', result.cut ? 'Modifica spezzone' : 'Sostituisci video'), remove = node('button', 'Rimuovi video', 'quiz-video-danger');
       replace.onclick = () => { if (isTopic) void topicEditor(state,result); else {uploadForm(state, result); state.controls.querySelector('input')?.focus();} };
       remove.onclick = () => removeVideo(state, result);
       const cover = node('button', result.thumbnail ? 'Modifica copertina' : 'Carica copertina');
@@ -285,6 +364,7 @@
   }
 
   async function topicEditor(state, previous) {
+    state.playback?.abort();
     state.preparation?.abort();
     const controller = new AbortController();
     state.preparation = controller;
@@ -294,14 +374,16 @@
     state.controls.replaceChildren();
     report(state,'Apertura dello studio video…');
     try {
-      await Promise.all([import('/classroom-clip-media.js?v=3-topic'), import('/classroom-video-file.js?v=3'), import('/classroom-scene-editor.js?v=5-topic')]);
+      await Promise.all([import('/classroom-clip-media.js?v=3-topic'), import('/classroom-video-file.js?v=3'), import('/classroom-scene-editor.js?v=6-links')]);
       signal.throwIfAborted();
       await root.ClassroomSceneEditor.edit({api:clipApi,item:{id:question.id,title_it:question.question},
         parent:question.id,box:state.controls,signal,
+        savedCut: previous.cut,
+        linkTopic: cut => request(binding,'saveStudyTopicCut',{...cut,expectedRevision:previous.revision},signal),
         saveTopic: (media,name,progress) => root.ClassroomClipMedia.transfer(
           (action,video) => request(binding,action,video,signal),media.blob,
           {bytes:media.blob.size,duration:media.duration,mime:'video/mp4',fileName:name,expectedRevision:previous.revision},signal,progress),
-        onSaved: value => renderVideoState(state,value,'Video salvato per questo argomento.'),
+        onSaved: value => renderVideoState(state,value,value.cutId ? 'Intervallo salvato per gli studenti.' : 'Video salvato per questo argomento.'),
         reopen: async () => {
           try {
             const latest = await request(binding,'getQuizVideo',{},signal);
@@ -320,6 +402,7 @@
     }
   }
   function removeVideo(state, previous) {
+    state.playback?.abort();
     state.video.pause(); state.controls.replaceChildren();
     const box = node('div', '', 'quiz-video-confirm');
     const text = node('p', state.binding.options.topicVideo ? 'Rimuovere il video da questo argomento?' : state.binding.options.figureVideo ? 'Rimuovere il video di questa figura dai tre sistemi?' : (state.binding.options.theoryVideo ? 'Rimuovere il video di questo argomento da entrambe le aule?' : 'Rimuovere questo video? Sarà tolto da questa stessa domanda, risposta e figura in Magic Book, All Books e Quiz Bank.'));

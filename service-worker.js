@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v431-topic-photos";
+const CACHE_NAME = "magicbook-pwa-v432-video-links";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=8",
   "/android-home-compact.js?v=8",
@@ -17,7 +17,7 @@ const STATIC_ASSETS = [
   "/tmm-controls.css?v=1",
   "/tmm-controls.js?v=1",
   "/quiz-video.js?v=19-controls",
-  "/quiz-video.js?v=20-topic",
+  "/quiz-video.js?v=21-links",
   "/video-gallery.js?v=8-controls",
   "/video-gallery.css?v=6-chapters",
   "/quiz-video.css?v=7-nodownload",
@@ -166,7 +166,7 @@ const STATIC_ASSETS = [
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=3",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=100-topic-photos&art=2e0d6787e201&media=2&scene=1",
+  "/study-quiz.js?v=101-video-links&art=2e0d6787e201&media=2&scene=1",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight",
   "/figure-study-catalog.mjs?v=2",

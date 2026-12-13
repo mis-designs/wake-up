@@ -233,7 +233,7 @@ test("topic videos belong to the selected card; only the verified master edits o
   for (const role of ["user", "admin"]) {
     const auth = token(role);
     assert.equal((await request({action:"getAllStudyCatalog"},auth)).data.canManageTopicVideos, false);
-    for (const action of [...topicVideoService.ACTIONS, "getStudyTopicVideoSources"].filter(a=>a !== "getQuizVideo")) {
+    for (const action of [...topicVideoService.ACTIONS, "getStudyTopicVideoSources", "saveStudyTopicCut"].filter(a=>a !== "getQuizVideo")) {
       assert.equal((await post(action,auth)).code,403,action);
     }
   }
@@ -253,6 +253,18 @@ test("topic videos belong to the selected card; only the verified master edits o
   assert.equal(view.data.archive,undefined);
   assert.equal(storage.calls.length-beforeRead,1);
   assert.equal((await post("getQuizVideo",token("admin"),{},"topic_1_tp0020_marciapiede")).data.available,false);
+  const other = "topic_1_tp0020_marciapiede";
+  const {uploadId} = JSON.parse(storage.objects.get("xyz3d/study-topic-v1/"+id+"/current.json").body);
+  const cut = {source:id,sourceVersion:uploadId,start:0.4,end:1.6,audio:false,expectedRevision:null};
+  const link = await post("saveStudyTopicCut",masterToken,cut,other);
+  assert.equal(link.code,200);
+  assert.ok(link.data.cutId);
+  const student = await post("getQuizVideo",token("user"),{},other);
+  assert.equal(student.data.cutId,link.data.cutId);
+  assert.equal(student.data.url,undefined);
+  assert.equal(student.data.cut,undefined);
+  assert.equal((await post("playStudyTopicCut","",{cutId:link.data.cutId},other)).code,401);
+  assert.equal((await post("playStudyTopicCut",token("user"),{cutId:"unknown"},other)).code,409);
 });
 
 test("topic layout checks every original association before joining pages", async () => {

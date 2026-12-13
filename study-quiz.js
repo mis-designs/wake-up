@@ -2637,6 +2637,15 @@
     const id = "topic_" + chapterId + "_" + topic.id;
     async function api(action, fields, signal) {
       if (!identity || studyVideoIdentity() !== identity) throw new Error("unauthorized");
+      if (action === "playStudyTopicCut") {
+        const response = await fetch(API, {method: "POST", cache: "no-store", signal,
+          headers: authHeaders({json: true}), body: JSON.stringify({action, ...fields, phone: session.phone, deviceId: session.deviceId})});
+        if (studyVideoIdentity() !== identity || !response.ok || !response.headers.get("content-type")?.startsWith("video/mp4")) {
+          await response.body?.cancel();
+          throw new Error("video_unavailable");
+        }
+        return response;
+      }
       const data = await fetchStudyJson(API, {method: "POST", cache: "no-store", signal,
         headers: authHeaders({json: true}), body: JSON.stringify({action, ...fields, phone: session.phone, deviceId: session.deviceId})});
       signal?.throwIfAborted();

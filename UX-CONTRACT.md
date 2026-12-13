@@ -638,7 +638,7 @@ Nel menu All Quiz ogni capitolo usa la propria immagine. Tutto il capitolo e i s
 Parole ricorrenti is available to every signed-in learner studying an All Quiz chapter or topic. Count each Italian word once per question in the complete selection and show words appearing in at least two questions. Opening the lamp loads the counts once per selection. Filtering, searching and reopening reuse them. Closing cancels an outstanding request and returns focus to the lamp.
 ## Video per argomento
 
-Il catalogo usa il ruolo verificato nella risposta esistente. Zero letture video per disegnare la griglia. Una lettura del video per argomento aperto dallo studente, riutilizzata per il play entro 60 secondi nella stessa pagina. In caso di errore si può riprovare. Le sorgenti di teoria, figure, quiz e argomenti si caricano solo nell’editor master e le richieste vengono annullate alla chiusura. La conferma salva sul singolo argomento soltanto il filmato selezionato, con la scelta dell’audio applicata al file. Un cambio di revisione richiede di ricaricare il video prima di sostituirlo.
+Il catalogo usa il ruolo verificato nella risposta esistente. Zero letture video per disegnare la griglia. La disponibilità del video per l’argomento aperto si riutilizza per 60 secondi nella stessa pagina. L’editor master salva per i video di teoria, figure, quiz e argomenti solo sorgente, versione, intervallo e audio. Solo un file dal dispositivo richiede un caricamento. «Guarda video» richiede al server il solo intervallo autorizzato, senza duplicare il filmato in archivio. La chiusura interrompe la lettura. Se l’originale cambia, il master deve verificare e confermare la nuova selezione.
 
 ## Foto degli argomenti
 
