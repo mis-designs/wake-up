@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v430-topic-video";
+const CACHE_NAME = "magicbook-pwa-v431-topic-photos";
 const STATIC_ASSETS = [
   "/android-home-compact.css?v=8",
   "/android-home-compact.js?v=8",
@@ -143,7 +143,7 @@ const STATIC_ASSETS = [
   "/audio-focus.js?v=1-resumable-tts",
   "/app-popup.js?v=2",
   "/figure-detail.js?v=8-finale",
-  "/figure-detail.js?v=9-study-topic",
+  "/figure-detail.js?v=10-photos",
   "/figure-detail.css?v=5-video",
   "/figure-catalog.mjs?v=2-complete",
   "/src/learning-insights.css?v=11-study-results&ui=11-review",
@@ -161,12 +161,12 @@ const STATIC_ASSETS = [
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/italian_audio.svg",
-  "/study-topic-reader.css?v=18-word-panel",
-  "/study-topic-reader.js?v=9-topic",
+  "/study-topic-reader.css?v=19-photos",
+  "/study-topic-reader.js?v=10-photos",
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=3",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=97-topic-video&art=2e0d6787e201&media=2&scene=1",
+  "/study-quiz.js?v=100-topic-photos&art=2e0d6787e201&media=2&scene=1",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight",
   "/figure-study-catalog.mjs?v=2",

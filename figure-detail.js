@@ -103,7 +103,7 @@ function open(image, trigger, topic = null) {
     image.replaceWith(spacer);
     overlay.querySelector('.figure-detail-media').append(image);
   } else overlay.querySelector('.figure-detail-media').remove();
-  const topicCleanup = topic?.addTheory(card);
+  const topicCleanup = topic?.addContent ? topic.addContent(card) : topic?.addTheory?.(card);
   document.body.append(overlay);
   trigger.setAttribute('aria-expanded', 'true');
   const closeButton = overlay.querySelector('.figure-detail-close');

@@ -20,7 +20,7 @@ function token(role, verified = false) {
   return encoded+"."+createHmac("sha256",process.env.SESSION_SECRET).update(encoded).digest("base64url");
 }
 async function request(attrs, accessToken, method = "GET", quizSessionToken = "") {
-  const res = {setHeader(){}, status(code){this.code=code;return this;}, json(data){this.data=data;return this;}};
+  const res = {setHeader(){}, status(code){this.code=code;return this;}, json(data){this.data=data;return this;}, end(data){this.data=data;return this;}};
   await api({method, headers:{authorization:"Bearer "+accessToken,"x-quiz-session":quizSessionToken},
     [method==="GET"?"query":"body"]:{phone,deviceId,...attrs}},res);
   return res;
@@ -51,6 +51,70 @@ test("study vocabulary opens inside Magic Book and only a verified master can re
   assert.equal(result.data.page, 2);
   assert.deepEqual(reads, ["ch02"]);
 });
+test("topic photos use one signed catalogue, load only on demand and stay within the selected topic", async t => {
+  const member = token("user");
+  const attrs = {action:"getStudyTopicImages", chapters:"1", entryId:"tp0010_passaggio-livello"};
+  const read = overrides => request({...attrs, ...overrides}, member, "POST");
+  let catalogues = 0, downloads = 0;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const target = new URL(url);
+    assert.equal(target.origin, "https://www.tmmbooks.eu");
+    if (target.pathname === "/api/word-photo") {
+      catalogues++;
+      const body = JSON.parse(options.body);
+      assert.deepEqual(body, {resource:"dictionary-photo", action:"catalogue", wordKey:"", italian:"", concept:false});
+      const verified = await request({action:"verifyClassroomRequest",
+        entryId:createHash("sha256").update(options.body).digest("hex"),
+        questionId:options.headers["X-TMM-Classroom-Proof"]}, "", "POST");
+      assert.equal(verified.data.verified, true);
+      return Response.json({images:[
+        {wordKey:"w_banchina",italian:"Banchina"},
+        {wordKey:"w_banchina-cedevole",italian:"Banchina cedevole"},
+        {wordKey:"w_divieto-sorpasso",italian:"Segnale di divieto di sorpasso"},
+        {wordKey:"w_barriere",italian:"Passaggio a livello con barriere"},
+        {wordKey:"custom:segnale di passaggio a livello",italian:"Segnale di passaggio a livello"},
+        {wordKey:"w_passaggio-a-livello",italian:"Passaggio a livello",bangla:"রেলক্রসিং",updatedAt:"2026-11-02"},
+        {wordKey:"w_pista-ciclabile",italian:"Piste ciclabili"}
+      ]});
+    }
+    downloads++;
+    assert.equal(target.pathname, "/api/dictionary-images");
+    assert.equal(target.searchParams.get("wordKey"), "w_passaggio-a-livello");
+    assert.equal(target.searchParams.get("v"), "2026-11-02");
+    assert.equal(options.redirect, "error");
+    return new Response("photo", {headers:{"Content-Type":"image/webp"}});
+  });
+  assert.equal((await request(attrs, "", "POST")).code, 401);
+  assert.equal((await request(attrs, member)).code, 405);
+  assert.equal((await read({entryId:""})).code, 400);
+  assert.equal((await read({chapters:"2"})).code, 400);
+  assert.equal(catalogues, 0);
+  const [crossing, shoulder] = await Promise.all([read(), read({entryId:"tp0019_banchina"})]);
+  assert.deepEqual(crossing.data.images.map(item=>item.italian), [
+    "Passaggio a livello","Segnale di passaggio a livello","Passaggio a livello con barriere"
+  ]);
+  assert.deepEqual((await read({chapters:"2",entryId:"tp0059_ferrovia-senza-barriere"})).data.images, []);
+  const signs = studyChapters().find(ch=>ch.id==="3").topics;
+  const signPhotos = async title => (await read({chapters:"3",entryId:signs.find(t=>t.title===title).id})).data.images;
+  assert.equal((await signPhotos("divieto sorpasso"))[0].italian, "Segnale di divieto di sorpasso");
+  assert.deepEqual(await signPhotos("fine divieto sorpasso"), []);
+  assert.deepEqual(shoulder.data.images.map(item=>item.italian), ["Banchina"]);
+  assert.equal(crossing.data.images[0].bangla, "রেলক্রসিং");
+  assert.equal(crossing.data.images[0].wordKey, undefined);
+  assert.deepEqual((await read({entryId:"tp0020_marciapiede"})).data.images, []);
+  const bike = studyChapters().find(ch=>ch.id==="4").topics.find(topic=>topic.title==="percorso biciclette");
+  assert.equal((await read({chapters:"4",entryId:bike.id})).data.images[0].italian, "Piste ciclabili");
+  const get = {action:"getStudyTopicPhoto",questionId:crossing.data.images[0].id};
+  assert.equal((await request({...attrs,...get}, "", "POST")).code, 401);
+  assert.equal((await read({...get,entryId:"tp0019_banchina"})).code,404);
+  assert.equal(downloads, 0);
+  const photo = await read(get);
+  assert.equal(photo.code,200);
+  assert.equal(photo.data.toString(),"photo");
+  assert.equal(downloads,1);
+  assert.equal(catalogues,1);
+});
+
 test("catalog artwork covers every chapter and never assigns a reference diagram to a quiz question", () => {
   const assetScope = { window: {} };
   runInNewContext(readFileSync(new URL("../study-chapter-art.js", import.meta.url), "utf8"), assetScope);

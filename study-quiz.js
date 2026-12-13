@@ -859,6 +859,7 @@
           reader: elements.reader, list: elements.list, learner: session.phone, topic: sharedTopic, summary: studyPageSummary,
           imageUrl: sharedTopic.figure ? assetUrl(sharedTopic.figure, "topic-cutout-v1") : window.MagicBookChapterArt.coverUrl(chapter),
           fullSource: sharedTopic.figure ? assetUrl(sharedTopic.figure) : "", requestFigureStudy,
+          requestPhoto: studyTopic ? (id, signal) => requestTopicPhoto(chapter, id, signal) : null,
           createTopicVideo: studyTopic && window.MagicQuizVideo ? host => topicVideoButton(chapter,
             {id: studyTopic, title: sharedTopic.title}, data.canUploadAudio === true, host) : null,
           stopAudio() { stopPlayback(); closeQuizBankAudioRecorder(); }
@@ -2894,6 +2895,29 @@
     if (url.searchParams.get('view') !== 'figures') return;
     for (const key of ['view', 'category', 'figure', 'q']) url.searchParams.delete(key);
     history.replaceState({ ...history.state, screen: 'study' }, '', url.pathname + url.search + url.hash);
+  }
+
+  async function requestTopicPhoto(chapter, id, signal) {
+    const current = getSession();
+    if (current?.phone !== session.phone || current?.deviceId !== session.deviceId) throw new Error("unauthorized");
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal.addEventListener("abort", abort, {once: true});
+    const timeout = setTimeout(abort, 18000);
+    try {
+      const response = await fetch(API, {
+        method: "POST", headers: authHeaders({json: true}), cache: "no-store", signal: controller.signal,
+        body: JSON.stringify({
+          action: id ? "getStudyTopicPhoto" : "getStudyTopicImages", chapters: String(chapter),
+          entryId: studyTopic, questionId: id, phone: session.phone, deviceId: session.deviceId
+        })
+      });
+      if (!response.ok) throw new Error("photo_unavailable");
+      return id ? await response.blob() : (await response.json()).images;
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", abort);
+    }
   }
 
   async function requestFigureStudy(action, params, options) {

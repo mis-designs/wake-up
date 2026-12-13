@@ -639,3 +639,9 @@ Parole ricorrenti is available to every signed-in learner studying an All Quiz c
 ## Video per argomento
 
 Il catalogo usa il ruolo verificato nella risposta esistente. Zero letture video per disegnare la griglia. Una lettura del video per argomento aperto dallo studente, riutilizzata per il play entro 60 secondi nella stessa pagina. In caso di errore si può riprovare. Le sorgenti di teoria, figure, quiz e argomenti si caricano solo nell’editor master e le richieste vengono annullate alla chiusura. La conferma salva sul singolo argomento soltanto il filmato selezionato, con la scelta dell’audio applicata al file. Un cambio di revisione richiede di ricaricare il video prima di sostituirlo.
+
+## Foto degli argomenti
+
+Aprendo un argomento di All Quiz, il lettore chiede una volta l’elenco delle foto collegate. Il server riutilizza per cinque minuti l’indice delle foto del dizionario. Gli abbinamenti usano i nomi dell’argomento, della lezione e della figura, le loro varianti e i collegamenti espliciti. Le parole che compaiono nelle singole domande non determinano le foto.
+
+Lo studente può consultare le foto. La galleria carica solo quella richiesta e conserva in memoria fino a otto foto durante la lezione. Cambiare foto o chiudere annulla il caricamento in corso. In caso di errore si può riprovare. Se manca la connessione durante la ricerca delle foto, il lettore ripete la ricerca al ritorno della rete. La chiusura riporta alle domande nello stesso punto.

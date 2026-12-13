@@ -669,3 +669,7 @@ In the All Quiz study reader, the lamp opens Parole ricorrenti for the current c
 ## Video nelle card di Studia quiz
 
 Nel capitolo 1, le intestazioni raggruppano le card direttamente nella griglia. Un tocco sull’argomento apre le domande. Il master verificato apre l’editor video dalla card e sceglie archivio o dispositivo, intervallo e audio. Lo studente vede il filmato salvato nella lezione.
+
+## Foto degli argomenti
+
+Nel lettore di un argomento, l’icona delle immagini su fondo verde chiaro sta tra «Teoria» e l’occhio. Si vede solo quando ci sono foto collegate. La galleria mostra la foto intera con il nome italiano e la traduzione bengalese disponibile. Frecce e contatore compaiono solo con più foto.

@@ -1,4 +1,5 @@
 import { studyWordCounts } from "../lib/study-word-counts.mjs";
+import { topicImages, serveTopicPhoto } from "../lib/study-topic-images.mjs";
 import { studyChapters, studyPage, studySelection, studyTopicVideoRow, allAudioIdentity } from "../lib/all-study.mjs";
 import { figureVideoPractice, drawAllQuiz, allQuizClaims, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
 import figureVideos from '../lib/figure-video.cjs';
@@ -1332,6 +1333,20 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "invalid_request" });
     }
 
+
+    if (action === "getStudyTopicImages" || action === "getStudyTopicPhoto") {
+      if (req.method !== "POST") return res.status(405).json({error: "method_not_allowed"});
+      const proof = verifySignedToken(accessToken, {phone, deviceId, purpose: "access"});
+      if (!proof.ok) return res.status(401).json({error: "unauthorized"});
+      if (!entryId) return res.status(400).json({error: "invalid_study_selection"});
+      const photos = await topicImages(studySelection(chapters, entryId));
+      if (action === "getStudyTopicImages") {
+        return res.status(200).json({images: photos.map(({id, italian, bangla, alt}) => ({id, italian, bangla, alt}))});
+      }
+      const photo = photos.find(image => image.id === questionId);
+      if (!photo) return res.status(404).json({error: "photo_not_found"});
+      return await serveTopicPhoto(photo, res);
+    }
 
     if (action === 'getStudyWords') {
       if (req.method !== 'POST') return res.status(405).json({error: 'method_not_allowed'});

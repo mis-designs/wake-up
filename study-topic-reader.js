@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const icons = {
+    photos: '<rect x="2.5" y="3.5" width="19" height="17" rx="3.5"/><circle cx="8" cy="9" r="1.8"/><path d="m3 17 4-4 3.5 3.5 5.5-6 5.5 5.5"/>',
     zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5M7.5 10.5h6m-3-3v6"/>',
     book: '<path d="M12 6c-3-2-6-2-10-1v13c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v13"/>',
     highlight: [
@@ -52,7 +53,82 @@
       }
     };
   }
-  function mount({ reader, list, learner, topic, imageUrl, fullSource, summary, requestFigureStudy, stopAudio, createTopicVideo }) {
+  function showPhotos(card, photos, requestPhoto, cache) {
+    card.classList.add("topic-gallery");
+    const stage = document.createElement("div");
+    stage.className = "topic-gallery-stage";
+    card.prepend(stage);
+    const caption = card.querySelector(".figure-detail-copy");
+    caption.setAttribute("aria-live", "polite");
+    const footer = card.querySelector("footer");
+    const counter = document.createElement("span");
+    let activeRequest, index = 0;
+    async function show(indexToShow) {
+      activeRequest?.abort();
+      activeRequest = new AbortController();
+      const {signal} = activeRequest;
+      index = indexToShow;
+      const photo = photos[index];
+      const title = photo.italian.charAt(0).toLocaleUpperCase("it") + photo.italian.slice(1);
+      caption.querySelector("h2").textContent = title;
+      caption.querySelector("p").textContent = photo.bangla || "";
+      counter.textContent = (index + 1) + " / " + photos.length;
+      stage.innerHTML = '<div class="magic-loading-indicator magic-loading-indicator--panel" role="status" aria-label="Caricamento immagine"><span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt=""></span></div>';
+      try {
+        let url = cache.get(photo.id);
+        if (!url) {
+          const blob = await requestPhoto(photo.id, signal);
+          if (signal.aborted) return;
+          url = URL.createObjectURL(blob);
+          if (cache.size >= 8) {
+            const oldest = cache.keys().next().value;
+            URL.revokeObjectURL(cache.get(oldest));
+            cache.delete(oldest);
+          }
+          cache.set(photo.id, url);
+        }
+        const picture = new Image();
+        picture.alt = photo.alt || title;
+        picture.src = url;
+        await picture.decode();
+        if (!signal.aborted) stage.replaceChildren(picture);
+      } catch {
+        if (signal.aborted) return;
+        if (cache.has(photo.id)) URL.revokeObjectURL(cache.get(photo.id));
+        cache.delete(photo.id);
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "topic-tool";
+        retry.textContent = "Riprova immagine";
+        retry.onclick = () => show(index);
+        stage.replaceChildren(retry);
+      }
+    }
+    if (photos.length > 1) {
+      const nav = document.createElement("nav");
+      nav.setAttribute("aria-label", "Immagini dell’argomento");
+      function arrow(step, label, className) {
+        const control = document.createElement("button");
+        control.type = "button";
+        control.className = className;
+        control.setAttribute("aria-label", label);
+        control.onclick = () => show((index + step + photos.length) % photos.length);
+        return control;
+      }
+      const prev = arrow(-1, "Immagine precedente", "tmm-nav-prev");
+      const next = arrow(1, "Immagine successiva", "tmm-nav");
+      nav.append(prev, counter, next);
+      footer.prepend(nav);
+      card.addEventListener("keydown", event => {
+        if (event.key === "ArrowRight") next.click();
+        if (event.key === "ArrowLeft") prev.click();
+      });
+    }
+    show(0);
+    return () => activeRequest.abort();
+  }
+
+  function mount({ reader, list, learner, topic, imageUrl, fullSource, summary, requestFigureStudy, requestPhoto, stopAudio, createTopicVideo }) {
     const life = new AbortController();
     const nav = document.querySelector(".study-header");
     const dock = document.createElement("section");
@@ -116,6 +192,31 @@
     const illustratedTheory = topic.figureId && !topic.illustrationOnly;
     if (topic.theory || illustratedTheory) tools.append(theory);
     tools.append(all);
+    const photoCache = new Map();
+    if (requestPhoto) {
+      const photos = button("Immagini · " + title, "photos", "topic-tool topic-photos");
+      photos.setAttribute("aria-haspopup", "dialog");
+      photos.hidden = true;
+      all.before(photos);
+      async function findPhotos() {
+        let items;
+        try {
+          items = await requestPhoto(null, life.signal);
+        } catch {
+          if (!life.signal.aborted && !navigator.onLine) {
+            window.addEventListener("online", findPhotos, {once: true, signal: life.signal});
+          }
+          return;
+        }
+        if (life.signal.aborted || !items?.length) return;
+        photos.hidden = false;
+        photos.onclick = () => window.MagicBookFigureDetail.open(null, photos, {
+          title, titleBn: topic.titleBn,
+          addContent: card => showPhotos(card, items, requestPhoto, photoCache)
+        });
+      }
+      void findPhotos();
+    }
     surface.append(smallAll);
     function openDetail(trigger, showTheory) {
       if (!window.MagicBookFigureDetail) return;
@@ -301,6 +402,8 @@
       destroy() {
         if (lessonVideo) { window.MagicQuizVideo.destroyButton(lessonVideo); lessonVideo.remove(); }
         life.abort(); obs.disconnect(); cancelAnimationFrame(frame);
+        for (const url of photoCache.values()) URL.revokeObjectURL(url);
+        photoCache.clear();
         stopVideo?.(); data?.clear(); origin.remove(); dock.remove();
         dismissHint?.(false);
         focusQuestion(null);

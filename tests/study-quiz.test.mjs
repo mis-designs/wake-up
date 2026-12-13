@@ -110,6 +110,16 @@ test("study chapter picker uses the layered performance-green visual system", ()
   assert.doesNotMatch(styles, /\.study-intro\s*\{[^}]*background:\s*#[0-9a-f]{3,8}\s*;/i);
 });
 
+function studyContentPolicy() {
+  const routes = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  return routes.headers.find(rule => rule.source === "/(.*)").headers
+    .find(header => header.key === "Content-Security-Policy")?.value || "";
+}
+
+test("the study viewer can show the authenticated topic photos as temporary local images", () => {
+  assert.match(studyContentPolicy(), /img-src[^;]*\bblob:/u);
+});
+
 test("the study intro keeps Hadi Rounded only on the large title and uses Adorsho Lipi for smaller Bangla text", () => {
   const page = readFileSync(new URL("../study-quiz.html", import.meta.url), "utf8");
   const source = readFileSync(new URL("../study-quiz.js", import.meta.url), "utf8");
@@ -119,8 +129,7 @@ test("the study intro keeps Hadi Rounded only on the large title and uses Adorsh
   const subtitleFont = readFileSync(new URL("../assets/fonts/adorsho-lipi/adorsho-lipi-regular.woff2", import.meta.url));
   const fallbackFont = readFileSync(new URL("../assets/fonts/ekushey-lal-sabuj/ekushey-lal-sabuj-regular.woff2", import.meta.url));
   const worker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
-  const routes = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
-  const policy = routes.headers[0].headers.find(header => header.key === "Content-Security-Policy")?.value || "";
+  const policy = studyContentPolicy();
 
   assert.match(page, /rel="preload" as="font" type="font\/woff2" href="\/assets\/fonts\/hadi-rounded\/hadi-rounded-regular\.woff2\?v=1" crossorigin/u);
   assert.match(page, /rel="preload" as="font" type="font\/woff2" href="\/assets\/fonts\/adorsho-lipi\/adorsho-lipi-regular\.woff2\?v=1" crossorigin/u);
