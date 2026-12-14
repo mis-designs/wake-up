@@ -5,6 +5,8 @@ import videoArchive from "../lib/video-archive.cjs";
 import { decodeQuizAudioUpload } from "../lib/quiz-audio-upload.mjs";
 import { buildQuizBankAttempt, gradeQuizBankAttempt, normalizeQuizBankSheet } from "../lib/quizbank-attempt.mjs";
 
+import english from "../lib/quiz-english.cjs";
+
 const actions = {
   GET: new Set(["catalog", "getStudyQuiz", "getQuiz", "getItalianAudio", "getBengaliAudio", "getTTS"]),
   POST: new Set(["getFigureVideo","getQuizVideo", "createQuizVideoUpload", "uploadQuizVideoChunk", "confirmQuizVideoUpload", "deleteQuizVideo", "cleanupQuizVideo", "saveQuizVideoThumbnail", "deleteQuizVideoThumbnail", "getQuizTheory", "getQuizTheoryAudio", "refreshQuizSession", "checkQuiz", "getQuizAudioStatus", "getQuizAudioBlob", "getQuizAudioPlayback", "saveQuizAudio"])
@@ -31,7 +33,7 @@ export default async function handler(req, res) {
       res.setHeader("X-Access-Token", access.accessToken);
       res.setHeader("X-Access-Token-Expires", String(access.accessTokenExpiresAt));
     }
-    if(data.action==='getFigureVideo')return res.status(200).json({...await serveFigureVideo(data.figure,req,res),...renewed});
+    if(data.action==='getFigureVideo')return res.status(200).json({...await serveFigureVideo(data.figure,req,res,role),...renewed});
     if (data.action === "refreshQuizSession") return res.status(200).json({ ok: true, role, canUploadAudio,
       ...quizBankSession(data, { role }), ...renewed });
     // Standalone word TTS has no archive identity; question TTS must pass the row guard.
@@ -63,9 +65,11 @@ export default async function handler(req, res) {
       }
     }
     if (data.action === "getQuiz") {
+      const attempt = buildQuizBankAttempt(withContentTokens(bank.sheets[sheet - 1]));
       return res.status(200).json({ ok: true, sheet, role, canUploadAudio, isAdmin: canUploadAudio,
         source: "quizbank", mode: "default", title: `QuizBank · Scheda ${sheet}`, timerMinutes: 20,
-        ...buildQuizBankAttempt(withContentTokens(bank.sheets[sheet - 1])), audioIndex, missingVideos, ...quizBankSession(data, { role }), ...renewed });
+        ...attempt, quiz: english.englishRows(attempt.quiz, role, req.query?.quizLanguage),
+        audioIndex, missingVideos, ...quizBankSession(data, { role }), ...renewed });
     }
     if (data.action === "checkQuiz") {
       // Authorization already validated JSON/body shape. Keep this QuizBank-only
@@ -82,7 +86,8 @@ export default async function handler(req, res) {
     }
     if (data.action === "getStudyQuiz") {
       return res.status(200).json({ ok: true, sheet, role, canUploadAudio,
-        quiz: withContentTokens(bank.sheets[sheet - 1]), audioIndex, missingVideos, ...quizBankSession(data, { role }), ...renewed });
+        quiz: english.englishRows(withContentTokens(bank.sheets[sheet - 1]), role, req.query?.quizLanguage),
+        audioIndex, missingVideos, ...quizBankSession(data, { role }), ...renewed });
     }
     const row = bank.byId.get(String(data.questionId || ""));
     if (!row) return res.status(404).json({ error: "quizbank_question_not_found" });

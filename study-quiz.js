@@ -809,6 +809,7 @@
         if (window.MagicStudyTopic) query.set("layout", "reader");
       }
       if (QUIZBANK_MODE) query.set("mediaIndex", "1");
+      if (!TRIAL_MODE) window.MagicQuizEnglish?.ask(query);
       const data = await fetchStudyJson(`${API}?${query}`, {
         headers: authHeaders(),
         cache: "no-store",
@@ -820,6 +821,7 @@
       quizSessionToken = String((TRIAL_MODE ? data.trialToken : data.quizSessionToken) || "");
       quizSessionTokenExpiresAt = Number((TRIAL_MODE ? data.trialTokenExpiresAt : data.quizSessionTokenExpiresAt) || 0);
       questions = Array.isArray(data.quiz) ? data.quiz : [];
+      if (!TRIAL_MODE) window.MagicQuizEnglish?.bind(questions);
       quizBankContentNoticeShown = false;
       if (QUIZBANK_MODE) {
         setQuizBankCapabilities(data);
@@ -1012,10 +1014,16 @@
     card.className = "study-question-card";
     card.dataset.questionIndex = String(index);
     card.dataset.search = String(question.question || "").toLocaleLowerCase("it-IT");
+    const english = Boolean(question.question_en);
+    if (english) {
+      card.dataset.search += " " + question.question_en.toLowerCase();
+      card.classList.add("study-english-mode");
+    }
 
     const main = document.createElement("div");
     main.className = "study-question-main";
     const answer = answerLabel(question.correct);
+    const verdict = english && answer ? (answer === "Vero" ? "True" : "False") : answer;
     if (!sharedTopic) {
       const meta = document.createElement("div");
       meta.className = "study-question-meta";
@@ -1031,11 +1039,17 @@
       }
       meta.appendChild(number);
       if (answer && QUIZBANK_MODE && window.MagicQuizBankSheet) {
-        main.appendChild(window.MagicQuizBankSheet.answerMark(answer === "Vero"));
+        const mark = window.MagicQuizBankSheet.answerMark(answer === "Vero");
+        if (english) {
+          mark.querySelector(".quizbank-answer-letter").textContent = "T";
+          mark.setAttribute("aria-label","Correct answer: " + verdict);
+        }
+        main.appendChild(mark);
       } else if (answer) {
         const badge = document.createElement("span");
         badge.className = `study-answer ${answer === "Vero" ? "is-true" : "is-false"}`;
-        if (allStudy) setSplitBadge(badge, "Risposta", answer);
+        if (english) setSplitBadge(badge, "Answer", verdict);
+        else if (allStudy) setSplitBadge(badge, "Risposta", answer);
         else badge.textContent = `RISPOSTA: ${answer.toUpperCase()}`;
         meta.appendChild(badge);
       }
@@ -1076,8 +1090,8 @@
     const text = document.createElement(sharedTopic ? "button" : "p");
     text.className = "study-question-text notranslate";
     text.translate = false;
-    text.lang = "it";
-    const sentence = String(question.question || "");
+    text.lang = english ? "en" : "it";
+    const sentence = String(question.question_en || question.question || "");
     if (sharedTopic) {
       const row = document.createElement("div");
       row.className = "topic-question-row";
@@ -1088,7 +1102,7 @@
       const wording = document.createElement("span");
       wording.textContent = sentence;
       text.append(number, wording);
-      text.setAttribute("aria-label", ["Domanda " + ordinal, sentence, answer].filter(Boolean).join(". "));
+      text.setAttribute("aria-label", [(english ? "Question " : "Domanda ") + ordinal, sentence, verdict].filter(Boolean).join(". "));
       const listen = document.createElement("button");
       listen.type = "button";
       listen.className = "topic-listen";
@@ -1097,7 +1111,11 @@
       const speaker = new Image(17, 17);
       speaker.alt = "";
       speaker.src = "/icons/italian_audio.svg";
-      listen.append(speaker);
+      if (english) {
+        listen.title = "Listen in English";
+        listen.setAttribute("aria-label","Listen in English · " + ordinal);
+        listen.textContent = "EN";
+      } else listen.append(speaker);
       listen.addEventListener("click", () => playTts(question, "it", listen, card));
       row.append(text, listen);
       if (answer) {
@@ -1106,7 +1124,13 @@
         mark.alt = "";
         mark.className = "topic-verdict";
         mark.src = answer === "Vero" ? "/icons/topic-vero.webp" : "/icons/topic-falso.webp?v=2";
-        row.append(mark);
+        if (english) {
+          const letter = document.createElement("span");
+          letter.className = "topic-verdict demo-verdict";
+          letter.textContent = verdict[0];
+          letter.setAttribute("aria-hidden","true");
+          row.append(letter);
+        } else row.append(mark);
       }
       main.append(row);
     } else {
@@ -1117,12 +1141,13 @@
     const actions = document.createElement("div");
     actions.className = "study-actions";
     const trialAudioAvailable = !TRIAL_MODE || question.trialAudioPreview === true;
-    const italian = actionButton("study-action-italian", "Italiano", "audio-action");
+    const italian = actionButton("study-action-italian", english ? "English" : "Italiano", "audio-action");
     italian.classList.toggle("is-trial-preview", TRIAL_MODE && trialAudioAvailable);
     italian.classList.toggle("is-trial-locked", TRIAL_MODE && !trialAudioAvailable);
     italian.setAttribute("aria-label", trialAudioAvailable
       ? `Ascolta in italiano la domanda ${ordinal}`
       : `Audio italiano Premium per la domanda ${ordinal}`);
+    if (english) italian.setAttribute("aria-label","Listen in English · " + ordinal);
     italian.addEventListener("click", () => {
       if (!trialAudioAvailable) window.location.href = trialOfferUrl("Audio italiano completo");
       else playTts(question, "it", italian, card);
@@ -1177,7 +1202,7 @@
       onOpen: () => { window.MagicQuizTheory?.close(); stopPlayback(); },
       request: (action, extra, signal) => requestStudyTheory(question, action, extra, signal)
     }), help);
-    if ((QUIZBANK_MODE || allStudy) && quizBankCanUploadAudio) {
+    if ((QUIZBANK_MODE || allStudy) && quizBankCanUploadAudio && !english) {
       const upload = document.createElement("button");
       upload.type = "button";
       upload.className = "quiz-audio-add quizbank-upload";
@@ -1547,8 +1572,10 @@
     const verifiedTranslation = String(help?.translation || "").trim();
     translation.classList.toggle("is-missing", !verifiedTranslation);
     translation.dataset.translationState = verifiedTranslation ? "ready" : "missing";
-    translation.textContent = verifiedTranslation || "Traduzione non disponibile al momento.";
+    translation.textContent = verifiedTranslation || (question.question_en
+      ? "Traduzione in bangla non disponibile al momento." : "Traduzione non disponibile al momento.");
     container.appendChild(translation);
+    if (question.question_en) window.MagicQuizEnglish?.original(container,question);
     if (verifiedTranslation && help?.translationSource === "automatic") {
       const note = document.createElement("small");
       note.className = "study-translation-source";
@@ -1814,6 +1841,7 @@
 
   function disposeStudyTts(playback) {
     if (!playback) return;
+    window.MagicQuizEnglish?.stop(playback.button);
     if (activeTtsPlayback === playback) activeTtsPlayback = null;
     wordTtsRequestId += 1;
     cancelTtsRequest();
@@ -2011,12 +2039,14 @@
       window.location.href = trialOfferUrl(language === "bn" ? "Audio Bengali completo" : "Audio italiano completo");
       return;
     }
-    const key = `${language}:${audioStatusKey(question)}`;
+    const english = language === "it" && question.question_en && window.MagicQuizEnglish;
+    const key = (english ? "en" : language) + ":" + audioStatusKey(question);
     if (activeTtsPlayback?.key === key) {
       stopStudyTts({ resume: false, reason: "manual" });
       return;
     }
     const { playback, requestId: ownRequest } = beginStudyTts(key, button);
+    if (english) return english.speak(question,button,resume=>completeStudyTts(playback,{resume}));
     try {
       let data = ttsCache.get(key);
       if (!data) {

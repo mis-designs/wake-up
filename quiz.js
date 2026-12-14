@@ -509,6 +509,7 @@ function buildQuizApiUrl(action, params = {}) {
 
   if (action === "getQuiz") {
     query.set("draw", createQuizDrawId());
+    window.MagicQuizEnglish?.ask(query);
     if (QUIZBANK_MODE) query.set("mediaIndex", "1");
   }
 
@@ -1406,7 +1407,7 @@ function invalidateSharedAudioAvailability(question) {
 function applySharedAudioAvailability(data, question, requestId) {
   if (requestId !== sharedAudioRequestId) return;
   updateQuizAudioAdminTool(data.available === true);
-  if (QUIZBANK_MODE) quizAudioAdminTools?.classList.toggle("hidden", !isAdmin || data.available !== false || data.temporaryUnavailable === true);
+  if (QUIZBANK_MODE) quizAudioAdminTools?.classList.toggle("hidden", !isAdmin || !!question.question_en || data.available !== false || data.temporaryUnavailable === true);
   if (data.available) {
     setSharedAudioVisibility(true);
     sharedAudioQuestion = {
@@ -1596,7 +1597,7 @@ function closeInlineAudioRecorder() {
 
 function openInlineAudioRecorder(event) {
   event?.stopPropagation();
-  if (!isAdmin || TRIAL_MODE || !quiz[current] || !window.MagicQuizAudioRecorder) return;
+  if (!isAdmin || TRIAL_MODE || !quiz[current] || quiz[current].question_en || !window.MagicQuizAudioRecorder) return;
   if (QUIZBANK_MODE && (quizAudioAdminTools?.classList.contains("hidden") || quizAudioAdd?.dataset.hasAudio === "true")) return;
   if (!inlineAudioRecorder) {
     const quizAudioRecorder = quizRecorderTemplate.content.firstElementChild.cloneNode(true);
@@ -1805,6 +1806,7 @@ function disposeGeneratedAudio(player, objectUrl) {
 
 function clearQuizTtsPlayback(kind) {
   if (kind === "it") {
+    window.MagicQuizEnglish?.stop(italianAudioBtn);
     italianAudioId += 1;
     cancelQuizTtsRequest("it");
     disposeGeneratedAudio(googleItalianAudio, googleItalianAudioUrl);
@@ -1951,6 +1953,10 @@ async function speakItalian() {
   const identityKey = QUIZBANK_MODE ? `${cacheKey}:${q.audioIdentityToken || ""}` : cacheKey;
   const focusToken = beginQuizTtsFocus("it", `quiz-question-it:${cacheKey}`);
   const myId = ++italianAudioId;
+  if (q.question_en && !TRIAL_MODE && window.MagicQuizEnglish) {
+    return window.MagicQuizEnglish.speak(q,italianAudioBtn,resume =>
+      completeQuizTts("it",focusToken,myId,{resume}));
+  }
   italianAudioBtn?.classList.add("is-loading");
   italianAudioBtn?.setAttribute("aria-busy", "true");
 
@@ -2501,6 +2507,7 @@ async function loadQuiz() {
       quizbankRevision = data.quizbankRevision;
     }
     quiz = data.quiz;
+    if (!TRIAL_MODE) window.MagicQuizEnglish?.bind(quiz);
     if (QUIZBANK_MODE) window.MagicQuizVideo?.applySheetIndex?.(quiz, data.missingVideos);
     if (QUIZBANK_MODE && data.audioIndex) {
       sharedAudioAvailabilityCache.clear();
@@ -2948,7 +2955,8 @@ function normalizeAnswerValue(value) {
   return null;
 }
 
-function answerLabel(value) {
+function answerLabel(value, english = false) {
+  if (english) return value === 1 ? "True" : value === 0 ? "False" : "Unanswered";
   if (value === 1) return "Vero";
   if (value === 0) return "Falso";
   return "Non risposta";
@@ -3031,6 +3039,7 @@ function getServerReviewItems(result = {}) {
     return {
       id:            q?.id ?? item.id ?? "",
       index:         qi + 1,
+      question_en:   q?.question_en,
       question:      q?.question || item.question || `Domanda ${qi + 1}`,
       figure:        q?.figure ?? item.figure ?? null,
       figureRotation: q?.figureRotation ?? item.figureRotation ?? 0,
@@ -3072,6 +3081,7 @@ function buildAnswerReview(result = {}) {
     return {
       id:            question.id ?? "",
       index:         index + 1,
+      question_en:   question.question_en,
       question:      question.question || `Domanda ${index + 1}`,
       figure:        question.figure ?? null,
       figureRotation: question.figureRotation || 0,
@@ -3179,7 +3189,7 @@ function renderReviewTranslationLoading(panel) {
   panel.append(status);
 }
 
-function renderReviewTranslationPanel(panel, help = {}) {
+function renderReviewTranslationPanel(panel, help = {}, item) {
   panel.replaceChildren();
   panel.dataset.helpState = help?.isPartial ? "partial" : "ready";
   panel.removeAttribute("aria-busy");
@@ -3259,6 +3269,7 @@ function renderReviewTranslationPanel(panel, help = {}) {
   wordsGroup.appendChild(words);
   panel.appendChild(wordsGroup);
   panel.appendChild(context);
+  window.MagicQuizEnglish?.original(panel,item);
 }
 
 function fallbackReviewTranslationHelp(item) {
@@ -3328,7 +3339,7 @@ async function toggleReviewTranslation(button, panel, item) {
     panel.replaceChildren();
     return;
   }
-  renderReviewTranslationPanel(panel, help);
+  renderReviewTranslationPanel(panel, help, item);
 
   if (timedOut && helpRequest) {
     const renderLateHelp = lateHelp => {
@@ -3338,7 +3349,7 @@ async function toggleReviewTranslation(button, panel, item) {
         || !panel.isConnected
         || button.getAttribute("aria-expanded") !== "true"
       ) return;
-      renderReviewTranslationPanel(panel, lateHelp);
+      renderReviewTranslationPanel(panel, lateHelp, item);
     };
 
     void helpRequest.then(renderLateHelp).catch(() => {});
@@ -3427,15 +3438,22 @@ function renderAnswerReview(items = []) {
 
     const status = document.createElement("span");
     status.className = "modal-review-status";
-    status.textContent = item.isCorrect ? "Corretta" : isUnanswered ? "Non risp." : "Sbagliata";
+    status.textContent = item.question_en
+      ? (item.isCorrect ? "Correct" : isUnanswered ? "Unanswered" : "Incorrect")
+      : (item.isCorrect ? "Corretta" : isUnanswered ? "Non risp." : "Sbagliata");
 
     const title = document.createElement("strong");
     title.className = "modal-review-question";
-    title.textContent = `${item.index}. ${item.question}`;
+    title.textContent = item.index + ". " + (item.question_en || item.question);
+    if (item.question_en) title.lang = "en";
 
     const answersText = document.createElement("p");
     answersText.className = "modal-review-answer";
-    answersText.textContent = isUnanswered
+    if (item.question_en) {
+      status.lang = answersText.lang = "en";
+      answersText.textContent = (isUnanswered ? "" : "Your answer · " + answerLabel(item.userAnswer,true) + "  |  ")
+        + "Correct answer · " + answerLabel(item.correctAnswer,true);
+    } else answersText.textContent = isUnanswered
       ? `Non risposta | Corretta: ${answerLabel(item.correctAnswer)}`
       : `La tua risposta: ${answerLabel(item.userAnswer)} | Corretta: ${answerLabel(item.correctAnswer)}`;
 
@@ -3643,6 +3661,7 @@ function updateAdminCorrectDots(question) {
     slot.classList.add("is-visible");
     slot.setAttribute("role", "note");
     slot.setAttribute("aria-label", `Risposta corretta per Admin: ${answerLabel(optionValue)}`);
+    if (question.question_en) slot.setAttribute("aria-label", "Correct answer · " + answerLabel(optionValue,true));
     slot.appendChild(dot);
   });
 }
@@ -3654,11 +3673,13 @@ function showQuestion() {
   window.dispatchEvent(new Event("magicbook:quiz-question-change"));
   markLearningQuestionVisible();
   if (inlineAudioQuestion && inlineAudioQuestion !== q) closeInlineAudioRecorder();
-  quizAudioAdminTools?.classList.toggle("hidden", !isAdmin || TRIAL_MODE);
+  quizAudioAdminTools?.classList.toggle("hidden", !isAdmin || TRIAL_MODE || !!q.question_en);
   updateQuizAudioAdminTool(false);
   const veroBtn = document.getElementById("vero");
   const falsoBtn = document.getElementById("falso");
-  document.getElementById("question").innerText = q.question;
+  if (!TRIAL_MODE && window.MagicQuizEnglish && (q.question_en !== undefined || document.documentElement.classList.contains("quiz-english-mode"))) {
+    window.MagicQuizEnglish.present(q,italianAudioBtn);
+  } else document.getElementById("question").innerText = q.question;
   const position = document.getElementById("atlas-question-position");
   if (position && document.documentElement.classList.contains("android-webview")) {
     position.hidden = false;

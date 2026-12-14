@@ -9,7 +9,8 @@
   }catch{return{};}
  }
  async function lookupOnce(figure,options,signal,force=false){
-  const auth=credentials(options.allBooks),endpoint=options.allBooks?'/api/quiz':location.pathname.includes('quizbank')?'/api/quizbank':'/api/quiz';
+  const auth=credentials(options.allBooks);
+  const endpoint=(options.allBooks?'/api/quiz':location.pathname.includes('quizbank')?'/api/quizbank':'/api/quiz')+languageQuery(options);
   if(!auth.phone||!auth.deviceId||!auth.accessToken)return{available:false};
   const key=endpoint+':'+auth.accessToken+':'+figure,hit=cache.get(key);if(!force&&hit&&hit.expires>Date.now())return hit.value;
   const response=await fetch(endpoint,{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth.accessToken},body:JSON.stringify({action:'getFigureVideo',phone:auth.phone,deviceId:auth.deviceId,figure})});
@@ -18,8 +19,11 @@
   if(value.accessToken){try{const prefix=options.allBooks?'allBooks.':'';localStorage.setItem(prefix+'accessToken',value.accessToken);localStorage.setItem(prefix+'accessTokenExpiresAt',String(value.accessTokenExpiresAt||''));}catch{}}
   cache.set(key,{value,expires:Date.now()+60000});while(cache.size>64)cache.delete(cache.keys().next().value);return value;
  }
+ function languageQuery(options) {
+  return !options.allBooks && root.MagicQuizEnglish?.enabled() ? '?quizLanguage=en' : '';
+ }
  function lookup(figure,options,signal,force=false){
-  const key=(options.allBooks?'all':location.pathname.includes('quizbank')?'bank':'magic')+':'+credentials(options.allBooks).accessToken+':'+figure;
+  const key=(options.allBooks?'all':location.pathname.includes('quizbank')?'bank':'magic')+languageQuery(options)+':'+credentials(options.allBooks).accessToken+':'+figure;
   let task=pending.get(key);
   if(!task){const controller=new AbortController();task={controller,users:0};task.promise=lookupOnce(figure,options,controller.signal,force).finally(()=>{if(pending.get(key)===task)pending.delete(key);});pending.set(key,task);}
   task.users++;
@@ -33,7 +37,7 @@
  }
  const removed=new MutationObserver(()=>{for(const binding of inlineBindings)if(!binding.trigger.isConnected)binding.dispose();});removed.observe(document.body,{childList:true,subtree:true});
  function close(fromHistory=false){
-  if(!active)return;const s=active;active=null;s.controller.abort();s.video.pause();s.video.removeAttribute('src');s.video.load();
+  if(!active)return;const s=active;active=null;s.controller.abort();s.stopPractice?.();s.video.pause();s.video.removeAttribute('src');s.video.load();
   if(s.audioToken)void root.MagicAudioFocus?.completeTransient(s.audioToken,{resume:false});s.unmount();
   if(!fromHistory&&history.state?.figureVideoPlayer===s.key){returning=true;history.back();}
  }
@@ -64,6 +68,23 @@
     art.parentElement.hidden = true;
   }
   const hasQuiz = Boolean(practice?.question && typeof practice.correct === 'boolean');
+  const english = practice?.question_en && root.MagicQuizEnglish?.enabled() && root.MagicQuizEnglish;
+  if (english) {
+    english.bind([practice]);
+    question.lang = 'en';
+    choices.forEach(button => { button.textContent = button.value === 'true' ? 'True' : 'False'; });
+    const listen = document.createElement('button');
+    listen.type = 'button';
+    listen.className = 'fvp-replay';
+    listen.textContent = 'Listen in English';
+    const stop = () => { english.stop(listen); listen.classList.remove('is-playing'); };
+    listen.onclick = () => {
+      if (listen.classList.contains('is-playing')) stop();
+      else english.speak(practice,listen,stop);
+    };
+    exercise.append(listen);
+    active.stopPractice = stop;
+  }
   video.addEventListener('ended', () => {
     if (!video.isConnected) return;
     video.hidden = true;
@@ -79,7 +100,7 @@
   });
   start.onclick = () => {
     start.hidden = intro.hidden = title.hidden = true;
-    question.textContent = practice.question;
+    question.textContent = english ? practice.question_en : practice.question;
     exercise.hidden = false;
     question.focus({preventScroll:true});
   };
@@ -92,9 +113,11 @@
     }
     result.textContent = right ? 'Corretto! উত্তরটি সঠিক।' :
       (practice.correct ? 'La risposta corretta è Vero.' : 'La risposta corretta è Falso.');
+    if (english) result.textContent = right ? 'Correct!' : (practice.correct ? 'The correct answer is True.' : 'The correct answer is False.');
     replay.focus({preventScroll:true});
   };
   replay.onclick = () => {
+    active?.stopPractice?.();
     panel.hidden = true;
     video.hidden = false;
     video.currentTime = 0;

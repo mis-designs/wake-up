@@ -3,6 +3,26 @@ const CURATED_TRANSLATION_ROWS = Object.freeze([
     id: "q00149",
     question: "La carreggiata non comprende le piste ciclabili",
     translation: "গাড়ি চলার অংশের মধ্যে সাইকেল চলার পথ অন্তর্ভুক্ত নয়।"
+  }),
+  Object.freeze({
+    id: "q00287",
+    question: "Le autocaravan (camper) sono rimorchi",
+    translation: "ক্যাম্পার এক ধরনের ট্রেলার।"
+  }),
+  Object.freeze({
+    id: "q00288",
+    question: "Le autocaravan (camper) sono veicoli destinati ai lavori agricoli",
+    translation: "ক্যাম্পার হলো কৃষিকাজের জন্য তৈরি যানবাহন।"
+  }),
+  Object.freeze({
+    id: "q00289",
+    question: "Le autocaravan (camper) sono veicoli destinati alla costruzione e alla manutenzione di opere stradali",
+    translation: "ক্যাম্পার হলো রাস্তা নির্মাণ ও রক্ষণাবেক্ষণের জন্য তৈরি যানবাহন।"
+  }),
+  Object.freeze({
+    id: "q00290",
+    question: "Sulle autocaravan (camper) è possibile viaggiare in piedi, solo per brevi tratti",
+    translation: "ক্যাম্পারে দাঁড়িয়ে ভ্রমণ করা যায়, তবে শুধু অল্প দূরত্বের জন্য।"
   })
 ]);
 

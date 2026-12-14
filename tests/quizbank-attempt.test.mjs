@@ -179,6 +179,13 @@ test("API gates both actions before archive, grades transiently and preserves se
   assert.equal((await call("checkQuiz", { answers })).body.error, "quizbank_invalid_revision");
   const admin = await call("getQuiz", {}, { who: adminPhone, role: "admin" });
   assert.equal(admin.body.isAdmin, true); assert.equal(admin.body.canUploadAudio, true);
+  for (const action of ["getQuiz", "getStudyQuiz"]) {
+    const demo = await call(action, {quizLanguage:"en"}, {who:adminPhone,role:"admin"});
+    assert.ok(demo.body.quiz.every(row => Object.hasOwn(row,"question_en")));
+    if (action === "getQuiz") assert.equal(demo.body.quizbankRevision, data.quizbankRevision);
+    const ordinary = await call(action, {quizLanguage:"en",role:"admin"});
+    assert.ok(ordinary.body.quiz.every(row => !Object.hasOwn(row,"question_en")));
+  }
   assert.equal(storageReads, 1, "attempt and study reuse the archive cache");
   grant = false;
   for (const action of ["getQuiz", "checkQuiz"]) {

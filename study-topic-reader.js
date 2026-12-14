@@ -191,6 +191,11 @@
     theory.onclick = () => openDetail(theory, true);
     const illustratedTheory = topic.figureId && !topic.illustrationOnly;
     if (topic.theory || illustratedTheory) tools.append(theory);
+    const lessonVideo = createTopicVideo?.(reader);
+    if (lessonVideo) {
+      lessonVideo.classList.add("fvp-action", "study-lesson-video");
+      tools.append(lessonVideo);
+    }
     tools.append(all);
     const photoCache = new Map();
     if (requestPhoto) {
@@ -300,11 +305,6 @@
       });
     }
     reader.prepend(origin, dock);
-    const lessonVideo = createTopicVideo?.(reader);
-    if (lessonVideo) {
-      lessonVideo.classList.add("study-lesson-video");
-      list.before(lessonVideo);
-    }
     reader.classList.add("shared-topic");
     if (topic.figureId) stopVideo = window.MagicFigureVideo?.attach({
       figure: topic.figureId, image, title, before: all, buttonClass: "topic-tool topic-video", quiet: true

@@ -510,7 +510,9 @@
     if (enabled) {
       questionScrollBeforeHelp = questionScroller.scrollTop;
       quizWasInert = quizSurface.hasAttribute("inert");
-      helpQuestion.textContent = currentQuestion()?.question || questionText.textContent;
+      const current = currentQuestion();
+      helpQuestion.textContent = current?.question_en || current?.question || questionText.textContent;
+      helpQuestion.lang = current?.question_en ? 'en' : 'it';
       helpSource.hidden = false;
       if (getFigureKey(currentQuestion()) && figureWrap) {
         // Move the existing protected figure, never refetch or clone a stale URL.
@@ -600,7 +602,7 @@
     translationStatus.classList.remove("is-loading");
     translationStatus.textContent = verifiedTranslation
       ? (help?.translationSource === "automatic" ? "Traduzione automatica di backup." : "")
-      : "Traduzione non disponibile al momento.";
+      : (question.question_en ? "Traduzione in bangla non disponibile al momento." : "Traduzione non disponibile al momento.");
     renderContext(help);
     renderWords(help?.words || []);
   }

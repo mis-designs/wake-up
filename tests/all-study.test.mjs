@@ -159,6 +159,35 @@ test("every All Books row has a topic, unique id, graded answer and Bengali tran
   }
   assert.equal(ids.size,7139);
 });
+test("English is opt-in and requires a signed, allow-listed admin or master across quiz and study", async t => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({success:true,Quiz_bank:1}));
+  for (const attrs of [
+    {action:"getStudyQuiz", chapters:"1"},
+    {action:"getAllStudyPage", chapters:"1"},
+    {action:"getQuiz", mode:"allstudy", chapters:"1"},
+    {action:"getQuiz", mode:"allquiz", chapters:"1"},
+    {action:"getQuiz", mode:"exam80"},
+    {action:"getQuiz", chapters:"1"}
+  ]) {
+    const english = {...attrs,quizLanguage:"en",role:"admin",master:true};
+    const forged = await request(english, "forged");
+    // When the independent device validation succeeds it may renew as a user.
+    assert.ok(forged.code===401 || (forged.code===200 && forged.data.quiz.every(q=>!("question_en" in q))));
+    for (const [query, access, allowed] of [
+      [attrs, token("admin"),false], [english,token("user"),false],
+      [english,token("admin"),true], [english,token("admin",true),true]
+    ]) {
+      const {code,data} = await request(query,access);
+      assert.equal(code,200,JSON.stringify([attrs,data.error]));
+      assert.ok(data.quiz.length);
+      for (const row of data.quiz) {
+        assert.ok(row.question);
+        assert.equal(Object.hasOwn(row,"question_en"),allowed);
+        if (allowed) assert.ok(row.question_en?.trim(),row.id);
+      }
+    }
+  }
+});
 test("catalog, study and practice accept signed member sessions; audio writes require Master admin", async () => {
   for (const [attrs,method] of [[{action:"getAllStudyCatalog"}],[{action:"getAllStudyPage",chapters:"1"}],
     [{action:"getQuiz",mode:"allstudy",chapters:"1"}],[{action:"saveQuizAudio",questionId:"all_0_0"},"POST"],

@@ -48,7 +48,9 @@
 
     function close() {
       if (!active) return;
+      const original = translationBody.querySelector(".demo-original");
       originalNodes.forEach(node => content.appendChild(node));
+      if (original) content.querySelector("#quiz-help-source").after(original);
       columns.remove();
       words.querySelectorAll(".quiz-help-word-bn").forEach(node => node.remove());
       workspace.classList.remove("is-inline-desktop", "has-topic-figure");
@@ -68,6 +70,8 @@
         workspace.classList.toggle("has-topic-figure", !!hasFigure());
         keywordsButton.setAttribute("aria-expanded", "true");
         translationBody.append(translation, status);
+        const original = content.querySelector(".demo-original");
+        if (original) translationBody.prepend(original);
         wordBody.append(words, detail, context);
         content.appendChild(columns);
         words.querySelectorAll(".quiz-help-word").forEach(showMeaning);

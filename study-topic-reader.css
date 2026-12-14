@@ -58,6 +58,29 @@
 .topic-compact .topic-caption p { font-size: .73rem; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topic-tools { position: absolute; inset-inline: 5px; display: flex; justify-content: center; align-items: center; gap: .4rem; }
 .topic-tools .figure-video-status:empty { display: none; }
+/* Same scalloped mask as the QuizBank figure player. Keep the whole 44px target. */
+.topic-tools .study-lesson-video {
+  width: 44px; height: 44px; flex: 0 0 44px; margin: 0; padding: 0;
+  color: #fff; font-size: 0; border-radius: 50%;
+}
+.topic-tools .study-lesson-video::before {
+  inset: 1px; background: var(--quizbank-accent, #d91c37);
+}
+.topic-tools .study-lesson-video:is(:hover, :focus-visible)::before { background: #b8132c; }
+.topic-tools .study-lesson-video > span:not(.quiz-video-upload-icon),
+.topic-tools .study-lesson-video > svg { display: none; }
+.topic-tools .study-lesson-video:has(> svg)::after {
+  content: ""; width: 14px; height: 16px; margin-left: 3px;
+  background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.topic-tools .study-lesson-video:not(:has(> svg, > .quiz-video-upload-icon))::after {
+  content: "↻"; position: absolute; inset: 0; display: grid; place-items: center;
+  font: 700 22px/1 system-ui;
+}
+@media (forced-colors: active) {
+  .topic-tools .study-lesson-video { forced-color-adjust: none; color: ButtonFace; }
+  .topic-tools .study-lesson-video::before { background: ButtonText !important; }
+}
 .topic-tool,.topic-zoom,.topic-mini-all {
   display: inline-flex; align-items: center; justify-content: center; gap: .34rem; min-height: 44px;
   min-width: 44px; margin: 0; border: 1px solid #c6d9cd; border-radius: 14px;
@@ -105,6 +128,18 @@
 .topic-gallery nav button:is(:hover,:focus-visible) { background: #164b38; color: white; }
 @media (max-width: 380px) {
   .topic-tools:has(.topic-photos:not([hidden])) .topic-video::after { content: none; }
+}
+@media (max-width: 420px) {
+  .topic-tools:has(.study-lesson-video:not([hidden])) .topic-video { padding: 0; }
+  .topic-tools:has(.study-lesson-video:not([hidden])) .topic-video::after { content: none; }
+}
+@media (max-width: 359px) {
+  .topic-tools:has(.study-lesson-video:not([hidden])):has(.topic-video:not([hidden])) {
+    gap: 4px;
+  }
+  .topic-tools:has(.study-lesson-video:not([hidden])):has(.topic-video:not([hidden])) .topic-tool:first-child {
+    padding: 0; font-size: 0; gap: 0;
+  }
 }
 .topic-dock [aria-pressed="false"] .topic-eye-on,
 .topic-dock [aria-pressed="true"] .topic-eye-off { display: none; }

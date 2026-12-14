@@ -18,7 +18,8 @@ test('phone help has one viewport reader while the same disclosure stays inline 
 });
 
 test('source question is plain text and the existing protected figure is moved and restored',()=>{
-  assert.match(help,/helpQuestion.textContent = currentQuestion\(\)\?\.question/);
+  assert.match(help,/const current = currentQuestion\(\);\s+helpQuestion\.textContent = current\?\.question_en \|\| current\?\.question \|\| questionText\.textContent;/);
+  assert.match(help,/helpQuestion\.lang = current\?\.question_en \? 'en' : 'it';/);
   assert.match(help,/if \(getFigureKey\(currentQuestion\(\)\) && figureWrap\)/);
   assert.match(help,/helpSource.appendChild\(figureWrap\)/);
   assert.match(help,/figureHome.after\(figureWrap\)/);

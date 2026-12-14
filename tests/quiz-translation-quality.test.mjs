@@ -10,6 +10,20 @@ import {
 import { isExactCatalogQuestion } from "../api/quiz.js";
 
 const targetQuestion = "La carreggiata non comprende le piste ciclabili";
+test("the camper statements use the same reviewed wording for study and Bengali audio", () => {
+  const catalog = JSON.parse(readFileSync(new URL("../api/_video-gallery-allbooks.json", import.meta.url)));
+  const { questions } = JSON.parse(readFileSync(new URL("../api/_all-study.json", import.meta.url)));
+  const reviewedIds = ["q00287", "q00288", "q00289", "q00290"];
+  for (const id of reviewedIds) {
+    const [key, [, , translation]] = Object.entries(questions).find(([, row]) => row[0] === id);
+    const row = catalog.find(entry => entry.id === key);
+    assert.equal(row.correct, false);
+    assert.equal(getCuratedQuizTranslation({ question: row.question }), translation);
+  }
+  assert.equal(getCuratedQuizTranslation({ id: "qb_s02_q11",
+    question: "Le autocaravan (camper) sono veicoli destinati ai lavori agricoli" }),
+    "ক্যাম্পার হলো কৃষিকাজের জন্য তৈরি যানবাহন।");
+});
 const targetTranslation = "গাড়ি চলার অংশের মধ্যে সাইকেল চলার পথ অন্তর্ভুক্ত নয়।";
 const tatsQuestion = "I rimorchi T.A.T.S. sono destinati al trasporto di attrezzature che non devono costituire oggetto di commercio, ma essere impiegate solo per il tempo libero";
 
@@ -105,5 +119,12 @@ test("study mode treats synchronized V3 translations as authoritative before aut
   assert.match(source, /if \(verifiedTranslation && help\?\.translationSource === "automatic"\)[\s\S]*?note\.textContent = "Traduzione automatica"/);
   assert.doesNotMatch(source, /loadOnDemandTranslation/);
   assert.match(source, /requestIdleCallback\(prewarmHelpLibrary/);
-  assert.doesNotMatch(source, /REMOTE_HELP_TIMEOUT_MS|Promise\.race/);
+  assert.doesNotMatch(source, /REMOTE_HELP_TIMEOUT_MS/);
+  // The audio player has a separate startup deadline. Only translation loading must wait for V3.
+  const start = source.indexOf("async function loadHelpLibrary(");
+  const end = source.indexOf("function explanationDuration(", start);
+  assert.ok(start >= 0 && end > start);
+  const help = source.slice(start, end);
+  assert.match(help, /async function getQuestionHelp\(/);
+  assert.doesNotMatch(help, /Promise\.race/);
 });

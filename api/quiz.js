@@ -48,6 +48,7 @@ const require = createRequire(import.meta.url);
 const classroom = require('../lib/classroom.cjs');
 const classroomTopics = createWorkCache({maxEntries:128,ttlMs:5*60*1000});
 const quizVideo = require('../lib/quiz-video.cjs');
+const {englishRows} = require('../lib/quiz-english.cjs');
 const masterAdmin = require('../lib/master-admin.cjs');
 export function isQuizVideoMaster(data) {
   const proof = verifySignedToken(data.accessToken, { phone: data.phone, deviceId: data.deviceId, purpose: 'access' });
@@ -66,12 +67,14 @@ export async function serveQuizVideo({ action, row, master, owner, video, allowF
     return await quizVideo.runRequest({ action, row, master, allowFigureRead, owner, data: video, signal: controller.signal, streamCut });
   } finally { clearTimeout(timer); req.removeListener?.('aborted', abort); res.removeListener?.('close', onClose); }
 }
-export async function serveFigureVideo(figure, req, res) {
+export async function serveFigureVideo(figure, req, res, role) {
   const match=/^(?:fig)?([1-9][0-9]{0,4})$/.exec(String(figure||''));
   const row=match&&figureVideos.resolveFigureVideoRow('fv_'+match[1]);
   if(!row)return {available:false};
   const video = await serveQuizVideo({action:'getQuizVideo',row,master:false,allowFigureRead:true},req,res);
-  return video.available ? { ...video, practice: figureVideoPractice(row.number) } : video;
+  if (!video.available) return video;
+  const practice = figureVideoPractice(row.number);
+  return { ...video, practice: practice && englishRows([practice],role,req.query?.quizLanguage)[0] };
 }
 const {
   QUIZ_AUDIO_IDENTITY_VERSION,
@@ -1438,7 +1441,8 @@ export default async function handler(req, res) {
           .map(({id, question, figure, chapter}) => ({id, question, figure, chapter, hasSharedAudioSource: true}))
       };
       const session = createSignedToken({phone, deviceId, purpose:"quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(result.quiz)});
-      return res.status(200).json({...result, canUploadAudio, ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
+      return res.status(200).json({...result, quiz:englishRows(result.quiz,access.role,req.query?.quizLanguage),
+        canUploadAudio, ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
     }
     if (req.method === 'POST' && (classroom.actions.has(action) || classroom.isTheoryVideo(action,questionId))) {
       if (!isQuizVideoMaster({phone, deviceId, accessToken})) return res.status(403).json({error:'master_admin_required'});
@@ -1453,7 +1457,7 @@ export default async function handler(req, res) {
       if(!proof.ok&&!(proof.signatureValid&&proof.error==='token_expired'))return res.status(401).json({error:'unauthorized'});
       const {access}=await requireQuizAudioAccess({phone,deviceId,accessToken});
       res.setHeader('Cache-Control','private, no-store');
-      return res.status(200).json({...await serveFigureVideo(figure,req,res),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
+      return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
     }
     if (req.method === 'POST' && ['getVideoGallery','getFigureVideoGallery'].includes(action)) {
       if (!isQuizVideoMaster({ phone, deviceId, accessToken })) return res.status(403).json({ error: 'master_admin_required' });
@@ -1614,7 +1618,7 @@ export default async function handler(req, res) {
         const quiz = drawAllQuiz(chapters, shuffleQuestions);
         const session = createSignedToken({ phone, deviceId, purpose: "quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(quiz) });
         const title = !chapters ? "All Quiz · Mix" : String(chapters).includes(",") ? "All Quiz · Multi" : "All Quiz · Cap. " + chapters;
-        return res.status(200).json({ quiz, title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
+        return res.status(200).json({ quiz: englishRows(quiz, access.role, req.query?.quizLanguage), title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
           ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
       }
       const modeConfig = getExamModeConfig(mode);
@@ -1642,7 +1646,7 @@ export default async function handler(req, res) {
       });
 
       return res.status(200).json({
-        quiz: quizWithAudioTokens,
+        quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
         isAdmin: admin,
         mode: modeConfig?.mode || "default",
         title: modeConfig?.title || "Quiz",
@@ -1723,7 +1727,7 @@ export default async function handler(req, res) {
         ok: true,
         chapter,
         count: quiz.length,
-        quiz: quizWithAudioTokens,
+        quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
         canPracticeStudyChapter: true,
         quizSessionToken: quizSession.token,
         quizSessionTokenExpiresAt: quizSession.expiresAt,

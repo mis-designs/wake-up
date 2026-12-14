@@ -672,4 +672,8 @@ Nel capitolo 1, le intestazioni raggruppano le card direttamente nella griglia. 
 
 ## Foto degli argomenti
 
-Nel lettore di un argomento, l’icona delle immagini su fondo verde chiaro sta tra «Teoria» e l’occhio. Si vede solo quando ci sono foto collegate. La galleria mostra la foto intera con il nome italiano e la traduzione bengalese disponibile. Frecce e contatore compaiono solo con più foto.
+Nel lettore di un argomento, dopo «Teoria» vengono il video dell’argomento, le immagini e l’occhio. Il video usa la sagoma a rosetta di QuizBank in rosso #d91c37, con il triangolo Play bianco centrato e un’area di tocco di 44 px. L’icona delle immagini su fondo verde chiaro si vede solo quando ci sono foto collegate. La galleria mostra la foto intera con il nome italiano e la traduzione bengalese disponibile. Frecce e contatore compaiono solo con più foto.
+
+## Anteprima dei quiz in inglese
+
+Solo Admin e Master Admin vedono il selettore «EN · Inglese» in alto a destra sulla home. Su telefono resta la sigla EN. Il verde indica la selezione attiva. Le domande in inglese riportano «EN · DEMO» e i comandi di risposta diventano True e False. Nella lettura compatta restano EN, T e F. La traduzione mostra anche il testo italiano originale. Il cambio di lingua mantiene disponibili gli aiuti in bangla.

@@ -638,6 +638,8 @@ Nel menu All Quiz ogni capitolo usa la propria immagine. Tutto il capitolo e i s
 Parole ricorrenti is available to every signed-in learner studying an All Quiz chapter or topic. Count each Italian word once per question in the complete selection and show words appearing in at least two questions. Opening the lamp loads the counts once per selection. Filtering, searching and reopening reuse them. Closing cancels an outstanding request and returns focus to the lamp.
 ## Video per argomento
 
+Il comando «Guarda video» è nella fila di icone sotto il titolo dell’argomento, tra «Teoria» e le immagini. Il nome accessibile comprende il titolo dell’argomento. Per gli studenti il Play compare solo se è disponibile un video. In caso di errore compare la freccia per riprovare. Il caricamento resta riservato al master. Il video della figura rimane un comando distinto.
+
 Il catalogo usa il ruolo verificato nella risposta esistente. Zero letture video per disegnare la griglia. La disponibilità del video per l’argomento aperto si riutilizza per 60 secondi nella stessa pagina. L’editor master salva per i video di teoria, figure, quiz e argomenti solo sorgente, versione, intervallo e audio. Solo un file dal dispositivo richiede un caricamento. «Guarda video» richiede al server il solo intervallo autorizzato, senza duplicare il filmato in archivio. La chiusura interrompe la lettura. Se l’originale cambia, il master deve verificare e confermare la nuova selezione.
 
 ## Foto degli argomenti
@@ -645,3 +647,11 @@ Il catalogo usa il ruolo verificato nella risposta esistente. Zero letture video
 Aprendo un argomento di All Quiz, il lettore chiede una volta l’elenco delle foto collegate. Il server riutilizza per cinque minuti l’indice delle foto del dizionario. Gli abbinamenti usano i nomi dell’argomento, della lezione e della figura, le loro varianti e i collegamenti espliciti. Le parole che compaiono nelle singole domande non determinano le foto.
 
 Lo studente può consultare le foto. La galleria carica solo quella richiesta e conserva in memoria fino a otto foto durante la lezione. Cambiare foto o chiudere annulla il caricamento in corso. In caso di errore si può riprovare. Se manca la connessione durante la ricerca delle foto, il lettore ripete la ricerca al ritorno della rete. La chiusura riporta alle domande nello stesso punto.
+
+## Inglese per dimostrazioni
+
+La scelta è facoltativa, legata alla scheda e all’accesso corrente. Il server include la traduzione della domanda solo nella normale risposta a un amministratore verificato che ha richiesto la modalità inglese. La sessione master ha gli stessi permessi di anteprima. I ruoli indicati dal client non concedono accesso. I testi inglesi non entrano nella cache pubblica, nei punteggi, nella cronologia persistente o nelle chiavi audio. La lettura su richiesta usa la sintesi vocale inglese del dispositivo. Se manca una voce compatibile viene mostrato un avviso.
+
+Il catalogo privato usa l’impronta SHA-256 della frase italiana con spazi normalizzati e Unicode NFC. Una frase nuova o modificata resta in italiano fino all’inserimento della traduzione. Per ogni modifica verificare anche la polarità delle affermazioni false e i valori numerici. Le traduzioni automatiche sono dimostrative e richiedono revisione didattica prima di un eventuale uso con gli studenti.
+
+Le bozze sono state prodotte localmente con [OPUS-MT tc-big-it-en di Helsinki-NLP](https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-it-en) nella [conversione CTranslate2 di VoragoStudios](https://huggingface.co/VoragoStudios/gct-opus-mt-tc-big-it-en-ct2) e riviste in parte per la terminologia stradale. [Licenza del modello CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Il modello non è incluso nell’app.

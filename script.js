@@ -1633,6 +1633,7 @@ function setupLoginUI() {
  * LOGOUT
  ***********************/
 function logout(showLogin = true, reason = "revoked") {
+  window.MagicQuizEnglish?.reset();
   if (accessValidationTimer) {
     clearInterval(accessValidationTimer);
     accessValidationTimer = null;
@@ -3390,6 +3391,7 @@ function showHome() {
     updateAdminEntryVisibility();
     maybeShowWhatsAppGroupPopup();
     window.MagicBookAndroidStudy?.show("home");
+    window.MagicQuizEnglish?.home();
   });
 }
 
