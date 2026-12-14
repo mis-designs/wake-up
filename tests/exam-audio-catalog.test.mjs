@@ -126,8 +126,9 @@ test("Admin audio catalog includes Exam 80; learners cannot fetch answers or sta
   process.env.SESSION_SECRET = "exam-audio-test-secret";
   process.env.GAS_ACCESS_URL = "https://access.invalid";
   process.env.GAS_SECRET = "test-secret";
-  const { default: handler } = await import(`../api/quiz.js?exam-audio=${Date.now()}`);
   const phone = "1234567890", deviceId = "device_exam80";
+  process.env.ADMIN_PHONE_NUMBERS = phone;
+  const { default: handler } = await import(`../api/quiz.js?exam-audio=${Date.now()}`);
   async function call(action, role, extra = {}) {
     const encoded = Buffer.from(JSON.stringify({ phone, deviceId, purpose: "access", role, exp: Date.now() + 60_000 })).toString("base64url");
     const token = `${encoded}.${crypto.createHmac("sha256", process.env.SESSION_SECRET).update(encoded).digest("base64url")}`;

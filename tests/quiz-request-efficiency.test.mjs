@@ -9,6 +9,7 @@ import { audioLookupKeys } from "../lib/quiz-audio-lookup.mjs";
 async function fixture(t, role = "user") {
   const config = {
     SESSION_SECRET: "request-efficiency-test-secret", GAS_ACCESS_URL: "https://access.invalid/",
+    ADMIN_PHONE_NUMBERS: role === "admin" ? "39123456789" : "",
     GAS_SECRET: "test-secret", QUIZ_GAS_URL: "https://audio.invalid/", QUIZ_PROXY_SECRET: "test-proxy",
     DATABASE_URL: "postgresql://test:test@unit-test.neon.tech/test",
     QUIZ_AUDIO_R2_BUCKET: "test-audio", QUIZ_AUDIO_R2_ACCOUNT_ID: "test-account",
@@ -70,9 +71,9 @@ test("actual Neon SDK sends one parameterized array lookup and preserves audio p
 });
 
 for (const role of ["user", "admin"]) {
-  test(`chapter 17 questions 20/21: ${role} sees and plays current and legacy recordings`, async t => {
+  test(`chapters 11 and 17: ${role} sees and plays current and legacy recordings`, async t => {
     const request = await fixture(t, role);
-    const rows = ["cap17_q20", "cap17_q21"].map(id => quizAudioCatalog.rows.find(row => row.id === id));
+    const rows = ["cap11_q1", "cap17_q20", "cap17_q21"].map(id => quizAudioCatalog.rows.find(row => row.id === id));
     let stored = [], queries = 0, heads = 0, reads = 0;
     const bytes = Buffer.from("ID3local-audio-fixture");
     const previousFetch = neonConfig.fetchFunction;
@@ -105,9 +106,9 @@ for (const role of ["user", "admin"]) {
         assert.doesNotMatch(playback.headers["Cache-Control"] || "", /public|s-maxage/);
       }
     }
-    assert.equal(queries, 8, "one exact lookup per status/play, without fan-out");
-    assert.equal(heads, 4);
-    assert.equal(reads, 4);
+    assert.equal(queries, 4 * rows.length, "one exact lookup per status/play, without fan-out");
+    assert.equal(heads, 2 * rows.length);
+    assert.equal(reads, 2 * rows.length);
   });
 }
 

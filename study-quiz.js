@@ -412,7 +412,7 @@
       }
       throw new Error(code);
     }
-    if (!response.ok) throw new Error(data.error || `study_api_${response.status}`);
+    if (!response.ok) throw Object.assign(new Error(data.error || `study_api_${response.status}`), { status: response.status });
     return data;
   }
 
@@ -612,7 +612,14 @@
     elements.toast.textContent = message;
     elements.toast.classList.add("is-visible");
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => elements.toast.classList.remove("is-visible"), 2800);
+    const timer = window.setTimeout(() => elements.toast.classList.remove("is-visible"), 2800);
+    toastTimer = timer;
+    return () => {
+      if (toastTimer !== timer) return;
+      window.clearTimeout(timer);
+      elements.toast.classList.remove("is-visible");
+      elements.toast.textContent = "";
+    };
   }
 
   function buildChapterPicker() {
@@ -1772,6 +1779,7 @@
   function disposeExplanationPlayback(playback = activePlayback) {
     if (!playback) return;
     if (activePlayback === playback) activePlayback = null;
+    playback.cancelStart?.();
     audioFocus?.clearResumable(playback.focusAdapter);
     if (playback.frame) cancelAnimationFrame(playback.frame);
     playback.audio.pause();
@@ -1780,7 +1788,7 @@
     playback.button?.classList.remove("is-playing");
     setExplanationPlaying(playback.controls, false);
     setExplanationSuspended(playback, false);
-    playback.controls?.root.classList.remove("is-loading");
+    if (pendingExplanation?.controls !== playback.controls) playback.controls?.root.classList.remove("is-loading");
     if (playback.controls) {
       playback.controls.progress.value = "0";
       playback.controls.progress.style.setProperty("--progress", "0%");
@@ -1794,6 +1802,9 @@
     pendingExplanation = null;
     if (!pending) return;
     pending.controller?.abort();
+    if (activePlayback?.controls === pending.controls && activePlayback.cancelStart) {
+      disposeExplanationPlayback(activePlayback);
+    }
     pending.button.disabled = false;
     pending.button.removeAttribute("aria-busy");
     pending.root.classList.remove("is-loading");
@@ -1920,22 +1931,37 @@
       if (activePlayback?.audio !== audio) return;
       disposeExplanationPlayback(playback);
     }, { once: true });
-    audio.addEventListener("error", () => {
-      if (activePlayback?.audio === audio) {
+    // Some mobile players dispatch "error" before rejecting play(), others
+    // never settle play(). Give the caller one startup outcome in either case.
+    let deadline;
+    const startupFailure = new Promise((_, reject) => {
+      playback.cancelStart = () => reject(new DOMException("Cancelled", "AbortError"));
+      deadline = window.setTimeout(() => reject(new Error("audio_start_timeout")), STUDY_AUDIO_REQUEST_TIMEOUT_MS);
+      audio.addEventListener("error", () => {
+        if (activePlayback !== playback) return;
+        if (playback.cancelStart) {
+          reject(new Error("audio_decode_failed"));
+          return;
+        }
         disposeExplanationPlayback(playback);
-        showToast("Audio non disponibile al momento.");
-      }
-    }, { once: true });
+        controls.dismissNotice = showToast("Riproduzione interrotta. Tocca Play per riprovare.");
+      }, { once: true });
+    });
     try {
-      await audio.play();
+      const playing = audio.play();
+      await Promise.race([playing, startupFailure]);
     } catch (error) {
-      if (activePlayback !== playback) return;
+      if (activePlayback !== playback) throw new DOMException("Cancelled", "AbortError");
       if (error?.name === "NotAllowedError") {
-        showToast("Audio pronto. Tocca di nuovo Play per ascoltare.");
+        controls.dismissNotice = showToast("Audio pronto. Tocca di nuovo Play per ascoltare.");
         return;
       }
+      playback.cancelStart = null;
       disposeExplanationPlayback(playback);
       throw error;
+    } finally {
+      playback.cancelStart = null;
+      window.clearTimeout(deadline);
     }
   }
 
@@ -2177,14 +2203,20 @@
         if (response.status === 401 || response.status === 403) clearSessionAndExit();
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
-          throw new Error(data?.error || `audio_blob_${response.status}`);
+          throw Object.assign(new Error(data?.error || `audio_blob_${response.status}`), {
+            retryable: ![400, 401, 403, 409, 429].includes(response.status)
+          });
         }
         return {
           blob: await response.blob(),
           durationMs: Number(response.headers.get("X-Audio-Duration-Ms")) || 0
         };
       }
-      return readApiResponse(response);
+      return await readApiResponse(response);
+    } catch (error) {
+      // Body readers may throw AbortError even when the deadline fired.
+      // Only a real cancellation should suppress recovery.
+      throw request.signal?.reason || error;
     } finally {
       request.cleanup();
     }
@@ -2321,6 +2353,8 @@
 
   async function playExplanation(question, controls) {
     const { root, play: button, key } = controls;
+    controls.dismissNotice?.();
+    controls.dismissNotice = null;
     if (pendingExplanation?.controls === controls) {
       cancelPendingExplanation();
       return;
@@ -2332,14 +2366,15 @@
       await startExplanationAudio(activePlayback.url, button, key, controls, activePlayback.durationHint)
         .catch(error => {
           if (activePlayback?.key !== key) return;
-          if (error?.name === "NotAllowedError") showToast("Audio pronto. Tocca di nuovo Play per ascoltare.");
+          if (error?.name === "NotAllowedError") controls.dismissNotice = showToast("Audio pronto. Tocca di nuovo Play per ascoltare.");
           else {
             disposeExplanationPlayback(activePlayback);
-            showToast("La spiegazione audio non si è avviata. Riprova.");
+            controls.dismissNotice = showToast("La spiegazione audio non si è avviata. Riprova.");
           }
         });
       return;
     }
+    if (activePlayback) disposeExplanationPlayback(activePlayback);
     const request = {
       id: ++explanationRequestId,
       root,
@@ -2350,21 +2385,33 @@
     pendingExplanation = request;
     button.disabled = true;
     root.classList.remove("is-error");
+    if (root.dataset) delete root.dataset.audioState;
     root.classList.add("is-loading");
     button.setAttribute("aria-busy", "true");
     try {
+      const start = async source => {
+        if (request.controller.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+        if (!source.blob.size) throw new Error("empty_audio_blob");
+        await startExplanationAudio(URL.createObjectURL(source.blob), button, key, controls, source.durationMs / 1000);
+      };
       const source = await fetchExplanationBlob(question, { signal: request.controller.signal });
+      try {
+        await start(source);
+      } catch (error) {
+        if (source.recovered || error?.name === "AbortError" || request.controller.signal.aborted) throw error;
+        // A successful HTTP transfer can still be truncated or undecodable.
+        // Use the same signed fallback as a network error, once per tap.
+        await start(await fetchExplanationBlob(question, { signal: request.controller.signal, firstError: error }));
+      }
       if (pendingExplanation !== request || request.id !== explanationRequestId) return;
-      if (!source.blob.size) throw new Error("empty_audio_blob");
       cacheAudioAvailability(question, true);
       paintAudioAvailability(controls.surface, true);
-      await startExplanationAudio(URL.createObjectURL(source.blob), button, key, controls, source.durationMs / 1000);
     } catch (error) {
       if (pendingExplanation !== request || request.id !== explanationRequestId) return;
       if (error?.name === "AbortError") return;
       const code = String(error?.message || "");
       if (code === "quizbank_content_changed_refresh_required") return;
-      const definitelyMissing = code === "quiz_audio_not_found" || code === "audio_blob_404";
+      const definitelyMissing = code === "quiz_audio_not_found" || code === "audio_blob_404" || code === "quiz_audio_requires_review";
       if (definitelyMissing) {
         cacheAudioAvailability(question, false);
         paintAudioAvailability(controls.surface, false);
@@ -2372,7 +2419,7 @@
       } else {
         root.classList.add("is-error");
         root.dataset.audioState = "retry";
-        showToast("L'audio non si è caricato. Tocca di nuovo per riprovare.");
+        controls.dismissNotice = showToast("L'audio non si è caricato. Tocca di nuovo per riprovare.");
       }
     } finally {
       if (pendingExplanation === request) {
@@ -2384,33 +2431,62 @@
     }
   }
 
-  async function fetchExplanationBlob(question, { signal } = {}) {
-    let firstError = null;
-    try {
-      const source = await audioApi("getQuizAudioBlob", question, { blob: true, signal });
-      if (source?.blob?.size) return source;
-      firstError = new Error("empty_audio_blob");
-    } catch (error) {
-      if (error?.name === "AbortError" || error?.message === "quizbank_content_changed_refresh_required") throw error;
-      firstError = error;
+  async function fetchExplanationBlob(question, { signal, firstError = null } = {}) {
+    function validate(blob) {
+      if (!blob?.size) throw new Error("empty_audio_blob");
+      if (/^(text\/|application\/(?:json|xml))/i.test(blob.type)) throw new Error("invalid_audio_response");
+    }
+    if (!firstError) {
+      try {
+        const source = await audioApi("getQuizAudioBlob", question, { blob: true, signal });
+        validate(source?.blob);
+        return source;
+      } catch (error) {
+        if (error?.name === "AbortError" || error?.retryable === false || error?.message === "quizbank_content_changed_refresh_required") throw error;
+        firstError = error;
+      }
     }
 
     // Use the signed object only after an explicit click, so scrolling never
     // creates a second audio request for every visible question.
     try {
-      const playback = await audioApi("getQuizAudioPlayback", question, { signal });
+      signal?.throwIfAborted?.();
+      let playback;
+      try {
+        playback = await audioApi("getQuizAudioPlayback", question, { signal });
+      } catch (error) {
+        // No object was requested. Spend that last read on the protected
+        // endpoint only if the signing service was temporarily unavailable.
+        if (![502, 503, 504].includes(error.status) || signal?.aborted || document.hidden || navigator.onLine === false) throw error;
+        await new Promise((resolve, reject) => {
+          const cancel = () => {
+            window.clearTimeout(timer);
+            reject(new DOMException("Cancelled", "AbortError"));
+          };
+          const timer = window.setTimeout(() => {
+            signal?.removeEventListener("abort", cancel);
+            resolve();
+          }, 600);
+          signal?.addEventListener("abort", cancel, {once: true});
+        });
+        if (document.hidden || navigator.onLine === false) throw error;
+        const source = await audioApi("getQuizAudioBlob", question, { blob: true, signal });
+        validate(source?.blob);
+        return { ...source, recovered: true };
+      }
       if (!playback?.audioUrl) throw new Error("audio_url_missing");
       const request = createTimedAudioRequest(signal);
-      let response;
       try {
-        response = await fetch(playback.audioUrl, { cache: "no-store", signal: request.signal });
+        const response = await fetch(playback.audioUrl, { cache: "no-store", signal: request.signal });
+        if (!response.ok) throw new Error(`audio_url_${response.status}`);
+        const blob = await response.blob();
+        validate(blob);
+        return { blob, durationMs: Number(playback.durationMs) || 0, recovered: true };
+      } catch (error) {
+        throw request.signal.reason || error;
       } finally {
         request.cleanup();
       }
-      if (!response.ok) throw new Error(`audio_url_${response.status}`);
-      const blob = await response.blob();
-      if (!blob.size) throw new Error("empty_audio_blob");
-      return { blob, durationMs: Number(playback.durationMs) || 0 };
     } catch (error) {
       const missing = code => ["quiz_audio_not_found", "audio_blob_404", "audio_url_404"].includes(code);
       if (missing(error?.message)) {

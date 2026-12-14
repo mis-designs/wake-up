@@ -197,7 +197,7 @@ test("request deadlines are retryable timeouts, while navigation remains a silen
 });
 
 test("BFCache return restores observation without refetching the chapter", () => {
-  const start = source.indexOf('window.addEventListener("pageshow"');
+  const start = source.indexOf('window.addEventListener("pageshow", event =>');
   const end = source.indexOf('document.addEventListener("visibilitychange"', start);
   assert.ok(start >= 0 && end > start, "inspect the pageshow owner, not an earlier session listener");
   const resume = source.slice(start, end);
