@@ -1060,10 +1060,10 @@
     state.selectedKey = "";
     state.visibleCount = CONFIG.pageSize;
     if (updateUrl) {
-      const url = new URL(root.location.href);
+      const url = (root.MagicRoutes?.current() || new URL(root.location.href));
       url.pathname = "/errori";
       url.searchParams.set("tipo", lens);
-      root.history.replaceState({ screen: "errors", lens }, "", `${url.pathname}${url.search}`);
+      (root.MagicRoutes?.replace || root.history.replaceState.bind(root.history))({ screen: "errors", lens }, "", `${url.pathname}${url.search}`);
     }
     render();
     if (focus) root.requestAnimationFrame?.(() => root.document?.querySelector(`[data-li-lens="${lens}"]`)?.focus());
@@ -1106,10 +1106,10 @@
       const chapter = Number(pick.dataset.liReviewChapter);
       if (state.mode !== "errors") root.showLearningErrors?.({reviewChapter: chapter});
       else {
-        const url = new URL(root.location.href);
+        const url = (root.MagicRoutes?.current() || new URL(root.location.href));
         if (chapter) url.searchParams.set("capitolo", chapter);
         else url.searchParams.delete("capitolo");
-        root.history.replaceState(root.history.state, "", url);
+        (root.MagicRoutes?.replace || root.history.replaceState.bind(root.history))(root.history.state, "", url);
         state.reviewChapter = chapter;
         state.visibleCount = CONFIG.pageSize;
         render();
@@ -1129,10 +1129,10 @@
       state.lens = CONFIG.validLenses.includes(emerging.dataset.liEmergingLens) ? emerging.dataset.liEmergingLens : lensForType(resolveItem(emerging.dataset.liEmerging)?.type);
       state.selectedKey = emerging.dataset.liEmerging;
       state.visibleCount = CONFIG.pageSize;
-      const url = new URL(root.location.href);
+      const url = (root.MagicRoutes?.current() || new URL(root.location.href));
       url.pathname = "/errori";
       url.searchParams.set("tipo", state.lens);
-      root.history.replaceState({ screen: "errors", lens: state.lens }, "", `${url.pathname}${url.search}`);
+      (root.MagicRoutes?.replace || root.history.replaceState.bind(root.history))({ screen: "errors", lens: state.lens }, "", `${url.pathname}${url.search}`);
       render();
       root.requestAnimationFrame?.(() => root.document?.querySelector(".li-error-detail")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" }));
       return;
@@ -1164,10 +1164,10 @@
         state.lens = "figure";
         state.selectedKey = `figure:${planAction.dataset.entityId}`;
         state.visibleCount = CONFIG.pageSize;
-        const url = new URL(root.location.href);
+        const url = (root.MagicRoutes?.current() || new URL(root.location.href));
         url.pathname = "/errori";
         url.searchParams.set("tipo", "figure");
-        root.history.replaceState({ screen: "errors", lens: "figure" }, "", `${url.pathname}${url.search}`);
+        (root.MagicRoutes?.replace || root.history.replaceState.bind(root.history))({ screen: "errors", lens: "figure" }, "", `${url.pathname}${url.search}`);
         render();
         root.document?.querySelector(".li-error-detail")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
       } else if (Number(planAction.dataset.chapter)) root.location.href = `/quiz/capitolo-${String(planAction.dataset.chapter).padStart(2, "0")}`;
@@ -1232,18 +1232,18 @@
     state.userId = auth?.userId || "";
     state.deviceId = auth?.deviceId || "";
     state.mode = mode === "errors" ? "errors" : "statistics";
-    state.reviewChapter = Number(new URL(root.location.href).searchParams.get("capitolo")) || 0;
+    state.reviewChapter = Number((root.MagicRoutes?.current() || new URL(root.location.href)).searchParams.get("capitolo")) || 0;
     state.focusHeading = options.focus !== false;
     state.selectedChapter = 0;
     state.selectedKey = "";
     state.visibleCount = CONFIG.pageSize;
     if (state.mode === "errors") {
-      const requested = new URL(root.location.href).searchParams.get("tipo") || options.lens || "figure";
+      const requested = (root.MagicRoutes?.current() || new URL(root.location.href)).searchParams.get("tipo") || options.lens || "figure";
       state.lens = CONFIG.validLenses.includes(requested) ? requested : "figure";
-      if (!CONFIG.validLenses.includes(requested) && root.location.pathname === "/errori") {
-        const url = new URL(root.location.href);
+      if (!CONFIG.validLenses.includes(requested) && (root.MagicRoutes?.current() || root.location).pathname === "/errori") {
+        const url = (root.MagicRoutes?.current() || new URL(root.location.href));
         url.searchParams.set("tipo", "figure");
-        root.history.replaceState({ screen: "errors", lens: "figure" }, "", `${url.pathname}${url.search}`);
+        (root.MagicRoutes?.replace || root.history.replaceState.bind(root.history))({ screen: "errors", lens: "figure" }, "", `${url.pathname}${url.search}`);
       }
     }
     ensureEvents();

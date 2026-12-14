@@ -332,7 +332,7 @@ async function openChapter(index) {
   stopCurrentPlayer(); state.playbackRequestId += 1;
   resetQuestionHelp(); state.selected = index; state.reviewOpen = false; state.query = ""; state.filter = "all"; state.activeQuestionId = null; closeInline();
   $("audioAdminLegacyReview").classList.add("hidden"); $("audioAdminChapters").classList.add("hidden"); $("audioAdminQuestions").classList.remove("hidden"); renderChapter();
-  history.replaceState({}, "", state.chapters[index].key === "0" ? "/aggiungi-spiegazioni?exam=80" : `/aggiungi-spiegazioni?capitolo=${state.chapters[index].key}`);
+  window.MagicRoutes.replace({}, "", state.chapters[index].key === "0" ? "/aggiungi-spiegazioni?exam=80" : `/aggiungi-spiegazioni?capitolo=${state.chapters[index].key}`);
 }
 
 async function closeChapter() {
@@ -340,7 +340,7 @@ async function closeChapter() {
   stopCurrentPlayer(); state.playbackRequestId += 1;
   resetQuestionHelp(); state.selected = null; state.reviewOpen = false; state.activeQuestionId = null; closeInline();
   $("audioAdminLegacyReview").classList.add("hidden"); $("audioAdminQuestions").classList.add("hidden"); $("audioAdminChapters").classList.remove("hidden");
-  renderChapters(); history.replaceState({}, "", "/aggiungi-spiegazioni");
+  renderChapters(); window.MagicRoutes.replace({}, "", "/aggiungi-spiegazioni");
 }
 
 function visibleQuestions() {
@@ -982,7 +982,7 @@ function showLegacyReviews(updateHistory = true) {
   $("audioAdminChapters").classList.add("hidden");
   $("audioAdminQuestions").classList.add("hidden");
   renderLegacyReviews();
-  if (updateHistory) history.replaceState({}, "", "/aggiungi-spiegazioni?controllo-audio=1");
+  if (updateHistory) window.MagicRoutes.replace({}, "", "/aggiungi-spiegazioni?controllo-audio=1");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1105,7 +1105,7 @@ async function load() {
     state.chapters = [...byChapter.entries()].sort((a, b) => (Number(a[0]) || 26) - (Number(b[0]) || 26)).map(([key, questions]) => ({ key, name: key === "0" ? "Exam 80" : `Capitolo ${key}`, questions }));
     await migrateSafeLegacyAudios();
     renderChapters(); showMessage("");
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams((window.MagicRoutes?.current() || location).search);
     const chapterParam = Number(params.get("capitolo"));
     if (params.get("controllo-audio") === "1" && legacyReviewGroups().length) showLegacyReviews(false);
     else if (params.get("exam") === "80") openChapter(state.chapters.findIndex(chapter => chapter.key === "0"));
@@ -1114,7 +1114,7 @@ async function load() {
 }
 
 window.addEventListener("popstate", () => {
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams((window.MagicRoutes?.current() || location).search);
   const index = Number(params.get("capitolo")) - 1;
   if (params.get("controllo-audio") === "1" && legacyReviewGroups().length) showLegacyReviews(false);
   else if (params.get("exam") === "80") openChapter(state.chapters.findIndex(chapter => chapter.key === "0"));

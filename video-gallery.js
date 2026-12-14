@@ -7,7 +7,7 @@
  const button=(text,fn)=>{const n=el('button',text);n.type='button';n.onclick=fn;return n;};
  function session(){return readStoredSession();}
  function sync(){clearTimeout(expiryTimer);const role=window.AccountRole?.status(session()?.accessToken);entry.hidden=!role?.master;if(!role?.master)close();else expiryTimer=setTimeout(sync,Math.max(1,role.expires-Date.now()+20));}
- function close(){if(!state)return;const s=state;state=null;s.controller.abort();window.MagicBookFigureDetail?.close();MagicQuizVideo.close();s.buttons.forEach(b=>MagicQuizVideo.destroyButton(b));s.unmount();s.data=null;}
+ function close(){if(!state)return;if(location.pathname==='/admin/video')history.replaceState({screen:'home'},'',history.state?.galleryBook==='/quiz-book'?'/quiz-book':history.state?.galleryBook==='/magic-book/copertina'?'/magic-book/copertina':'/home');const s=state;state=null;s.controller.abort();window.MagicBookFigureDetail?.close();MagicQuizVideo.close();s.buttons.forEach(b=>MagicQuizVideo.destroyButton(b));s.unmount();s.data=null;}
  async function request(action,extra={},signal){
   const s=session();if(!window.AccountRole?.status(s?.accessToken).master)throw Error('master_admin_required');
   const response=await fetch('/api/quiz',{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.accessToken},body:JSON.stringify({action,phone:s.phone,deviceId:s.deviceId,...extra})});
@@ -89,5 +89,12 @@
   const main=el('main'),result=el('h2');result.tabIndex=-1;const grid=el('div',null,'vg-grid'),more=button('Mostra altri',()=>{s.limit+=24;render();});more.hidden=true;main.append(result,grid,more);layout.append(chapters,main);shell.append(head,kinds,summary,stats,toolbar,status,layout);overlay.append(shell);document.body.append(overlay);window.TmmPicker?.attach(source,'Catalogo');
   Object.assign(s,{search,quizKind,figureKind,sourceControl:source,layout,videos,add,summary,stats,status,refresh,grid,result,more,chapters:chapterBody,chapterDetails:chapters});s.unmount=MagicBookPopup.mount(overlay,{returnFocus:entry,bodyClass:'vg-open',onDismiss:close,initialFocus:exit,focusable:()=>overlay.querySelectorAll('button,input,select:not([inert]),summary,[tabindex]:not([inert])')});void load(s);
  }
- entry.onclick=open;new MutationObserver(sync).observe(document.getElementById('profileRoleBadge'),{attributes:true,childList:true,subtree:true});window.addEventListener('storage',sync);window.addEventListener('magicbook:logout',()=>{close();sync();});window.addEventListener('pagehide',close);window.MagicBookPopup?.registerHistoryLayer(()=>{if(!state||document.querySelector('.quiz-video-overlay,.figure-detail-overlay'))return false;close();return true;});sync();
+ function routeGallery(){
+  if(location.pathname!=='/admin/video'){if(state)close();return;}
+  sync();
+  if(entry.hidden){history.replaceState({screen:'home'},'','/home');return;}
+  open();
+ }
+ window.addEventListener('magicbook:home-route',routeGallery);
+ entry.onclick=()=>{open();if(state&&location.pathname!=='/admin/video')history.pushState({screen:'home',galleryBook:location.pathname},'','/admin/video');};new MutationObserver(sync).observe(document.getElementById('profileRoleBadge'),{attributes:true,childList:true,subtree:true});window.addEventListener('storage',sync);window.addEventListener('magicbook:logout',()=>{close();sync();});window.addEventListener('pagehide',close);window.MagicBookPopup?.registerHistoryLayer(()=>{if(!state||document.querySelector('.quiz-video-overlay,.figure-detail-overlay'))return false;close();return true;});sync();
 })();

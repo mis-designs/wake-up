@@ -10,6 +10,7 @@ if (window.location.pathname === "/index.html") {
 }
 </script>
 <base href="/">
+  <script src="/app-routes.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MagicBook TMM Bangla Patente | 786 quiz e 7.139 domande con All Quiz</title>
 <meta name="description" content="Studia con i 786 quiz Magic Book e simula l'esame. Con All Quiz incluso puoi esercitarti su 7.139 domande, in modalit&agrave; mista o per capitolo.">
@@ -800,7 +801,7 @@ gtag('config', 'G-C5JPY9HFHD', {
       <span class="qb-entry-copy"><span class="qb-entry-name">Quiz Bank <span class="qb-entry-tag" aria-hidden="true"><span class="qb-entry-new">NEW</span><img src="/icons/New%20tag%20button.svg?v=26186f6f0240" width="60" height="60" alt="" decoding="async"></span></span><span class="qb-entry-caption" lang="bn">৫০টি পরীক্ষার প্রশ্নপত্র বাংলায়.</span></span>
       <span class="qb-entry-arrow" aria-hidden="true"><img src="/icons/next.png" width="25" height="25" alt=""></span>
     </a>
-    <a href="/aula" id="classroomEntry" hidden style="display:none;align-items:center;min-height:44px;align-self:start;justify-self:start;padding:8px 18px;margin:8px 0 14px;border-radius:9px;background:#163e32;color:#fff;font-weight:700;text-decoration:none">Aula di teoria</a>
+    <a href="/admin/aula" id="classroomEntry" hidden style="display:none;align-items:center;min-height:44px;align-self:start;justify-self:start;padding:8px 18px;margin:8px 0 14px;border-radius:9px;background:#163e32;color:#fff;font-weight:700;text-decoration:none">Aula di teoria</a>
     <button id="videoGalleryEntry" type="button" hidden>Video Gallery · Master admin</button>
     <div class="member-layout">
         <section class="member-library" aria-label="Apri Magic Book">
@@ -866,7 +867,7 @@ gtag('config', 'G-C5JPY9HFHD', {
         <p>সব অধ্যায়ের কুইজ আপনার জন্যই।</p>
         <div class="slot">
           <div class="progress" aria-hidden="true"><i></i></div>
-          <a class="cta" href="/quiz?source=all" hidden>কুইজ শুরু করুন <img src="/icons/next.png" alt=""></a>
+          <a class="cta" href="/quiz-book/quiz" hidden>কুইজ শুরু করুন <img src="/icons/next.png" alt=""></a>
         </div>
       </footer>
     </section>
@@ -932,7 +933,7 @@ gtag('config', 'G-C5JPY9HFHD', {
             </span>
             <span class="admin-action-pill__label">Nuovo utente</span>
           </button>
-          <a class="admin-new-btn admin-action-pill admin-action-pill--audio" href="/aggiungi-spiegazioni">
+          <a class="admin-new-btn admin-action-pill admin-action-pill--audio" href="/admin/audio">
             <span class="admin-action-pill__icon" aria-hidden="true">
               <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
                 <path d="M20 12V13C20 17.4183 16.4183 21 12 21C7.58172 21 4 17.4183 4 13V12M12 17C9.79086 17 8 15.2091 8 13V7C8 4.79086 9.79086 3 12 3C14.2091 3 16 4.79086 16 7V13C16 15.2091 14.2091 17 12 17Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1183,11 +1184,11 @@ gtag('config', 'G-C5JPY9HFHD', {
       <button id="quizButton" class="lesson-tool lesson-tool-quiz" onclick="openQuiz()">
         <strong class="quiz-bilingual"><span lang="en">Quiz</span><span class="quiz-label-divider" aria-hidden="true"></span><span lang="bn">কুইজ</span></strong>
       </button>
-      <a id="webStudyButton" class="lesson-tool lesson-tool-study web-study-action" href="/studia-quiz?view=chapters">
+      <a id="webStudyButton" class="lesson-tool lesson-tool-study web-study-action" href="/studia">
         <img src="icons/study_quiz.svg" width="32" height="32" alt="" aria-hidden="true">
         <strong>Quiz <span lang="bn">শিখুন</span></strong>
       </a>
-      <a id="webClassButton" class="lesson-tool lesson-tool-class web-study-action" data-visual="lesson-cover" href="/studia-quiz?view=videos">
+      <a id="webClassButton" class="lesson-tool lesson-tool-class web-study-action" data-visual="lesson-cover" href="/video">
         <span class="lesson-class-art" aria-hidden="true"><img class="lesson-class-cover" src="assets/video-class/teacher.webp?v=2e0d6787e201" width="1200" height="675" alt="" loading="lazy"></span>
         <span class="lesson-class-copy">
           <strong>Pial sir class</strong>
@@ -1441,25 +1442,25 @@ gtag('config', 'G-C5JPY9HFHD', {
 
 <script src="patenteGlossaryResolver.js?v=1.0.0"></script>
 <script src="magic-dictionary.js?v=1.4.2-headlight&button=wordbook-pairs"></script>
-<script src="screen-protection.js?v=1.2.0"></script>
+<script src="screen-protection.js?v=1.2.0-paths1"></script>
 <script src="learning-sync.js?v=6-local-review&media=2"></script>
 <script src="app-popup.js?v=2"></script>
 <script src="figure-video-player.js?v=6-admin-english"></script>
 <script type="module" src="figure-detail.js?v=8-finale"></script>
-<script src="src/learning-insights.js?v=14-home-icons&ui=9-intact-figures&media=2&review=1"></script>
+<script src="src/learning-insights.js?v=14-home-icons-paths1&ui=9-intact-figures&media=2&review=1"></script>
 <script src="android-mode-screens.js?v=2-thumb"></script>
 <script src="/study-chapter-art.js?v=1"></script>
-<script src="/all-quiz-menu.js?v=3"></script>
-<script src="web-study-actions.js?v=11-desktop-library"></script>
+<script src="/all-quiz-menu.js?v=3-paths1"></script>
+<script src="web-study-actions.js?v=11-desktop-library-paths1"></script>
 <script src="web-action-effects.js?v=4-lesson-cover"></script>
 <script src="/account-role.js?v=2"></script>
 <link rel="stylesheet" href="/quiz-english.css?v=1">
 <script src="/quiz-english.js?v=1"></script>
-<script src="script.js?v=20261214-admin-english&insights=2&masthead=1"></script>
+<script src="script.js?v=20261214-admin-english-paths1&insights=2&masthead=1"></script>
 <script src="/quiz-video-optimizer.js?v=3-reduction"></script>
 <script src="/audio-focus.js?v=1-resumable-tts"></script>
 <script src="/quiz-video-thumbnail.js?v=1"></script>
-<script src="/video-gallery.js?v=8-controls"></script>
+<script src="/video-gallery.js?v=8-controls-paths1"></script>
 <script src="/quiz-video.js?v=19-controls"></script>
 <script type="module" src="login-experience.js?v=3-clean"></script>
 <script type="module" src="welcome-page.js?v=2-clean"></script>
@@ -1468,6 +1469,6 @@ gtag('config', 'G-C5JPY9HFHD', {
 <link rel="stylesheet" href="/android-home-compact.css?v=8">
 <script src="/android-home-compact.js?v=8" defer></script>
 <script src="/classroom-entry.js?v=2" defer></script>
-<script type="module" src="/master-library.js?v=15"></script>
+<script type="module" src="/master-library.js?v=15-paths1"></script>
 </body>
 </html>

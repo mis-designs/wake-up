@@ -35,7 +35,7 @@
     all.append(element('legend', 'All Quiz'));
     const caption = element('p', 'Accesso extra', 'quiz-hub-caption');
     const mix = element('a', '', 'quiz-hub-mode');
-    mix.href = '/quiz?source=all';
+    mix.href = '/quiz-book/quiz';
     mix.addEventListener('click', event => {
       if (!allowStart()) event.preventDefault();
     });
@@ -76,7 +76,7 @@
     start.onclick = () => {
       if (!checked.size || !allowStart()) return;
       const params = new URLSearchParams({ source: 'all', chapters: [...checked].sort((a,b) => a-b).join(',') });
-      location.assign('/quiz?' + params);
+      location.assign(window.MagicRoutes?.visit('/quiz?' + params) || '/quiz?' + params);
     };
     const footer = element('div', '', 'quiz-hub-footer');
     footer.append(count, start);

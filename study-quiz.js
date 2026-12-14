@@ -1,9 +1,14 @@
 (() => {
   "use strict";
 
+  const routes = window.MagicRoutes;
+  const routePush = (state,title,path) => routes ? routes.push(state,title,path) : history.pushState(state,title,path);
+  const routeReplace = (state,title,path) => routes ? routes.replace(state,title,path) : history.replaceState(state,title,path);
+  const publicLink = (a,to) => { if (routes) routes.link(a,to); else a.href=to; };
+  const studyVisit = to => routes ? routes.visit(to) : to;
   const QUIZBANK_MODE = document.body.dataset.studySource === "quizbank";
-  const TRIAL_MODE = window.location.pathname.replace(/\/+$/, "") === "/studia-quiz/prova-gratis";
-  const studyParams = new URLSearchParams(location.search);
+  const TRIAL_MODE = (window.MagicRoutes?.current() || window.location).pathname.replace(/\/+$/, "") === "/studia-quiz/prova-gratis";
+  const studyParams = new URLSearchParams((window.MagicRoutes?.current() || window.location).search);
   let chooserMotion;
   let studyPageSummary = "";
   const allStudy = !TRIAL_MODE && !QUIZBANK_MODE && studyParams.get("bank") === "all";
@@ -199,7 +204,7 @@
   }
 
   function trialOfferUrl(feature) {
-    return `/?trialOffer=1&feature=${encodeURIComponent(String(feature || "Studia quiz"))}`;
+    return studyVisit(`/?trialOffer=1&feature=${encodeURIComponent(String(feature || "Studia quiz"))}`);
   }
 
   const session = TRIAL_MODE ? getTrialSession() : getSession();
@@ -218,7 +223,7 @@
     const headerKicker = document.querySelector(".study-heading small");
     const practiceLink = document.querySelector(".study-practice-link");
     if (headerKicker) headerKicker.textContent = "PROVA GRATUITA · 7 GIORNI";
-    if (practiceLink) practiceLink.href = "/quiz/prova-gratis?chapter=1";
+    if (practiceLink) publicLink(practiceLink,"/quiz/prova-gratis?chapter=1");
   }
 
   const studyTheoryButtons = new Set();
@@ -548,12 +553,12 @@
 
   function chapterFromLocation() {
     if (QUIZBANK_MODE) {
-      const value = new URLSearchParams(location.search).get("scheda");
+      const value = new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get("scheda");
       const sheet = Number(value);
       return Number.isInteger(sheet) && sheet >= 1 && sheet <= 50 ? sheet : null;
     }
-    const match = window.location.pathname.replace(/\/+$/, "").match(/^\/studia-quiz\/capitolo-(\d{1,2})$/);
-    const value = match?.[1] || new URLSearchParams(window.location.search).get("chapter") || "";
+    const match = (window.MagicRoutes?.current() || window.location).pathname.replace(/\/+$/, "").match(/^\/studia-quiz\/capitolo-(\d{1,2})$/);
+    const value = match?.[1] || new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get("chapter") || "";
     const chapter = Number(value);
     return Number.isInteger(chapter) && chapter >= 1 && chapter <= CHAPTERS.length ? chapter : null;
   }
@@ -627,7 +632,7 @@
     if (!QUIZBANK_MODE && !TRIAL_MODE) {
       const series = document.createElement("a");
       series.className = "study-trucchi";
-      series.href = "/studia-quiz?view=videos&group=trucchi&from=chapters";
+      publicLink(series,"/studia-quiz?view=videos&group=trucchi&from=chapters");
       series.setAttribute("aria-label", "Trucchi · Guarda l’introduzione e i sette episodi");
       const image = document.createElement("img");
       image.src = "/assets/video-class/trucchi.webp?v=c4caf955a2e8";
@@ -639,7 +644,7 @@
       series.append(image, action);
       series.addEventListener("click", event => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault(); navigateStudy(series.getAttribute("href"));
+        event.preventDefault(); navigateStudy(routes?.original(series) || series.getAttribute("href"));
       });
       fragment.append(series);
     }
@@ -741,7 +746,7 @@
       : "Scegli un capitolo e studia tutte le domande.";
     renderStudyIntro();
     document.title = FIGURE_STUDY_ENABLED ? "MagicBook | Studia" : "MagicBook | Studia quiz";
-    if (updateHistory) history.pushState({ screen: "study" }, "", QUIZBANK_MODE ? "/quizbank" : TRIAL_MODE ? "/studia-quiz/prova-gratis" : magicLibraryPicker);
+    if (updateHistory) routePush({ screen: "study" }, "", QUIZBANK_MODE ? "/quizbank" : TRIAL_MODE ? "/studia-quiz/prova-gratis" : magicLibraryPicker);
     if (QUIZBANK_MODE) {
       document.body.dataset.quizbankView = "catalog";
       elements.title.textContent = "QuizBank";
@@ -789,7 +794,7 @@
       elements.subtitle.textContent = "QuizBank · Studia le domande";
       document.title = `QuizBank | Scheda ${chapter}`;
     }
-    if (updateHistory) history.pushState({ screen: "studyChapter", chapter }, "", chapterPath(chapter));
+    if (updateHistory) routePush({ screen: "studyChapter", chapter }, "", chapterPath(chapter));
 
     try {
       const query = new URLSearchParams(TRIAL_MODE ? {
@@ -876,7 +881,7 @@
       }
       if (QUIZBANK_MODE) {
         quizBankReady = true;
-        elements.search.value = new URLSearchParams(location.search).get("q") || "";
+        elements.search.value = new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get("q") || "";
         filterQuestions();
         elements.readerTitle.focus({ preventScroll: true });
       }
@@ -1337,9 +1342,9 @@
       document.getElementById("quizbank-previous").disabled = currentChapter === 1;
       document.getElementById("quizbank-next").disabled = currentChapter === 50;
       const quizLink = document.getElementById("quizbank-start-quiz");
-      if (quizLink) quizLink.href = `/quiz?source=quizbank&scheda=${currentChapter}`;
+      if (quizLink) publicLink(quizLink,`/quiz?source=quizbank&scheda=${currentChapter}`);
       const bottomQuiz = document.getElementById("quizbank-bottom-quiz");
-      if (bottomQuiz) bottomQuiz.href = `/quiz?source=quizbank&scheda=${currentChapter}`;
+      if (bottomQuiz) publicLink(bottomQuiz,`/quiz?source=quizbank&scheda=${currentChapter}`);
       const stopFigures = window.MagicQuizBankSheet?.observeFigures(elements.list);
       const stopPractice = window.MagicQuizBankSheet?.observePractice(bottomQuiz);
       disposeSheetMotion = () => { stopFigures?.(); stopPractice?.(); };
@@ -2546,10 +2551,10 @@
     if (QUIZBANK_MODE) {
       const clear = document.getElementById("quizbank-clear-search");
       clear.hidden = !elements.search.value;
-      const url = new URL(location.href);
+      const url = (globalThis.MagicRoutes?.current() || new URL(location.href));
       if (elements.search.value) url.searchParams.set("q", elements.search.value);
       else url.searchParams.delete("q");
-      history.replaceState(history.state, "", url.pathname + url.search);
+      (globalThis.MagicRoutes?.replace || history.replaceState.bind(history))(history.state, "", url.pathname + url.search);
     }
   }
 
@@ -2604,7 +2609,7 @@
     try {
       if (!videoClass) {
         root.textContent = 'Apro Video Class…';
-        videoClassModule ||= import('./video-class.js?v=11-trucchi&art=2e0d6787e201').catch(error => { videoClassModule = null; throw error; });
+        videoClassModule ||= import('./video-class.js?v=11-trucchi-paths1&art=2e0d6787e201').catch(error => { videoClassModule = null; throw error; });
         const module = await videoClassModule;
         if (ownRequest !== loadRequestId || !videoView) return;
         videoClass = module.createVideoClass({ root, identity: studyVideoIdentity, toast: showToast,
@@ -2619,7 +2624,7 @@
           header: (title, subtitle) => { elements.title.textContent = title; elements.subtitle.textContent = subtitle; }
         });
       }
-      await videoClass.render(new URL(location.href), { restore });
+      await videoClass.render((globalThis.MagicRoutes?.current() || new URL(location.href)), { restore });
     } catch (_) {
       if (ownRequest !== loadRequestId || !videoView) return;
       root.textContent = 'Non è stato possibile aprire Video Class. ';
@@ -2629,7 +2634,7 @@
   }
 
   function navigateStudy(path, options = {}) {
-    history.pushState({ screen: 'study' }, '', path);
+    routePush({ screen: 'study' }, '', path);
     renderStudyRoute(options);
   }
 
@@ -2657,7 +2662,7 @@
   function studyLink(title, detail, href, bn = false, total = null, chapterId = "") {
     const link = document.createElement("a");
     link.className = "study-chapter";
-    link.href = href;
+    publicLink(link,href);
     const copy = document.createElement("span");
     copy.className = "study-chapter-copy";
     const strong = document.createElement("strong");
@@ -2771,7 +2776,7 @@
 
   function enableTopicQuiz(root, grid, chapter, manageVideos) {
     const links = [...grid.children];
-    const saved = new URL(location.href).searchParams.get("topics");
+    const saved = (globalThis.MagicRoutes?.current() || new URL(location.href)).searchParams.get("topics");
     const savedIds = new Set((saved || "").split(","));
     const chosen = new Set(chapter.topics.filter(t => savedIds.has(t.id)).map(t => t.id));
     const footer = document.createElement("div");
@@ -2814,10 +2819,10 @@
           chosen.clear();
           if (check.checked) chapter.topics.forEach(t => chosen.add(t.id));
         }
-        const url = new URL(location.href);
+        const url = (globalThis.MagicRoutes?.current() || new URL(location.href));
         if (chosen.size) url.searchParams.set("topics", [...chosen].join(","));
         else url.searchParams.delete("topics");
-        history.replaceState(history.state, "", url);
+        routeReplace(history.state, "", url);
         updateSelection();
       });
       return check;
@@ -2829,16 +2834,16 @@
       options.forEach((check, index) => {
         check.checked = index ? chosen.has(chapter.topics[index - 1].id) : chosen.size === chapter.topics.length;
         check.indeterminate = !index && chosen.size > 0 && !check.checked;
-        const url = new URL(links[index].href);
+        const url = (routes ? routes.original(links[index]) : new URL(links[index].href));
         if (selection) url.searchParams.set("picked", selection);
         else url.searchParams.delete("picked");
-        links[index].href = url.href;
+        publicLink(links[index],url.href);
       });
     }
     start.addEventListener("click", () => {
       if (!chosen.size) return;
       const query = new URLSearchParams({source: "all", study: "1", chapters: chapter.id, topics: [...chosen].join(",")});
-      location.assign("/quiz?" + query);
+      location.assign(studyVisit("/quiz?" + query));
     });
     updateSelection();
   }
@@ -2928,7 +2933,7 @@
     const base = {chapter:String(currentChapter), ...(studyParams.get("picked") ? {picked:studyParams.get("picked")} : {}), ...(studyTopic ? {topic:studyTopic} : {}), read:"1"};
     const bar = document.getElementById("study-practice");
     const practice = new URLSearchParams({source:"all",study:"1",chapters:base.chapter, ...(studyTopic ? {topic:studyTopic} : {})});
-    document.querySelector(".study-practice-link").href = "/quiz?" + practice;
+    publicLink(document.querySelector(".study-practice-link"),"/quiz?" + practice);
     const links = [studyLink("Fai il quiz", "এই বিষয় থেকে কুইজ করুন", "/quiz?" + practice, true)];
     if (data.pages > 1) {
       const page = Number(studyPageNumber);
@@ -2970,7 +2975,7 @@
   function renderStudyRoute(options = {}) {
     if (QUIZBANK_MODE) {
       const chapter = chapterFromLocation();
-      if (new URLSearchParams(location.search).has("scheda") && !chapter) {
+      if (new URLSearchParams((window.MagicRoutes?.current() || window.location).search).has("scheda") && !chapter) {
         showQuizBankError(new Error("quizbank_invalid_sheet")); return;
       }
       if (chapter) void openChapter(chapter, { updateHistory: false });
@@ -2985,11 +2990,11 @@
     }
     normalizeFigureStudyLocation();
     const chapter = chapterFromLocation();
-    const view = new URLSearchParams(location.search).get('view');
+    const view = new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get('view');
     if (isFigureStudyLocation()) void showFigureStudy();
     else if (chapter) void openChapter(chapter, { updateHistory: false });
     else if (!TRIAL_MODE && view === 'videos') void showVideoClass(options);
-    else if (!TRIAL_MODE && (!view || view === 'chapters') && !new URLSearchParams(location.search).has("bank")) void showStudyDirectory(true);
+    else if (!TRIAL_MODE && (!view || view === 'chapters') && !new URLSearchParams((window.MagicRoutes?.current() || window.location).search).has("bank")) void showStudyDirectory(true);
     else if (TRIAL_MODE || view === 'chapters') showPicker();
     else showStudyHub();
   }
@@ -3001,15 +3006,15 @@
   });
 
   function isFigureStudyLocation() {
-    return FIGURE_STUDY_ENABLED && !chapterFromLocation() && new URLSearchParams(location.search).get('view') === 'figures';
+    return FIGURE_STUDY_ENABLED && !chapterFromLocation() && new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get('view') === 'figures';
   }
 
   function normalizeFigureStudyLocation() {
     if (FIGURE_STUDY_ENABLED) return;
-    const url = new URL(location.href);
+    const url = (globalThis.MagicRoutes?.current() || new URL(location.href));
     if (url.searchParams.get('view') !== 'figures') return;
     for (const key of ['view', 'category', 'figure', 'q']) url.searchParams.delete(key);
-    history.replaceState({ ...history.state, screen: 'study' }, '', url.pathname + url.search + url.hash);
+    (globalThis.MagicRoutes?.replace || history.replaceState.bind(history))({ ...history.state, screen: 'study' }, '', url.pathname + url.search + url.hash);
   }
 
   async function requestTopicPhoto(chapter, id, signal) {
@@ -3060,17 +3065,17 @@
     try {
       if (!figureStudy) {
         root.textContent = 'Apro le figure…';
-        figureStudyModule ||= import('./figure-study.js?v=3-headlight').catch(error => { figureStudyModule = null; throw error; });
+        figureStudyModule ||= import('./figure-study.js?v=3-headlight-paths1').catch(error => { figureStudyModule = null; throw error; });
         const module = await figureStudyModule;
         if (ownRequest !== loadRequestId || !figureView) return;
         figureStudy ||= module.createFigureStudy({ root,
           identity: () => { const current = getSession(); return `${current?.phone || ''}:${current?.deviceId || ''}`; },
           request: requestFigureStudy,
-          navigate: path => { history.pushState({ screen: 'studyFigures' }, '', path); void showFigureStudy(); },
+          navigate: path => { routePush({ screen: 'studyFigures' }, '', path); void showFigureStudy(); },
           header: (title, subtitle) => { elements.title.textContent = title; elements.subtitle.textContent = subtitle; }
         });
       }
-      figureStudy.render(new URL(location.href));
+      figureStudy.render((globalThis.MagicRoutes?.current() || new URL(location.href)));
     } catch (_) {
       if (ownRequest !== loadRequestId) return;
       root.textContent = 'Non è stato possibile aprire le figure. Controlla la connessione.';
@@ -3084,18 +3089,18 @@
     event.preventDefault();
     if (link.id === 'study-path-figures') {
       if (!FIGURE_STUDY_ENABLED) return;
-      history.pushState({ screen: 'studyFigures' }, '', link.getAttribute('href')); void showFigureStudy();
+      routePush({ screen: 'studyFigures' }, '', link.getAttribute('href')); void showFigureStudy();
     } else showPicker({ updateHistory: true });
   });
 
   elements.back.addEventListener("click", () => {
     if (allStudy) {
-      location.href = studyParams.has("read") ? studyUrl({chapter:studyParams.get("chapter"), ...(studyParams.get("chapter") === "1" && studyTopic ? {ritorno:studyTopic} : {}), ...(studyParams.get("picked") ? {topics:studyParams.get("picked")} : {})}) :
-        studyParams.has("chapter") ? studyUrl({}) : fromLibrary ? "/home?libro=all" : "/studia-quiz?view=chapters";
+      location.href = studyVisit(studyParams.has("read") ? studyUrl({chapter:studyParams.get("chapter"), ...(studyParams.get("chapter") === "1" && studyTopic ? {ritorno:studyTopic} : {}), ...(studyParams.get("picked") ? {topics:studyParams.get("picked")} : {})}) :
+        studyParams.has("chapter") ? studyUrl({}) : fromLibrary ? "/home?libro=all" : "/studia-quiz?view=chapters");
       return;
     }
     if (QUIZBANK_MODE) {
-      if (currentChapter || location.search) { history.pushState({}, "", "/quizbank"); currentChapter = null; showPicker(); }
+      if (currentChapter || (window.MagicRoutes?.current() || window.location).search) { routePush({}, "", "/quizbank"); currentChapter = null; showPicker(); }
       else location.href = "/home";
       return;
     }
@@ -3109,7 +3114,7 @@
       if (!figureStudy || figureStudy.isRoot()) showPicker({ updateHistory: true });
       else figureStudy.back();
     } else if (currentChapter) showPicker({ updateHistory: true });
-    else if (fromLibrary) location.href = '/home?libro=magic';
+    else if (fromLibrary) location.href = studyVisit('/home?libro=magic');
     else if (!TRIAL_MODE && !hubView) navigateStudy('/studia-quiz');
     else window.location.href = HOME;
   });
@@ -3238,7 +3243,7 @@
 
   if (allStudy) {
     const checkStudyIdentity = () => {
-      if (!studyVideoIdentity()) location.replace("/studia-quiz?view=chapters");
+      if (!studyVideoIdentity()) location.replace("/studia");
     };
     window.addEventListener("storage", checkStudyIdentity);
     window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });

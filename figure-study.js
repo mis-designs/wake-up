@@ -13,7 +13,7 @@ const button = (label, action) => {
   const b = node('button', 'fs-button', label); b.type = 'button'; b.dataset.action = action; return b;
 };
 const link = (label, path, className = '') => {
-  const a = node('a', className, label); a.href = path; a.dataset.figureRoute = ''; return a;
+  const a = node('a', className, label); if(window.MagicRoutes) window.MagicRoutes.link(a,path); else a.href = path; a.dataset.figureRoute = ''; return a;
 };
 function loading(label) {
   const box = node('div', 'magic-loading-indicator magic-loading-indicator--panel');
@@ -212,7 +212,7 @@ export function createFigureStudy({ root, request, identity, navigate, header })
       target.replaceChildren(node('p', '', 'Gli esempi non sono disponibili al momento.'), button('Riprova esempi', 'examples'));
     } finally { if (revision === ownRevision) target.removeAttribute('aria-busy'); }
   }
-  function render(url = new URL(location.href)) {
+  function render(url = (window.MagicRoutes?.current() || new URL(location.href))) {
     suspend(); active = true;
     currentPath = url.pathname + url.search;
     currentCategory = studyCategory(url.searchParams.get('category'))?.id || '';
@@ -252,7 +252,7 @@ export function createFigureStudy({ root, request, identity, navigate, header })
   }, { capture: true, signal: lifetime.signal });
   root.addEventListener('click', event => {
     const a = event.target.closest('a[data-figure-route]');
-    if (a && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) { event.preventDefault(); go(a.getAttribute('href')); return; }
+    if (a && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) { event.preventDefault(); go(window.MagicRoutes?.original(a) || a.getAttribute('href')); return; }
     const b = event.target.closest('button[data-action]'); if (!b || b.disabled) return;
     if (b.dataset.action === 'clear') { $('fs-search').value = ''; updateQuery(''); $('fs-search').focus(); }
     if (b.dataset.action === 'more') {
@@ -277,7 +277,7 @@ export function createFigureStudy({ root, request, identity, navigate, header })
   function updateQuery(value) {
     query = value.slice(0, 100); renderResults();
     currentPath = figureStudyPath({ category: currentCategory, query });
-    history.replaceState({ ...history.state, screen: 'studyFigures' }, '', currentPath);
+    (window.MagicRoutes?.replace || history.replaceState.bind(history))({ ...history.state, screen: 'studyFigures' }, '', currentPath);
   }
   root.addEventListener('input', event => {
     if (event.target.id === 'fs-search' && !event.isComposing) updateQuery(event.target.value);

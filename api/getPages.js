@@ -339,11 +339,11 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
             </div>
             <div class="book-quiz-actions">
               <button type="button" class="lesson-tool lesson-tool-quiz" onclick="openQuiz()"><img src="/icons/do_quiz.svg" width="28" height="28" alt=""><strong><span>Fai il quiz</span> <span lang="bn">কুইজ করুন</span></strong></button>
-              <a class="lesson-tool lesson-tool-study" href="/studia-quiz?view=chapters&amp;bank=magic&amp;from=libreria"><img src="/icons/study_quiz.svg" width="28" height="28" alt=""><strong><span>Studia i quiz</span> <span lang="bn">কুইজ শিখুন</span></strong></a>
+              <a class="lesson-tool lesson-tool-study" href="/magic-book/studia"><img src="/icons/study_quiz.svg" width="28" height="28" alt=""><strong><span>Studia i quiz</span> <span lang="bn">কুইজ শিখুন</span></strong></a>
             </div>
           </div>
           <div class="book-paths" data-collection="all">
-            <a class="book-study-all" href="/studia-quiz?bank=all&amp;from=libreria" aria-label="Quiz Book · Novità · Studia i quiz">
+            <a class="book-study-all" href="/quiz-book/studia" aria-label="Quiz Book · Novità · Studia i quiz">
               <span class="study-scene book-road-scene" aria-hidden="true">
                 <img class="study-road-art" src="/assets/video-class/study-road-book.webp?v=2" width="1200" height="800" loading="lazy" alt="">
                 <canvas class="study-wind" data-tree="large"></canvas><canvas class="study-wind" data-tree="small"></canvas>
@@ -357,8 +357,8 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
             </a>
             <div class="book-study-actions">
               <button class="book-choice" type="button" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
-              <a class="book-choice" href="/studia-quiz?bank=all&amp;from=libreria"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
-              <a class="book-choice book-video" href="/studia-quiz?view=videos" aria-label="Pial Sir · Videolezioni in bangla" title="Pial Sir · Videolezioni in bangla">
+              <a class="book-choice" href="/quiz-book/studia"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
+              <a class="book-choice book-video" href="/video" aria-label="Pial Sir · Videolezioni in bangla" title="Pial Sir · Videolezioni in bangla">
                 <span class="book-video-icon" aria-hidden="true"><img src="/assets/video-class/study-pial.webp" width="38" height="38" alt="" loading="lazy"></span>
                 <strong>Pial Sir</strong>
               </a>

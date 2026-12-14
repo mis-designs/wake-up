@@ -1,9 +1,10 @@
-const CACHE_NAME = "magicbook-pwa-v436-admin-en-topic-video";
+const CACHE_NAME = "magicbook-pwa-v436-admin-en-topic-video-paths1";
 const STATIC_ASSETS = [
+  "/app-routes.js?v=1",
   "/android-home-compact.css?v=8",
   "/android-home-compact.js?v=8",
   "/study-chapter-art.js?v=1",
-  "/all-quiz-menu.js?v=3",
+  "/all-quiz-menu.js?v=3-paths1",
   "/icons/native-home-outline.svg?v=1",
   "/icons/figure-video-thinking.png",
   "/icons/figure-video-meaning.svg",
@@ -18,7 +19,7 @@ const STATIC_ASSETS = [
   "/tmm-controls.js?v=1",
   "/quiz-video.js?v=19-controls",
   "/quiz-video.js?v=21-links",
-  "/video-gallery.js?v=8-controls",
+  "/video-gallery.js?v=8-controls-paths1",
   "/video-gallery.css?v=6-chapters",
   "/quiz-video.css?v=7-nodownload",
   "/quiz-video-optimizer.js?v=3-reduction",
@@ -55,7 +56,7 @@ const STATIC_ASSETS = [
   "/admin-user-editor.css?v=1",
   "/admin-panel.css?v=2-spacing",
   "/web-study-actions.css?v=16-balanced-home",
-  "/web-study-actions.js?v=11-desktop-library",
+  "/web-study-actions.js?v=11-desktop-library-paths1",
   "/web-action-effects.js?v=4-lesson-cover",
   "/icons/easy_video.gif",
   "/assets/easy-video-still.png",
@@ -66,7 +67,7 @@ const STATIC_ASSETS = [
   "/welcome-page.css?v=4-login-home",
   "/welcome-page.js?v=2-clean",
   "/home-offers.css?v=12-allquiz-deck",
-  "/master-library.js?v=15",
+  "/master-library.js?v=15-paths1",
   "/study-road-motion.mjs?v=1",
   "/study-road-motion.css?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e",
@@ -110,7 +111,7 @@ const STATIC_ASSETS = [
   "/icons/native/roudabout.svg",
   "/icons/study_quiz.svg",
   "/video-class.css?v=9-trucchi",
-  "/video-class.js?v=11-trucchi&art=2e0d6787e201",
+  "/video-class.js?v=11-trucchi-paths1&art=2e0d6787e201",
   "/video-class-model.mjs?v=5-trucchi",
   "/car-indicator.mjs?v=1",
   "/car-indicator.css?v=1",
@@ -148,12 +149,12 @@ const STATIC_ASSETS = [
   "/figure-detail.css?v=5-video",
   "/figure-catalog.mjs?v=2-complete",
   "/src/learning-insights.css?v=11-study-results&ui=11-review",
-  "/src/learning-insights.js?v=14-home-icons&ui=9-intact-figures&media=2&review=1",
+  "/src/learning-insights.js?v=14-home-icons-paths1&ui=9-intact-figures&media=2&review=1",
   "/homebg.css?v=5-home-offers",
   "/mystyle.css?v=61-shared-recorder",
   "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261214-admin-english&insights=2&masthead=1",
+  "/script.js?v=20261214-admin-english-paths1&insights=2&masthead=1",
   "/study-quiz.html",
   "/study-word-reader.js?v=1",
   "/study-word-reader.css?v=1",
@@ -167,14 +168,14 @@ const STATIC_ASSETS = [
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=3",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=104-admin-en-audio&art=2e0d6787e201&media=2&scene=1",
+  "/study-quiz.js?v=104-admin-en-audio-paths1&art=2e0d6787e201&media=2&scene=1",
   "/figure-study.css?v=2",
-  "/figure-study.js?v=3-headlight",
+  "/figure-study.js?v=3-headlight-paths1",
   "/figure-study-catalog.mjs?v=2",
   "/figure-study-data.mjs?v=2",
   "/figure-study-notes.mjs?v=1",
   "/quiz-audio-identity.js?v=2-live-catalog-reconcile",
-  "/quiz.js?v=20261214-admin-english&media=2",
+  "/quiz.js?v=20261214-admin-english-paths1&media=2",
   "/icons/help-ascolta.webp",
   "/icons/help-ascolta-still.webp",
   "/icons/help-bangla-flag.webp",
@@ -186,7 +187,7 @@ const STATIC_ASSETS = [
   "/quizHelpRuntimeV3Loader.js?v=3.0.2-translation-integrity",
   "/quiz-help-preview.js?v=1-personal-bangla-preview-context",
   "/magic-dictionary.js?v=1.4.2-headlight&button=wordbook-pairs",
-  "/screen-protection.js?v=1.2.0",
+  "/screen-protection.js?v=1.2.0-paths1",
   "/icons/no-internet.gif",
   "/icons/explain_quiz.svg",
   "/icons/loading_headlight.gif",
@@ -289,7 +290,15 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  const fallbackPage = url.pathname === "/quizbank" || url.pathname === "/quizbank.html"
+  const route = url.pathname;
+  const fallbackPage = /^\/(?:quiz-book|quizbank)\/.+\/quiz$/.test(route) || /^\/quiz-book\/quiz(?:\/|$)/.test(route) || route==='/quizbank/quiz'
+    ? "/quiz.html"
+    : /^\/quizbank\//.test(route) ? "/quizbank.html"
+    : route==='/quiz-book' ? "/index.html"
+    : /^\/(?:quiz-book\/|magic-book\/studia(?:\/|$)|studia(?:\/|$)|video(?:\/|$)|figure(?:\/|$))/.test(route)
+    ? "/study-quiz.html"
+    : route==='/admin/aula' || route==='/aula' ? '/aula.html'
+    : url.pathname === "/quizbank" || url.pathname === "/quizbank.html"
     ? "/quizbank.html"
     : url.pathname.startsWith("/privacypolicy")
     ? "/privacypolicy.html"
@@ -303,7 +312,7 @@ self.addEventListener("fetch", event => {
 
   // The admin recorder must always receive the current Permissions-Policy
   // header. Never serve or store an older cached copy of this page.
-  if (url.pathname === "/aggiungi-spiegazioni" || url.pathname === "/aggiungi-spiegazioni.html") {
+  if (/^\/admin\/audio(?:\/|$)/.test(url.pathname) || url.pathname === "/aggiungi-spiegazioni" || url.pathname === "/aggiungi-spiegazioni.html") {
     event.respondWith(fetch(request, { cache: "no-store" }));
     return;
   }

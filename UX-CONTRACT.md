@@ -655,3 +655,7 @@ La scelta è facoltativa, legata alla scheda e all’accesso corrente. Il server
 Il catalogo privato usa l’impronta SHA-256 della frase italiana con spazi normalizzati e Unicode NFC. Una frase nuova o modificata resta in italiano fino all’inserimento della traduzione. Per ogni modifica verificare anche la polarità delle affermazioni false e i valori numerici. Le traduzioni automatiche sono dimostrative e richiedono revisione didattica prima di un eventuale uso con gli studenti.
 
 Le bozze sono state prodotte localmente con [OPUS-MT tc-big-it-en di Helsinki-NLP](https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-it-en) nella [conversione CTranslate2 di VoragoStudios](https://huggingface.co/VoragoStudios/gct-opus-mt-tc-big-it-en-ct2) e riviste in parte per la terminologia stradale. [Licenza del modello CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Il modello non è incluso nell’app.
+
+## Compatibilità degli indirizzi · 14 dicembre 2026
+
+Mantenere attivi i link precedenti e sostituirli nella stessa voce di cronologia. Per le nuove destinazioni aggiornare app-routes.js, le regole del sito e la cache dell’app. Conservare i nomi pubblici degli argomenti, verificare gli identificatori con tests/public-paths.test.mjs e provare apertura diretta, aggiorna e indietro. Le autorizzazioni restano sul server. Il riepilogo del quiz è temporaneo. Aprendo /risultato in una scheda nuova si torna alle statistiche personali.

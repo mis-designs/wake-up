@@ -23,7 +23,11 @@ function node(tag, attrs = {}, ...children) {
   for (const child of children.flat()) if (child !== null && child !== undefined) el.append(child);
   return el;
 }
-const link = (label, url, cls = 'vc-button') => node('a', { href: url, class: cls }, label);
+const link = (label, url, cls = 'vc-button') => {
+  const a = node('a', { href: url, class: cls }, label);
+  window.MagicRoutes?.link(a,url);
+  return a;
+};
 const button = (label, action, cls = 'vc-button') => node('button', { type: 'button', 'data-action': action, class: cls }, label);
 function cover(lesson, large = false) {
   if (lesson.group === 'trucchi') {
@@ -314,18 +318,18 @@ export function createVideoClass({ root, request, identity, navigate, toast, hea
       return;
     }
     const a = event.target.closest('a');
-    if (a && !a.target && new URL(a.href).pathname === '/studia-quiz' && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+    if (a && !a.target && (window.MagicRoutes?.read(a.href) || new URL(a.href)).pathname === '/studia-quiz' && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
       event.preventDefault(); saveScroll();
       if (a.matches('.vc-group')) {
         if (!guardIdentity()) return;
-        indicator.start(a, () => navigate(a.getAttribute('href'))); return;
+        indicator.start(a, () => navigate(window.MagicRoutes?.original(a) || a.getAttribute('href'))); return;
       }
       indicator.cancel();
-      navigate(a.getAttribute('href')); return;
+      navigate(window.MagicRoutes?.original(a) || a.getAttribute('href')); return;
     }
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (action === 'play') play();
-    if (action === 'retry') void render(new URL(location.href));
+    if (action === 'retry') void render((window.MagicRoutes?.current() || new URL(location.href)));
     if (action === 'more') {
       const previous = count; count += PAGE_SIZE; paint();
       root.querySelectorAll('.vc-lesson-link')[previous]?.focus({ preventScroll: true }); status('Altri video disponibili.');

@@ -10,6 +10,7 @@
   });
 
   const PROTECTED_PATHS = [
+    /^\/(?:quiz-book|quizbank|video|studia|figure|profilo|risultato|statistiche|errori)(?:\/|$)/,
     /^\/(?:home|capitoli|dizionario|admin)(?:\/|$)/,
     /^\/magic-book(?:\/|$)/,
     /^\/quiz(?:\.html)?(?:\/|$)/,

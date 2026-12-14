@@ -51,7 +51,7 @@ function release() {
 function render(focus = false) {
   if (!preview) return;
   const {detail, shelf, back} = preview;
-  const url = new URL(location.href);
+  const url = (window.MagicRoutes?.current() || new URL(location.href));
   const key = !home.classList.contains('hidden') && url.pathname === '/home' && url.searchParams.get('libro');
   if (key !== 'all' && key !== 'magic') {
     const magicCover = shelf.querySelector('.book-cover-magic');
@@ -94,13 +94,18 @@ function mount(markup) {
   const shelf = template.content.querySelector('.member-library');
   const detail = template.content.querySelector('.book-detail');
   if (!shelf || !detail) throw new Error('library unavailable');
+  for (const a of detail.querySelectorAll('a[href="/quiz-book/studia"],a[href="/magic-book/studia"]')) {
+    const dest = window.MagicRoutes.read(a.href);
+    dest.searchParams.set('from','libreria');
+    window.MagicRoutes.link(a,dest);
+  }
   const quiz = shelf.querySelector('.member-quiz-open');
   const magic = shelf.querySelector('.book-cover-magic');
   function choose(book) {
     if (!session()) { release(); return; }
-    const url = new URL(location.href);
+    const url = (window.MagicRoutes?.current() || new URL(location.href));
     url.searchParams.set('libro', book);
-    history.pushState({...history.state, screen:'home', fromShelf:true}, '', url);
+    window.MagicRoutes.push({...history.state, screen:'home', fromShelf:true}, '', url);
     render(true);
   }
   quiz.onclick = () => choose('all');
@@ -110,9 +115,9 @@ function mount(markup) {
   back.onclick = () => {
     if (history.state?.fromShelf) { history.back(); return; }
     const selected = home.dataset.openBook;
-    const url = new URL(location.href);
+    const url = (window.MagicRoutes?.current() || new URL(location.href));
     url.searchParams.delete('libro');
-    history.replaceState(history.state,'',url);
+    window.MagicRoutes.replace(history.state,'',url);
     render();
     (selected === 'all' ? quiz : magic).focus();
   };
@@ -175,6 +180,12 @@ const observer = new MutationObserver(sync);
 for (const el of [home,document.getElementById('chapters'),document.body]) observer.observe(el,{attributes:true,attributeFilter:['class']});
 observer.observe(document.getElementById('profileRoleBadge'),{attributes:true,attributeFilter:['data-master','hidden']});
 desktop.addEventListener('change',sync);
+window.addEventListener('magicbook:home-route', () => {
+  const page=location.pathname;
+  if (!session() && page==='/quiz-book') {location.replace('/quiz-book/studia'); return;}
+  if (!session() && page==='/magic-book/copertina') {location.replace('/magic-book'); return;}
+  if (preview) render();
+});
 window.addEventListener('storage',sync);
 window.addEventListener('pageshow',sync);
 window.addEventListener('pagehide',release);

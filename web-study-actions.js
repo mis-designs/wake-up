@@ -23,7 +23,7 @@
       else slot.after(button);
     }
     doc.getElementById('webStudyButton').href = !desktopPreview() || trial
-      ? '/studia-quiz?view=chapters' : '/studia-quiz?view=chapters&bank=magic&from=libreria';
+      ? '/studia' : '/magic-book/studia';
   }
   let guestLayout = doc.body.classList.contains('guest-trial-mode');
   new MutationObserver(() => {
@@ -313,7 +313,9 @@
       }
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      scheduleExclusiveAppNavigation(`web-study-${view}`, null, () => { root.location.href = doc.getElementById(id).href; }, 0);
+      scheduleExclusiveAppNavigation(`web-study-${view}`, null, () => { const href = doc.getElementById(id).href;
+        root.location.href = root.MagicRoutes && view==='chapters' && desktopPreview()
+          ? root.MagicRoutes.visit('/studia-quiz?view=chapters&bank=magic&from=libreria') : href; }, 0);
     });
   }
 

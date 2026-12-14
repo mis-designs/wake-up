@@ -677,3 +677,7 @@ Nel lettore di un argomento, dopo «Teoria» vengono il video dell’argomento, 
 ## Anteprima dei quiz in inglese
 
 Solo Admin e Master Admin vedono il selettore «EN · Inglese» in alto a destra sulla home. Su telefono resta la sigla EN. Il verde indica la selezione attiva. Le domande in inglese riportano «EN · DEMO» e i comandi di risposta diventano True e False. Nella lettura compatta restano EN, T e F. La traduzione mostra anche il testo italiano originale. Il cambio di lingua mantiene disponibili gli aiuti in bangla.
+
+## Indirizzi delle sezioni · 14 dicembre 2026
+
+Su PC e telefono usare percorsi brevi e leggibili, identici per studenti e amministratori nelle aree comuni. Mostrare il nome dell’argomento nel link, anche al passaggio del mouse. Esempi sono /quiz-book/carreggiata, /quiz-book/carreggiata/quiz, /quizbank/02 e /admin/audio. Tenere le ricerche, le selezioni temporanee e la provenienza nella cronologia della scheda.

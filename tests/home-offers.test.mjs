@@ -38,7 +38,7 @@ test('Home announces All Quiz with chapter covers and a direct link; Join owns t
   assert.match(page, /id="joinOfferHost"/);
   const notice = page.split('<template id="offerPopupTemplate">')[1].split('</template>')[0];
   assert.match(notice, /৭০০০\+.*কুইজ/);
-  assert.match(notice, /href="\/quiz\?source=all"/);
+  assert.match(notice, /href="\/quiz-book\/quiz"/);
   assert.match(notice, /class="cross offer-close"/);
   assert.equal((read('home-offers.js').match(/nextChapter % 25/g) || []).length, 1);
   assert.doesNotMatch(notice, /iframe|offer-embed|\/join/);

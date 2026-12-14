@@ -3,21 +3,22 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const CLIENT_AUTH_RESET_VERSION = "2026-04-device-reset-1";
 const CLIENT_AUTH_RESET_KEY = "client_auth_reset_version";
-const QUIZBANK_MODE = window.location.pathname.replace(/\/+$/, "") === "/quiz" && new URLSearchParams(window.location.search).get("source") === "quizbank";
-const QUIZBANK_SHEET = new URLSearchParams(window.location.search).get("scheda") || "";
+const QUIZBANK_MODE = (window.MagicRoutes?.current() || window.location).pathname.replace(/\/+$/, "") === "/quiz" && new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get("source") === "quizbank";
+const QUIZBANK_SHEET = new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get("scheda") || "";
 const QUIZBANK_VALID_SHEET = /^\d{1,2}$/.test(QUIZBANK_SHEET) && Number(QUIZBANK_SHEET) >= 1 && Number(QUIZBANK_SHEET) <= 50;
-const ALL_QUIZ_MODE = window.location.pathname.replace(/\/+$/, "") === "/quiz" && new URLSearchParams(window.location.search).get("source") === "all";
-const studyPractice = ALL_QUIZ_MODE && new URLSearchParams(location.search).get("study") === "1";
-const studySelectionParams = new URLSearchParams(location.search);
+const ALL_QUIZ_MODE = (window.MagicRoutes?.current() || window.location).pathname.replace(/\/+$/, "") === "/quiz" && new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get("source") === "all";
+const studyPractice = ALL_QUIZ_MODE && new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get("study") === "1";
+const studySelectionParams = new URLSearchParams((window.MagicRoutes?.current() || window.location).search);
 const studyReturn = new URLSearchParams({ bank: "all", chapter: studySelectionParams.get("chapters") || "1", read: "1" });
 if (studySelectionParams.has("topic")) studyReturn.set("topic", studySelectionParams.get("topic"));
 if (studySelectionParams.has("topics")) {
   studyReturn.delete("read");
   studyReturn.set("topics", studySelectionParams.get("topics"));
 }
+const quizDestination = to => window.MagicRoutes?.visit(to) || to;
 const HOME_ROUTE = studyPractice ? "/studia-quiz?" + studyReturn : ALL_QUIZ_MODE ? "/home" : QUIZBANK_MODE ? (QUIZBANK_VALID_SHEET ? `/quizbank?scheda=${Number(QUIZBANK_SHEET)}` : "/quizbank") : "/magic-book";
 if (QUIZBANK_MODE) document.querySelector(".exit-btn")?.setAttribute("aria-label", "Torna alla scheda");
-const TRIAL_MODE = window.location.pathname.replace(/\/+$/, "") === "/quiz/prova-gratis";
+const TRIAL_MODE = (window.MagicRoutes?.current() || window.location).pathname.replace(/\/+$/, "") === "/quiz/prova-gratis";
 const TRIAL_HOME_ROUTE = "/?trialOffer=1";
 const TRIAL_ALLOWED_CHAPTERS = new Set(["1", "3"]);
 const RESULT_VIDEO_SOURCES = {
@@ -115,7 +116,7 @@ function hasCurrentClientAuthResetVersion() {
 }
 
 if (!TRIAL_MODE && !hasCurrentClientAuthResetVersion()) {
-  window.location.href = HOME_ROUTE;
+  window.location.href = quizDestination(HOME_ROUTE);
   throw new Error("client_auth_reset_required");
 }
 
@@ -227,8 +228,8 @@ function buildExplanationImageUrl(figure, value, ext) {
 }
 
 function getQuizRouteInfo() {
-  const path = window.location.pathname.replace(/\/+$/, "") || "/quiz";
-  const params = new URLSearchParams(window.location.search);
+  const path = (window.MagicRoutes?.current() || window.location).pathname.replace(/\/+$/, "") || "/quiz";
+  const params = new URLSearchParams((window.MagicRoutes?.current() || window.location).search);
   const chapterMatch = path.match(/^\/quiz\/capitolo-(\d{1,2})$/);
   const examMatch = path.match(/^\/quiz\/esame-(80|30)$/);
   if (QUIZBANK_MODE) return { chapters: QUIZBANK_VALID_SHEET ? String(Number(QUIZBANK_SHEET)) : "", mode: "default" };
@@ -328,7 +329,7 @@ function getQuizSession() {
 function requireQuizSession() {
   const session = getQuizSession();
   if (!session) {
-    window.location.href = HOME_ROUTE;
+    window.location.href = quizDestination(HOME_ROUTE);
     throw new Error("missing_quiz_session");
   }
   return session;
@@ -659,7 +660,8 @@ async function handleQuizAccessError(error) {
     if (isQuizRevokedSessionError(error)) clearQuizSessionDataForLogout();
     await showMessage("Accesso", getQuizAccessErrorMessage(error));
   } finally {
-    window.location.href = TRIAL_MODE ? TRIAL_HOME_ROUTE : HOME_ROUTE;
+    const target = TRIAL_MODE ? TRIAL_HOME_ROUTE : HOME_ROUTE;
+    window.location.href = window.MagicRoutes?.visit(target) || target;
   }
 }
 
@@ -1891,7 +1893,7 @@ function hasTrialAudioPreview(question = quiz[current]) {
 }
 
 function openTrialAudioOffer(language = "Audio") {
-  window.location.href = `${TRIAL_HOME_ROUTE}&feature=${encodeURIComponent(`${language} completo`)}`;
+  window.location.href = quizDestination(`${TRIAL_HOME_ROUTE}&feature=${encodeURIComponent(`${language} completo`)}`);
 }
 
 function updateTrialAudioButtons(question) {
@@ -2435,7 +2437,7 @@ function hideLoading() {
 
 function returnToBook() {
   resetQuizTheory(); clearQuizTheoryButtons();
-  window.location.href = TRIAL_MODE ? TRIAL_HOME_ROUTE : HOME_ROUTE;
+  window.location.href = quizDestination(TRIAL_MODE ? TRIAL_HOME_ROUTE : HOME_ROUTE);
 }
 
 function rifaiScheda() {
@@ -3956,7 +3958,10 @@ async function finishQuiz(forceFinish = false) {
     clearInterval(timerInterval);
     timerExpiryPending = false;
     hideLoading();
+    const returnAddress = location.pathname;
+    if (window.MagicRoutes && !TRIAL_MODE) history.replaceState(history.state, "", "/risultato");
     const action = await showResult(result);
+    if (window.MagicRoutes && !TRIAL_MODE) history.replaceState(history.state, "", returnAddress);
 
     if (action === "rifai") {
       rifaiScheda();

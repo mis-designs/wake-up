@@ -28,7 +28,7 @@ function openExternalUrl(url) {
   return opened;
 }
 
-function normalizeRoutePath(path = window.location.pathname) {
+function normalizeRoutePath(path = (window.MagicRoutes?.current() || window.location).pathname) {
   return String(path || "/").replace(/\/+$/, "") || "/";
 }
 
@@ -271,6 +271,15 @@ function openRouteState(state = getRouteStateFromLocation()) {
     applyingRouteFromHistory = false;
   }
   setAppRoute(nextState, { replace: true });
+  if (nextState.screen === 'home' && window.MagicRoutes) {
+    const path = location.pathname;
+    if (path === '/profilo') {
+      const panel = document.getElementById('profilePanel');
+      panel?.classList.remove('hidden');
+      document.getElementById('profileBtn')?.setAttribute('aria-expanded','true');
+    }
+    window.dispatchEvent(new Event('magicbook:home-route'));
+  }
 }
 
 /***********************
@@ -1992,7 +2001,7 @@ function setupTrialMarketing(serverExpiresAt = 0) {
   render();
   if (trialCountdownTimer) clearInterval(trialCountdownTimer);
   trialCountdownTimer = setInterval(render, 1000);
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams((window.MagicRoutes?.current() || location).search);
   if (params.get("trialOffer") === "1") {
     const requestedFeature = String(params.get("feature") || "").trim().slice(0, 80);
     history.replaceState({}, "", "/");
@@ -2175,7 +2184,7 @@ function openTrialChapterPicker() { startGuestTrial(); }
 function closeTrialChapterPicker() { document.getElementById("trialChapterModal")?.classList.add("hidden"); }
 function startFreeTrial(chapter) {
   if (!isFreeTrialChapter(chapter)) return;
-  window.location.href = `/quiz/prova-gratis?chapter=${Number(chapter)}`;
+  window.location.href = `/quiz/prova-gratis/capitolo-${Number(chapter)}`;
 }
 function startTrialBook(chapter) {
   if (!isFreeTrialChapter(chapter)) return;
@@ -2439,10 +2448,19 @@ function setupProfileUI() {
     if (userPhone) userPhone.textContent = phone || "";
   window.AccountRole?.render(document.getElementById("profileRoleBadge"), phone ? getCurrentAccessToken() : "");
     profilePanel.classList.toggle("hidden");
+    if (window.MagicRoutes && currentScreen === "home" && !profilePanel.classList.contains("hidden")) {
+      history.pushState({ screen:"home", panelReturn:location.pathname }, "", "/profilo");
+    }
     profileBtn.setAttribute("aria-expanded", profilePanel.classList.contains("hidden") ? "false" : "true");
   });
 
   profilePanel.addEventListener("click", event => event.stopPropagation());
+  if (window.MagicRoutes) new MutationObserver(() => {
+    if (location.pathname === '/profilo' && profilePanel.classList.contains('hidden')) {
+      const previous = history.state?.panelReturn;
+      history.replaceState({screen:'home'},'', ['/quiz-book','/magic-book/copertina'].includes(previous) ? previous : '/home');
+    }
+  }).observe(profilePanel,{attributes:true,attributeFilter:['class']});
 
   document.addEventListener("click", () => {
     profilePanel.classList.add("hidden");
@@ -3447,9 +3465,9 @@ function showLearningInsightsScreen(mode, options = {}) {
     setLoggedInChrome();
     setAppRoute({ screen: currentScreen }, { replace: options.replace === true });
     if (mode === "errors" && options.reviewChapter > 0) {
-      const url = new URL(location.href);
+      const url = window.MagicRoutes?.current() || new URL(location.href);
       url.searchParams.set("capitolo", String(options.reviewChapter));
-      history.replaceState(history.state, "", url);
+      (window.MagicRoutes?.replace || history.replaceState.bind(history))(history.state, "", url);
     }
     window.MagicBookLearningInsights?.show(mode, { focus: options.focus !== false });
   });
@@ -4864,7 +4882,7 @@ function startStudyQuiz() {
   scheduleExclusiveAppNavigation(
     "start-study-quiz",
     () => closeQuizModeScreen({ forNavigation: true }),
-    () => { window.location.href = destination; }
+    () => { window.location.href = window.MagicRoutes?.visit(destination) || destination; }
   );
 }
 
@@ -4878,7 +4896,7 @@ function startMixQuiz() {
         setTrialMixAttempts(attempts + 1);
         closeQuizModeScreen({ forNavigation: true });
       },
-      () => { window.location.href = "/quiz/prova-gratis?chapter=1&mix=1"; }
+      () => { window.location.href = "/quiz/prova-gratis/capitolo-1/misto"; }
     );
     return;
   }
@@ -4894,12 +4912,12 @@ function startCapQuiz() {
   if (qmsCapSelected === null) return;
   const ch = qmsCapSelected;
   const destination = trialGuestMode
-    ? `/quiz/prova-gratis?chapter=${ch}`
+    ? `/quiz/prova-gratis/capitolo-${ch}`
     : getQuizPath({ chapters: String(ch) });
   scheduleExclusiveAppNavigation(
     `start-chapter-quiz-${ch}`,
     () => closeQuizModeScreen({ forNavigation: true }),
-    () => { window.location.href = destination; }
+    () => { window.location.href = window.MagicRoutes?.visit(destination) || destination; }
   );
 }
 
@@ -4910,7 +4928,7 @@ function startMultiQuiz() {
   scheduleExclusiveAppNavigation(
     `start-multi-quiz-${chapters}`,
     () => closeQuizModeScreen({ forNavigation: true }),
-    () => { window.location.href = getQuizPath({ chapters }); }
+    () => { window.location.href = window.MagicRoutes?.visit(getQuizPath({ chapters })) || getQuizPath({ chapters }); }
   );
 }
 
@@ -5197,12 +5215,16 @@ async function adminRequest(action, fields = {}, retryToken = true, transientAtt
   return data;
 }
 
+const adminPaths = {users:'studenti',promo:'promo',expiring:'in-scadenza',expired:'scaduti',duplicates:'duplicati'};
 function setupAdminUI() {
   const adminTabs = Array.from(document.querySelectorAll(".admin-tab"));
   adminTabs.forEach((tab, index) => {
     tab.addEventListener("click", () => {
       const wasExpired = adminState.tab === "expired";
       setAdminTab(tab.dataset.adminTab || "users");
+      if (window.MagicRoutes && currentScreen === 'admin' && adminPaths[adminState.tab]) {
+        history.replaceState({screen:'admin'},'', '/admin/'+adminPaths[adminState.tab]);
+      }
       if (wasExpired !== (adminState.tab === "expired")) {
         adminLoadAllUsers();
         return;
@@ -5300,8 +5322,9 @@ async function showAdminPanel() {
     currentScreen = "admin";
     updateAdminEntryVisibility();
     setAppRoute({ screen: "admin" });
-    setAdminTab("users");
-    loadPromise = adminLoadUsers(true, "recent");
+    const tab = Object.keys(adminPaths).find(key=>location.pathname === '/admin/'+adminPaths[key]);
+    setAdminTab(tab || "users");
+    loadPromise = adminLoadUsers(true, tab && tab !== 'users' ? 'all' : 'recent');
   }, { holdMs: 360 });
   if (!started) return;
   await loadPromise;
