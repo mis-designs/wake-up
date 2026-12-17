@@ -52,6 +52,8 @@ design_context:
 
 # Magic Book design context
 
+The Master Admin preview uses the owner's left-hand-drive interior on the home screen and the green car landscape behind the three quiz totals. Keep the horizon and car visible, the light typography clear over the hills, and the transition to the detail rows soft. Do not substitute illustrations or a centered steering wheel.
+
 The verified desktop library masthead displays the open book’s title next to the graduation cap and returns to “Magic Book” on the shelf. The desktop Quiz Book study card shows the title “Quiz Book” and a compact NEW tag on one line, with the Bangla description below and the complete animated road illustration on the right. Beneath the illustration, align practice, study and the Pial Sir video shortcut in that order. Use Pial Sir’s portrait and a play badge, with his name alongside when space permits.
 
 The verified desktop library uses the available window height for the masthead inset, book artwork, actions and vertical spacing. Each cover caption groups its Italian and Bengali labels. Both book details place Libreria at the left of the masthead and center the cap and wordmark together. Each secondary action centers its icon and bilingual label as a group.

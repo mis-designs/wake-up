@@ -47,6 +47,7 @@ function fixture(path = "/quiz?source=quizbank&scheda=25") {
     quizDurationMinutes: 20, quizbankRevision: "", lastQuizSet: null,
     learningSessionId: "old-session", learningQuestionVisibleAt: 1, learningQuestionWasHidden: false,
     timerInterval: 1, timerExpiryPending: false, isAdmin: false,
+    driveRequest: null, driveQuiz: null, driveResult: null,
     getQuizPhone: () => "39111111111", getQuizDeviceId: () => "practice_device", getQuizSessionToken: () => "trial-token",
     createQuizDrawId: () => "fixture-draw", getElapsedQuizSeconds: () => 12,
     syncNativeQuizSection: noop, saveQuizAccessToken: noop, setQuizTitle: noop,
@@ -76,7 +77,7 @@ function fixture(path = "/quiz?source=quizbank&scheda=25") {
   assert.ok(api); vm.runInContext(api[0], context);
   for (const name of ["getQuizRouteInfo", "getRequestedQuizMode", "getQuizModeConfig", "isExamQuizMode",
     "getQuizLoadErrorMessage", "buildQuizApiUrl", "returnToBook", "getLearningQuizMode",
-    "beginLearningQuizSession", "queueLearningAnswer", "allAnswered", "loadQuiz", "finishQuiz"]) {
+    "beginLearningQuizSession", "queueLearningAnswer", "allAnswered", "prepareMasterDrive", "loadQuiz", "finishQuiz"]) {
     vm.runInContext(functionSource(name), context);
   }
   return { context, calls, events, reviews, results, errors, dialogs, theory };
@@ -87,6 +88,7 @@ test("valid QuizBank routes load only their exact sheet and return to it", async
     const h = fixture(`/quiz?source=quizbank&scheda=${sheet}&chapters=3&mode=exam80`);
     await h.context.loadQuiz();
     assert.deepEqual(h.errors, []);
+    assert.equal(h.context.driveRequest, null);
     assert.equal(h.theory.pending.signal.aborted, true);
     assert.deepEqual(h.theory.calls, ["reset", "destroy", "remove"]);
     assert.equal(h.calls.length, 1);

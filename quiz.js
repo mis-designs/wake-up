@@ -618,6 +618,7 @@ function isQuizRevokedSessionError(error) {
 }
 
 function clearQuizSessionDataForLogout() {
+  driveRequest?.abort();
   try {
     [
       "loggedIn",
@@ -742,6 +743,26 @@ let learningQuestionWasHidden = false;
 let isFinishing = false;
 let lastQuizSet = null;
 let isAdmin = false;
+let driveRequest, driveQuiz, driveResult;
+
+function prepareMasterDrive(grant) {
+  driveRequest?.abort();
+  driveResult = driveQuiz = null;
+  if (TRIAL_MODE || grant !== true) return;
+  const request = driveRequest = new AbortController();
+  const token = getQuizAccessToken();
+  import('/master-drive.mjs?v=1').then(ui => ui.startQuiz({
+    approval:grant, token, signal:request.signal,
+    currentToken:()=>getQuizSession() && getQuizAccessToken(),
+    identity:()=>{
+      const current=getQuizSession();
+      return current ? current.phone + ':' + current.deviceId : '';
+    }
+  }, preview=>{
+    driveQuiz = preview;
+    if (preview && driveResult) preview.result(...driveResult);
+  })).catch(()=>{ /* The standard quiz and scores remain available. */ });
+}
 let modalResolver = null;
 let modalFocusOrigin = null;
 let reviewTranslationGeneration = 0;
@@ -2493,6 +2514,7 @@ async function loadQuiz() {
     }
 
     isAdmin = QUIZBANK_MODE ? data.canUploadAudio === true : data.isAdmin === true;
+    prepareMasterDrive(data.masterDrive);
     console.log("[quiz] admin mode", isAdmin ? "enabled" : "disabled");
     quizSessionToken = data.quizSessionToken || "";
     quizSessionTokenExpiresAt = data.quizSessionTokenExpiresAt || 0;
@@ -2658,6 +2680,7 @@ function resetModalState() {
   modalReviewList.replaceChildren();
   modalRifai.style.display = "none";
   const oldBanner = document.getElementById("_result_stats_banner");
+  driveResult = null;
   if (oldBanner) oldBanner.remove();
 }
 
@@ -2853,6 +2876,13 @@ function openModal({
     `;
 
     modalReview.parentNode.insertBefore(banner, modalReview);
+    if (driveRequest && !driveRequest.signal.aborted) {
+      driveResult = [banner, {
+        correct:corrette, blank:nonRisposte, wrong:sbagliate,
+        score:`${corrette}/${total} (${pct}%)`, target:`${passingScore}/${total}`, time:formatTimer(elapsedSeconds)
+      }];
+      driveQuiz?.result(...driveResult);
+    }
 
     console.log("[quiz] stats banner injected — corrette:", corrette, "nonRisposte:", nonRisposte, "sbagliate:", sbagliate);
 
@@ -3728,6 +3758,10 @@ function answer(val) {
   const otherBtn = val === 1 ? falsoBtn : veroBtn;
 
   answers[current].answer = val;
+  if (driveQuiz) {
+    driveQuiz.answer(QUIZBANK_MODE ? 'bank' : ALL_QUIZ_MODE ? 'all' : 'magic', QUIZBANK_SHEET,
+      quiz[current], studyPractice ? studySelectionParams.get('topic') : '', answers, current);
+  }
   veroBtn.setAttribute("aria-pressed", String(val === 1));
   falsoBtn.setAttribute("aria-pressed", String(val === 0));
   queueLearningAnswer(val);

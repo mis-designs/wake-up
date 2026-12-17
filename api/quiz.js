@@ -50,6 +50,10 @@ const classroomTopics = createWorkCache({maxEntries:128,ttlMs:5*60*1000});
 const quizVideo = require('../lib/quiz-video.cjs');
 const {englishRows} = require('../lib/quiz-english.cjs');
 const masterAdmin = require('../lib/master-admin.cjs');
+function masterDriveAccess(access, phone, deviceId, accessToken) {
+  return access.role === 'admin' && isQuizVideoMaster({phone,deviceId,accessToken:access.accessToken || accessToken})
+    ? {masterDrive:true} : {};
+}
 export function isQuizVideoMaster(data) {
   const proof = verifySignedToken(data.accessToken, { phone: data.phone, deviceId: data.deviceId, purpose: 'access' });
   return proof.ok && isAdminPhone(data.phone) && masterAdmin.isMaster(proof.payload);
@@ -1442,7 +1446,8 @@ export default async function handler(req, res) {
       };
       const session = createSignedToken({phone, deviceId, purpose:"quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(result.quiz)});
       return res.status(200).json({...result, quiz:englishRows(result.quiz,access.role,req.query?.quizLanguage),
-        canUploadAudio, ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
+        canUploadAudio, ...(canUploadAudio ? {masterDrive:true} : {}),
+        ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
     }
     if (req.method === 'POST' && (classroom.actions.has(action) || classroom.isTheoryVideo(action,questionId))) {
       if (!isQuizVideoMaster({phone, deviceId, accessToken})) return res.status(403).json({error:'master_admin_required'});
@@ -1619,6 +1624,7 @@ export default async function handler(req, res) {
         const session = createSignedToken({ phone, deviceId, purpose: "quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(quiz) });
         const title = !chapters ? "All Quiz · Mix" : String(chapters).includes(",") ? "All Quiz · Multi" : "All Quiz · Cap. " + chapters;
         return res.status(200).json({ quiz: englishRows(quiz, access.role, req.query?.quizLanguage), title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
+          ...masterDriveAccess(access,phone,deviceId,accessToken),
           ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
       }
       const modeConfig = getExamModeConfig(mode);
@@ -1648,6 +1654,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
         isAdmin: admin,
+        ...masterDriveAccess(access,phone,deviceId,accessToken),
         mode: modeConfig?.mode || "default",
         title: modeConfig?.title || "Quiz",
         timerMinutes: modeConfig?.timerMinutes || 20,
@@ -1729,6 +1736,7 @@ export default async function handler(req, res) {
         count: quiz.length,
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
         canPracticeStudyChapter: true,
+        ...masterDriveAccess(access,phone,deviceId,accessToken),
         quizSessionToken: quizSession.token,
         quizSessionTokenExpiresAt: quizSession.expiresAt,
         ...(access.accessToken ? {

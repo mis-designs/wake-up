@@ -94,7 +94,10 @@
   let sharedTopic = null;
   let questionOffset = 0;
   let topicReader = null;
+  let driveReader;
   function leaveSharedTopic() {
+    driveReader?.abort();
+    driveReader = null;
     setWordSection?.(null);
     topicReader?.destroy();
     topicReader = null;
@@ -884,6 +887,21 @@
         elements.search.value = new URLSearchParams((window.MagicRoutes?.current() || window.location).search).get("q") || "";
         filterQuestions();
         elements.readerTitle.focus({ preventScroll: true });
+      }
+      if (!TRIAL_MODE && data.masterDrive === true && studyVideoIdentity()) {
+        const request = driveReader = new AbortController();
+        const token = accessToken();
+        import('/master-drive.mjs?v=1').then(ui=>ui.startReader({
+          approval:data.masterDrive, token, currentToken:accessToken, signal:request.signal,
+          identity:()=>ownRequest === loadRequestId ? studyVideoIdentity() : ''
+        }, {
+          bank:allStudy ? 'all' : QUIZBANK_MODE ? 'bank' : 'magic', ch:chapter,
+          topic:allStudy ? studyTopic : '', page:allStudy ? Number(studyPageNumber) : 1,
+          title:studyTopic ? sharedTopic?.title || data.title : CHAPTERS[chapter-1],
+          offset:questionOffset, total:allStudy ? data.total : questions.length, chapterTotal:data.chapterTotal,
+          list:elements.list, questions,
+          clearSearch() { if (elements.search.value) { elements.search.value = ''; filterQuestions(); } }
+        })).catch(()=>{ /* Keep the current reader if the preview cannot load. */ });
       }
       window.scrollTo({ top: 0, behavior: "auto" });
     } catch (error) {

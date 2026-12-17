@@ -223,13 +223,14 @@ export default async function handler(req, res) {
     const pageNumber = Number(page);
     const chapterNumber = chapter === undefined ? undefined : Number(chapter);
 
-    if (action === "desktopLibraryPreview") {
+    if (action === "desktopLibraryPreview" || action === "driverPreview") {
       const proof = verifyAccessToken(accessToken, phone, deviceId);
       if (!proof.ok) return res.status(401).json({ error: "unauthorized" });
       if (getSessionRole(phone, proof) !== "admin" || !masterAdmin.isMaster(proof.payload)) {
         return res.status(403).json({ error: "master_admin_required" });
       }
-      return res.status(200).json({ markup: DESKTOP_LIBRARY_MARKUP });
+      if (action === "driverPreview") return res.status(200).json({ masterDrive: true });
+      return res.status(200).json({ markup: DESKTOP_LIBRARY_MARKUP, masterDrive: true });
     }
 
     if (action === "validate") {

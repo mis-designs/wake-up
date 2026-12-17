@@ -36,13 +36,45 @@ test('desktop library markup is delivered only to a currently verified master an
       const token = sign({purpose:'access',phone,deviceId,role,exp:Date.now()+60000,...extra});
       const result = await call(pages,{action:'desktopLibraryPreview',phone,deviceId},{authorization:'Bearer '+token});
       assert.equal(result.code,status);
+      assert.equal(result.body.masterDrive === true,status===200);
+      const mobile = await call(pages,{action:'driverPreview',phone,deviceId,masterDrive:true},{authorization:'Bearer '+token});
+      assert.equal(mobile.code,status);
+      assert.equal(mobile.body.masterDrive === true,status===200);
+      assert.equal(mobile.body.markup,undefined);
+      assert.match(mobile.headers['cache-control'],/no-store/);
       assert.match(result.headers['cache-control'],/no-store/);
       if (status===200) assert.match(result.body.markup,/বই পড়ুন/);
       else assert.equal(result.body.markup,undefined);
     }
     const guest = await call(pages,{action:'desktopLibraryPreview',phone,deviceId});
+    const denied = await call(pages,{action:'driverPreview',phone,deviceId,masterDrive:true});
+    assert.equal(denied.code,401);
+    assert.equal(denied.body.masterDrive,undefined);
     assert.equal(guest.code,401);
   } finally { delete process.env.master_admin; }
+});
+test('quiz and reading previews require a current signed master for the same device',async t=>{
+  const code=crypto.randomBytes(24).toString('hex');
+  process.env.master_admin=code;
+  t.after(()=>{delete process.env.master_admin;});
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(new URL(url).hostname,'access.invalid');
+    return Response.json({success:true,All_quiz:1});
+  });
+  const claims=masterLibraryAuth.loginClaims({code,isAdmin:true});
+  for (const [role,extra,allowed] of [['user',{},false],['admin',{},false],['admin',claims,true],
+    ['admin',{...claims,masterAdminRevision:'a'.repeat(64)},false]]) {
+    const token=sign({purpose:'access',role,phone,deviceId,exp:Date.now()+60000,...extra});
+    for (const [action,mode] of [['getQuiz',''],['getStudyQuiz',''],['getQuiz','allquiz'],['getQuiz','allstudy'],['getAllStudyPage','']]) {
+      const res={headers:{},setHeader(k,v){this.headers[k.toLowerCase()]=v},status(code){this.code=code;return this},json(body){this.body=body;return this}};
+      await quiz({method:'GET',query:{action,mode,phone,deviceId,chapters:'1',masterDrive:'true'},headers:{authorization:'Bearer '+token}},res);
+      assert.equal(res.code,200,action+mode+' '+res.body?.error);
+      assert.equal(res.body.masterDrive===true,allowed,action+mode);
+      assert.match(res.headers['cache-control'],/no-store/);
+    }
+    const cross=await call(pages,{action:'driverPreview',phone,deviceId:deviceId+'_other'},{authorization:'Bearer '+token});
+    assert.notEqual(cross.body.masterDrive,true);
+  }
 });
 test('revoked admin token cannot read or mutate accounts, or upload/delete audio', async t => {
   let calls = 0;

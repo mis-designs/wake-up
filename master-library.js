@@ -10,8 +10,8 @@ const desktop = matchMedia('(min-width: 821px)');
 const root = document.documentElement;
 let sheet, preview, pending, attemptedToken, expiresTimer;
 
-function session() {
-  if (!desktop.matches || root.classList.contains('android-webview') ||
+function session(includePhone = false) {
+  if ((!includePhone && (!desktop.matches || root.classList.contains('android-webview'))) ||
       document.body.classList.contains('guest-trial-mode')) return null;
   const token = window.getCurrentAccessToken?.();
   const role = window.AccountRole?.status(token);
@@ -145,7 +145,7 @@ function mount(markup) {
   render();
 }
 async function sync() {
-  const current = session();
+  const current = session(true);
   if (!current) { release(); return; }
   if (attemptedToken === current.token) { render(); return; }
   release();
@@ -155,14 +155,23 @@ async function sync() {
   attemptedToken = current.token;
   expiresTimer = setTimeout(sync, Math.min(2147483647, current.expires - Date.now() + 10));
   try {
+    const withShelf = Boolean(session());
     const response = await fetch('/api/getPages', {
       method:'POST', cache:'no-store', signal:controller.signal,
       headers:{'Content-Type':'application/json', Authorization:'Bearer ' + current.token},
-      body:JSON.stringify({action:'desktopLibraryPreview', phone:current.phone, deviceId:current.deviceId})
+      body:JSON.stringify({action:withShelf ? 'desktopLibraryPreview' : 'driverPreview', phone:current.phone, deviceId:current.deviceId})
     });
     if (!response.ok) return;
-    const {markup} = await response.json();
-    if (!markup || controller.signal.aborted || session()?.token !== current.token) return;
+    const {markup,masterDrive} = await response.json();
+    if (controller.signal.aborted || session(true)?.token !== current.token) return;
+    if (masterDrive === true) {
+      import('/master-drive.mjs?v=1').then(ui => ui.startHome({
+        approval:masterDrive, signal:controller.signal, token:current.token,
+        currentToken:()=>session(true)?.token,
+        identity:()=>window.getCurrentSessionPhone() + ':' + window.getCurrentSessionDeviceId()
+      })).catch(()=>{ /* The standard home stays usable if the optional preview fails. */ });
+    }
+    if (!markup || !withShelf || !session()) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = '/home-library-preview.css?v=14';
@@ -179,7 +188,8 @@ async function sync() {
 const observer = new MutationObserver(sync);
 for (const el of [home,document.getElementById('chapters'),document.body]) observer.observe(el,{attributes:true,attributeFilter:['class']});
 observer.observe(document.getElementById('profileRoleBadge'),{attributes:true,attributeFilter:['data-master','hidden']});
-desktop.addEventListener('change',sync);
+desktop.addEventListener('change',()=>{ release(); void sync(); });
+window.addEventListener('pageshow',sync);
 window.addEventListener('magicbook:home-route', () => {
   const page=location.pathname;
   if (!session() && page==='/quiz-book') {location.replace('/quiz-book/studia'); return;}
