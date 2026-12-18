@@ -26,6 +26,12 @@ test('a failed figure never falls back to another catalogue; retry is explicit a
   image.onload(); assert.equal(notes[0].removed,true); assert.equal(image.hidden,false);
   assert.ok(ready > 0);
 });
+test('only the roundabout pair bypasses its old unlabelled cache entry', () => {
+  const {api,image,requests}=setup();
+  api.load(image,{figure:971});
+  assert.deepEqual(requests,['/api/asset?kind=figure&figure=971&presentation=numberless-v2&catalog=quizbank-r2-v2&labels=ab1']);
+  assert.ok(!api.source(972).includes('labels='));
+});
 test('obsolete image callbacks cannot change a new question or start retry requests', () => {
   const {api,image,requests,notes}=setup();
   let active=true,ready=0;

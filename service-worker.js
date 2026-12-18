@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v446-master-panorama";
+const CACHE_NAME = "magicbook-pwa-v447-figure-labels";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/android-home-compact.css?v=8",
@@ -27,7 +27,7 @@ const STATIC_ASSETS = [
   "/quiz-theory.js?v=1-protected&media=2",
   "/quiz-theory.css?v=2-white-sticker",
   "/icons/pial_sirr_sticker.png",
-  "/quizbank-figures.js?v=2-numbered-r2&media=2",
+  "/quizbank-figures.js?v=3-figure-labels&media=2",
   "/",
   "/index.html",
   "/quiz.html",
@@ -175,7 +175,7 @@ const STATIC_ASSETS = [
   "/figure-study-data.mjs?v=2",
   "/figure-study-notes.mjs?v=1",
   "/quiz-audio-identity.js?v=2-live-catalog-reconcile",
-  "/quiz.js?v=20261217-master-panorama&media=2",
+  "/quiz.js?v=20261217-master-panorama&media=2&labels=1",
   "/icons/help-ascolta.webp",
   "/icons/help-ascolta-still.webp",
   "/icons/help-bangla-flag.webp",

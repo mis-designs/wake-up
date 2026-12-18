@@ -200,7 +200,8 @@ function buildFigureImageUrl(figure) {
   return buildAssetUrl({
     kind: "figure",
     figure: String(figure || "").trim(),
-    presentation: QUIZ_FIGURE_PRESENTATION
+    presentation: QUIZ_FIGURE_PRESENTATION,
+    ...(getNormalizedFigureKey({ figure }) === "fig971" ? { labels: "ab1" } : {})
   });
 }
 

@@ -1,5 +1,7 @@
 # Magic Book learning insights UX contract
 
+The references in all_3_249 must remain visible together with the signs during a quiz, in answer review and when zoomed. Use the reviewed figure 971 only. Never infer A/B by position for other figures or modify the answer key.
+
 Only a server-confirmed Master Admin can see the panoramic results and resume controls. Preserve the ordinary experience for students, regular admins, trial sessions and failed checks. Keep study history scoped to the current account and device. Reuse the quiz response for eligibility, with no check per question.
 
 In the desktop Quiz Book detail both the illustrated title card and the separate bilingual study link open the All Quiz study catalogue. The adjacent practice button opens the All Quiz mode selector. The Pial Sir shortcut after the study link opens the same video lessons as the home page. Scale the complete scene to fit at every desktop size. Pause the road animation when it leaves the screen and show the still illustration under reduced motion.

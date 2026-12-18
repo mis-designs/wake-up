@@ -4,6 +4,17 @@ import { createWorkCache } from "../lib/bounded-work-cache.mjs";
 
 const MAX_INPUT_PIXELS = 50_000_000;
 export const QUIZ_FIGURE_PRESENTATION_VERSION = "numberless-v2";
+// The reviewed 800 × 600 plate for all_3_249 lacks the letters used in the
+// question. Bind the annotation to the exact original so a replacement plate
+// with its own lettering (or a different layout) never receives these marks.
+const ROTATORIA_PLATE = "7c3d1f660f9a5cfedad99fca218727fb4eb28f422f9ae7507b79ebd65fb2540e";
+// Font-independent A and B in the white margin, centred on the two signs.
+const ROTATORIA_LABELS = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="340" viewBox="0 0 48 340">
+  <g fill="#111" fill-rule="evenodd">
+    <path d="M1 44 17 0H30L47 44H36L33 35H14L11 44ZM17 26H30L23.5 8Z"/>
+    <path transform="translate(5 291)" d="M0 0H21Q36 0 36 11Q36 18 30 21Q38 23 38 32Q38 44 22 44H0ZM10 8V17H20Q26 17 26 12.5Q26 8 20 8ZM10 25V36H21Q28 36 28 30.5Q28 25 21 25Z"/>
+  </g>
+</svg>`);
 // Cache only the identical public image transform, never book pages or access data.
 // Byte-based keys also invalidate immediately when an uploaded source changes.
 const figureRenderCache = createWorkCache({
@@ -149,10 +160,10 @@ async function topicCutout(rgb, info) {
 export async function renderNumberlessQuizFigure(input, { figure = "", presentation = QUIZ_FIGURE_PRESENTATION_VERSION } = {}) {
   const digest = createHash("sha256").update(input).digest("hex");
   const key = JSON.stringify([presentation, String(figure), digest]);
-  return figureRenderCache.run(key, () => transformNumberlessQuizFigure(input, figure, presentation));
+  return figureRenderCache.run(key, () => transformNumberlessQuizFigure(input, figure, presentation, digest));
 }
 
-async function transformNumberlessQuizFigure(input, figure, presentation) {
+async function transformNumberlessQuizFigure(input, figure, presentation, digest) {
   const image = sharp(input, { failOn: "error", limitInputPixels: MAX_INPUT_PIXELS }).autoOrient();
   const metadata = await image.metadata();
   if (!metadata.width || !metadata.height || !["jpeg", "png"].includes(metadata.format)) {
@@ -167,6 +178,12 @@ async function transformNumberlessQuizFigure(input, figure, presentation) {
     for (let y = region.top; y <= region.bottom; y += 1) {
       data.fill(255, (y * info.width + region.left) * 3, (y * info.width + region.right + 1) * 3);
     }
+  }
+  if (figure === "fig971" && digest === ROTATORIA_PLATE) {
+    const annotated = sharp(data, { raw: info }).composite([{ input: ROTATORIA_LABELS, left: 574, top: 141 }]);
+    if (presentation !== TOPIC_FIGURE_PRESENTATION) return annotated.png().toBuffer();
+    const rgb = await annotated.raw().toBuffer({ resolveWithObject: true });
+    return topicCutout(rgb.data, rgb.info);
   }
   if (presentation === TOPIC_FIGURE_PRESENTATION) return topicCutout(data, info);
   // Lossless output preserves every decoded source pixel outside the digits.

@@ -10,3 +10,7 @@ Original, unmodified catalog images retrieved on 2026-09-08 from the public asse
 - 552: grey road diagram.
 
 Tests remove only the label and compare all remaining decoded pixels against these originals.
+
+The additional fig971.jpg fixture is the unmodified local R2 archive copy for
+all_3_249. The paired signs have no printed letters. The presentation test checks
+A beside the blue circle and B beside the red triangle, preserving both drawings.

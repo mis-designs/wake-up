@@ -56,6 +56,41 @@ for (const { id, label } of fixtures) {
   });
 }
 
+test("the reviewed roundabout pair adds A and B in the right margin only", async () => {
+  const original = readFileSync(new URL("fixtures/quiz-figures/fig971.jpg", import.meta.url));
+  const plain = await renderNumberlessQuizFigure(original, { figure: "fig972" });
+  const rendered = await renderNumberlessQuizFigure(original, { figure: "fig971" });
+  assert.equal(await renderNumberlessQuizFigure(original, { figure: "fig971" }), rendered);
+  const { data: before } = await pixels(plain);
+  const { data: after, info } = await pixels(rendered);
+  assert.deepEqual([info.width, info.height], [800, 600]);
+  const ink = [0, 0];
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      const i = (y * info.width + x) * 3;
+      if (before[i] === after[i] && before[i+1] === after[i+1] && before[i+2] === after[i+2]) continue;
+      const label = y >= 140 && y < 186 ? 0 : y >= 431 && y < 477 ? 1 : -1;
+      assert.ok(label >= 0 && x >= 570 && x < 625, "only lettering may change");
+      assert.ok(before[i] > 245, "the letters must be on blank paper");
+      if (after[i] < 80) ink[label]++;
+    }
+  }
+  assert.ok(ink.every(count => count > 450));
+  const red = (x, y) => after[(y * info.width + x) * 3];
+  assert.ok(red(577, 182) < 80 && red(597, 182) > 245, "A has two feet");
+  assert.ok(red(582, 453) < 80 && red(601, 453) < 80, "B has a stem and middle bar");
+  const thumb = await renderNumberlessQuizFigure(original, { figure: "fig971", presentation: "topic-cutout-v1" });
+  const {data, info: size} = await pixels(thumb);
+  for (const y of [74, 213]) {
+    const rightMargin = (y * size.width + size.width - 22) * 3;
+    assert.ok(data.subarray(rightMargin, rightMargin + 66).some(c => c < 80));
+  }
+  // Even a same-size replacement carrying its own letters must stay untouched.
+  const replacement = await sharp(plain).png().toBuffer();
+  const result = await renderNumberlessQuizFigure(replacement, { figure: "fig971" });
+  assert.deepEqual((await pixels(result)).data, before);
+});
+
 test("the reported yield sign keeps its upper-left corner at alternate source sizes", async () => {
   const original = readFileSync(new URL("fixtures/quiz-figures/fig40.jpg", import.meta.url));
   for (const width of [320, 375, 1600]) {
