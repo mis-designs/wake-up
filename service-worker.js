@@ -1,10 +1,10 @@
-const CACHE_NAME = "magicbook-pwa-v457-first-paint";
+const CACHE_NAME = "magicbook-pwa-v458-quiz-menu";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
-  "/android-home-compact.css?v=8",
+  "/android-home-compact.css?v=8&hub=1",
   "/android-home-compact.js?v=8",
   "/study-chapter-art.js?v=1",
-  "/all-quiz-menu.js?v=3-paths1",
+  "/all-quiz-menu.js?v=3-paths1&hub=1",
   "/icons/native-home-outline.svg?v=1",
   "/icons/figure-video-thinking.png",
   "/icons/figure-video-meaning.svg",
@@ -58,10 +58,10 @@ const STATIC_ASSETS = [
   "/assets/daisyui.css?v=2-learning-shell",
   "/loading-ui.css?v=4-context&paint=1",
   "/loading-ui.js?v=2-context&paint=1",
-  "/style.css?v=78-reader-retry",
+  "/style.css?v=78-reader-retry&hub=1",
   "/admin-user-editor.css?v=1",
   "/admin-panel.css?v=2-spacing",
-  "/web-study-actions.css?v=16-balanced-home",
+  "/web-study-actions.css?v=16-balanced-home&hub=1",
   "/web-study-actions.js?v=11-desktop-library-paths1",
   "/web-action-effects.js?v=4-lesson-cover",
   "/icons/easy_video.gif",

@@ -17,6 +17,8 @@
       const button = element('button', '', 'android-home-quiz-choice');
       button.type = 'button';
       const image = element('img');
+      image.width = 26;
+      image.height = 26;
       image.src = icon;
       image.alt = '';
       const copy = element('span');
