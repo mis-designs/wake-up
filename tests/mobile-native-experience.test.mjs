@@ -16,7 +16,7 @@ test("Android WebView is detected before the responsive stylesheet paints", () =
   }
 
   assert.match(marker, /classList\.add\("android-webview"\)/u);
-  assert.ok(index.indexOf("android-webview-mode.js") < index.indexOf("style.css?v=77-admin-editor"));
+  assert.ok(index.indexOf("android-webview-mode.js") < index.indexOf("style.css?v=78-reader-retry"));
   assert.ok(quiz.indexOf("android-webview-mode.js") < quiz.indexOf("mystyle.css?v=61-shared-recorder"));
 });
 
@@ -65,5 +65,5 @@ test("chapter drag work is frame-batched and native navigation is shorter", () =
   assert.match(script, /const appActionGate = \(\(\) =>/u);
   assert.match(script, /function scheduleExclusiveAppNavigation/u);
   assert.match(worker, /mobile-experience\.css\?v=4-admin-scroll/u);
-  assert.match(worker, /script\.js\?v=89-admin-valid-users/u);
+  assert.match(worker, /script\.js\?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1/u);
 });

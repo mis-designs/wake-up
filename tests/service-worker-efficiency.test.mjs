@@ -50,6 +50,7 @@ function harness({ cacheBroken = false } = {}) {
   return { stores, requests, caches, fresh, dispatch, lifecycle,
     name: vm.runInContext("CACHE_NAME", context),
     versioned: [...vm.runInContext("VERSIONED_STATIC_ASSETS", context)],
+    entry: [...vm.runInContext("ENTRY_PATHS", context)],
     assets: [...vm.runInContext("STATIC_ASSETS", context)] };
 }
 
@@ -100,11 +101,25 @@ test("new SW releases reuse unchanged versioned public files, not HTML or privat
   const denied = h.versioned[0];
   await previous.put(denied, new Response("private", { headers: { "Cache-Control": "private, no-store" } }));
   await h.lifecycle("install");
-  assert.equal(h.requests.length, h.assets.length - h.versioned.length + 1);
+  assert.equal(h.requests.length, 2);
   assert.ok(h.requests.some(url => url.endsWith(denied)));
   assert.ok(h.requests.some(url => url.endsWith("/index.html")));
   assert.equal(await (await (await h.caches.open(h.name)).match(h.versioned[1])).text(), `saved:${h.versioned[1]}`);
   await h.caches.open("unrelated-feature-cache");
   await h.lifecycle("activate");
   assert.deepEqual((await h.caches.keys()).sort(), [h.name, "unrelated-feature-cache"].sort());
+});
+
+test("a fresh install only loads the entry shell and fetches each optional version when opened", async () => {
+  const h = harness();
+  await h.lifecycle("install");
+  assert.deepEqual(h.requests.map(url => new URL(url).pathname).sort(), h.entry.sort());
+  assert.ok(h.requests.length <= 15);
+  for (const file of ["/magic-dictionary.js", "/master-library.js", "/src/learning-insights.js", "/quiz-video.js"]) {
+    const asset = h.versioned.find(url => url.split("?")[0] === file);
+    assert.ok(asset);
+    await h.dispatch(asset);
+    await h.dispatch(asset);
+    assert.equal(h.requests.filter(url => url.endsWith(asset)).length, 1);
+  }
 });

@@ -58,16 +58,18 @@ test("the app marker precedes styles; only named route variants may follow the t
     const html = read(page);
     const markerIndex = html.indexOf("/android-webview-mode.js?v=7-native-only");
     const firstStylesheetIndex = html.indexOf('rel="stylesheet"');
-    const themeIndex = html.indexOf(page === "quiz.html" ? "/android-app-theme.css?v=14-welcome-split" : "/android-app-theme.css?v=14-welcome-split");
+    // The standalone quiz uses the shared quiz workspace instead of the study shell.
+    const themeIndex = html.indexOf(page === "quiz.html" ? "quiz-workspace.css?v=1-allbooks" : "/android-app-theme.css?v=14-welcome-split");
+    assert.ok(themeIndex > firstStylesheetIndex, page);
     const stylesAfterTheme = [...html.slice(themeIndex).matchAll(/rel="stylesheet" href="([^"?]+)(?:\?[^"]+)?"/g)].map(match => match[1]);
     const routeStyles = {
       "index.html": ["/android-study-shell.css", "/welcome-page.css", "/home-offers.css", "/android-mode-screens.css", "/quizbank-home.css", "/account-role.css", "/video-gallery.css", "/quiz-video.css", "figure-video-player.css", "/tmm-controls.css", "/android-home-compact.css"],
-      "quiz.html": ["quiz-chrome.css", "/quiz-video.css", "figure-video-player.css", "/tmm-controls.css"],
-      "study-quiz.html": ["/quiz-video.css", "figure-video-player.css", "/tmm-controls.css"],
+      "quiz.html": ["quiz-theory.css", "/quiz-video.css", "figure-video-player.css", "/tmm-controls.css", "quiz-live.css", "/quiz-english.css"],
+      "study-quiz.html": ["/quiz-video.css", "figure-video-player.css", "/tmm-controls.css", "/quiz-english.css"],
       "aggiungi-spiegazioni.html": ["figure-video-player.css", "/tmm-controls.css"]
     };
     assert.deepEqual(stylesAfterTheme, routeStyles[page] || []);
-    if (["index.html", "quiz.html", "study-quiz.html"].includes(page)) {
+    if (["index.html", "study-quiz.html"].includes(page)) {
       const atlasIndex = html.indexOf("/android-study-atlas.css?v=5");
       assert.ok(atlasIndex > markerIndex && atlasIndex < themeIndex);
     }
@@ -82,8 +84,9 @@ test("the app marker precedes styles; only named route variants may follow the t
       const introIndex = html.indexOf('/quizbank-home.css?v=5-mobile-caption');
       assert.ok(introIndex > modesIndex);
     } else if (page === "quiz.html") {
-      const chromeIndex = html.indexOf("quiz-chrome.css?v=1-outline");
-      assert.ok(chromeIndex > themeIndex);
+      const surfaceIndex = html.indexOf("quiz-surface.css?v=2-start");
+      assert.ok(surfaceIndex > markerIndex && surfaceIndex < themeIndex);
+      assert.equal(html.includes("android-app-theme.css"), false);
       assert.equal(studyIndex, -1);
     } else {
       assert.equal(studyIndex, -1);

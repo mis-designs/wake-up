@@ -202,7 +202,7 @@ function scheduleExclusiveAppNavigation(name, beforeNavigate, navigate, delay = 
 
 function getRouteStateFromLocation() {
   const path = normalizeRoutePath();
-  if (window.MagicBookModeScreens) {
+  if (window.MagicBookModeScreens || window.document?.documentElement?.classList.contains("android-webview")) {
     if (path === "/scegli-quiz") return { screen: "quizMode" };
     if (path === "/scegli-exam") return { screen: "examMode" };
   }
@@ -299,7 +299,8 @@ const Storage = (() => {
     }
   }
 
-  const ls = (typeof localStorage !== "undefined" && canUse(localStorage)) ? localStorage : null;
+  let ls = null;
+  try { if (canUse(window.localStorage)) ls = window.localStorage; } catch { /* blocked storage */ }
 
   return {
     get(key) {
@@ -422,6 +423,7 @@ function persistSession(phone, data = {}) {
   if (session.accessTokenExpiresAt) Storage.set(KEYS.accessTokenExpiresAt, session.accessTokenExpiresAt);
   if (session.expiry) Storage.set(KEYS.expiry, session.expiry);
   window.AccountRole?.render(document.getElementById("profileRoleBadge"), session.accessToken);
+  if (document.getElementById("profileRoleBadge")?.dataset.master === "true") window.MagicFeatures?.admin();
 }
 
 function restoreSession(session) {
@@ -472,9 +474,11 @@ function createDeviceId() {
 }
 
 function getDeviceCookie() {
-  if (typeof document === "undefined" || !document.cookie) return null;
+  let cookies;
+  try { cookies = document.cookie; } catch { return null; }
+  if (!cookies) return null;
   const name = encodeURIComponent(KEYS.deviceId) + "=";
-  const match = document.cookie
+  const match = cookies
     .split(";")
     .map(part => part.trim())
     .find(part => part.startsWith(name));
@@ -490,7 +494,9 @@ function getDeviceCookie() {
 
 function setDeviceCookie(id) {
   if (typeof document === "undefined" || !isValidStoredDeviceId(id)) return;
-  document.cookie = `${encodeURIComponent(KEYS.deviceId)}=${encodeURIComponent(id)}; Max-Age=31536000; Path=/; SameSite=Lax`;
+  try {
+    document.cookie = `${encodeURIComponent(KEYS.deviceId)}=${encodeURIComponent(id)}; Max-Age=31536000; Path=/; SameSite=Lax`;
+  } catch { /* Some embedded browsers block cookie access. */ }
 }
 
 function openDeviceDb() {
@@ -594,8 +600,10 @@ async function clearIndexedDbDeviceId() {
 
 function clearDeviceCookie() {
   if (typeof document === "undefined") return;
-  document.cookie = `${encodeURIComponent(KEYS.deviceId)}=; Max-Age=0; Path=/; SameSite=Lax`;
-  document.cookie = `${encodeURIComponent(KEYS.deviceId)}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; SameSite=Lax`;
+  try {
+    document.cookie = `${encodeURIComponent(KEYS.deviceId)}=; Max-Age=0; Path=/; SameSite=Lax`;
+    document.cookie = `${encodeURIComponent(KEYS.deviceId)}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; SameSite=Lax`;
+  } catch { /* Cookies can be unavailable in private mode. */ }
 }
 
 async function clearSessionDataForGlobalReset() {
@@ -694,83 +702,200 @@ function getDeviceId() {
 /***********************
  * AUTO LOGIN
  ***********************/
-document.addEventListener("DOMContentLoaded", async () => {
-  const wasReset = await forceGlobalAuthResetIfNeeded();
+// Scripts in the section templates are inert. Only load a section once it is used.
+// Keep independent resources independent: a delayed admin module cannot block login.
+window.MagicFeatures = (() => {
+  const assets = new Map();
+  const native = document.documentElement.classList.contains("android-webview");
+  let prepared = false;
+  let generation = 0;
+  let activeTimer;
+  let activePanel;
 
+  function resource(source, slot) {
+    const script = source.tagName === "SCRIPT";
+    const url = new URL(source.getAttribute(script ? "src" : "href"), document.baseURI);
+    if (url.origin !== location.origin) return Promise.reject(new Error("invalid_section"));
+    const key = url.href;
+    if (assets.has(key)) return assets.get(key);
+    const task = new Promise((resolve, reject) => {
+      const node = document.createElement(script ? "script" : "link");
+      if (script) {
+        if (source.type === "module") node.type = "module";
+        node.src = key;
+      } else {
+        node.rel = "stylesheet";
+        node.href = key;
+      }
+      node.onload = resolve;
+      node.onerror = () => {
+        assets.delete(key);
+        node.remove();
+        reject(new Error("section_unavailable"));
+      };
+      if (slot) slot.before(node);
+      else document.head.appendChild(node);
+    });
+    assets.set(key, task);
+    return task;
+  }
+
+  function load(name) {
+    const template = document.getElementById("part-" + name);
+    if (!template) return Promise.reject(new Error("missing_section"));
+    const fragment = template.content;
+    // Activate styles in document order, regardless of which section opens first.
+    const styles = Array.from(document.querySelectorAll('template[data-part-style="' + name + '"]'),
+      slot => resource(slot.content.firstElementChild, slot));
+    const prerequisite = template.dataset.after ? load(template.dataset.after) : Promise.resolve();
+    // Keep dependencies in order within this group only.
+    const scripts = Array.from(fragment.querySelectorAll("script"))
+      .reduce((previous, node) => previous.then(() => resource(node)), prerequisite);
+    return Promise.all([...styles, scripts]);
+  }
+
+  function optional(name, done) {
+    void load(name).then(done).catch(() => {
+      if (name === "android" || name === "web") prepared = false;
+      // The requested screen is still usable without its enhancements.
+    });
+  }
+
+  function cancel() {
+    generation++;
+    clearTimeout(activeTimer);
+    activePanel?.remove();
+    activePanel = null;
+  }
+
+  function open(name, display) {
+    cancel();
+    const id = generation;
+    const panel = document.getElementById("sectionPending").content.firstElementChild.cloneNode(true);
+    activePanel = panel;
+    document.body.appendChild(panel);
+    const retry = panel.querySelector("[data-retry]");
+    const back = panel.querySelector("[data-return]");
+    back.onclick = () => { cancel(); showHome(); };
+    retry.onclick = () => open(name, display);
+    function fail() {
+      if (generation !== id) return;
+      clearTimeout(activeTimer);
+      panel.querySelector(".magic-loading-indicator")?.remove();
+      panel.querySelector("p").hidden = false;
+      retry.hidden = false;
+    }
+    activeTimer = setTimeout(() => {
+      // A hung script may still execute. Do not insert a second copy into this document.
+      fail();
+      retry.onclick = () => location.reload();
+    }, 8000);
+    load(name).then(() => {
+      if (generation !== id) return;
+      display();
+      cancel();
+    }).catch(fail);
+  }
+
+  function admin() {
+    if (!getCurrentSessionPhone() || !window.AccountRole?.status(getCurrentAccessToken())?.master) return;
+    if (!native) optional("master");
+    optional("tools");
+    optional("gallery", () => {
+      if (location.pathname === "/admin/video") window.dispatchEvent(new Event("magicbook:home-route"));
+    });
+  }
+
+  function member() {
+    if (prepared) return;
+    prepared = true;
+    optional("members");
+    if (native) {
+      optional("progress", () => {
+        if (["home", "chapters"].includes(currentScreen)) window.MagicBookAndroidStudy?.show(currentScreen);
+      });
+      optional("android", () => {
+        if (currentScreen === "quizMode") window.MagicBookModeScreens?.open("quiz");
+        if (currentScreen === "examMode") window.MagicBookModeScreens?.open("exam");
+      });
+    } else {
+      optional("web", () => {
+        window.MagicBookWebStudyActions?.refreshSelected(CHAPTER_TITLES[selectedChapter - 1], selectedChapter, TOTAL_CHAPTERS);
+        if (currentScreen === "quizMode") window.MagicBookWebStudyActions?.open();
+      });
+    }
+    optional("english", () => { if (currentScreen === "home") window.MagicQuizEnglish?.home(); });
+  }
+
+  function authenticated() {
+    admin();
+    // The existing vocabulary review is due on login. It must not delay the first paint.
+    const phone = getCurrentSessionPhone();
+    requestAnimationFrame(() => setTimeout(() => {
+      if (!phone || phone !== getCurrentSessionPhone()) return;
+      optional("dictionary", () => {
+        if (phone === getCurrentSessionPhone() && currentScreen !== "dictionary") {
+          return window.MagicDictionaryFeature?.onAuthenticated();
+        }
+      });
+    }, 0));
+  }
+  return { optional, member, admin, authenticated, open, cancel };
+})();
+
+async function startMagicBook() {
+  if (document.documentElement.classList.contains("android-webview")) window.MagicFeatures.optional("skin");
+  // Start the existing one-time device reset immediately. It never waits for optional media.
+  const reset = forceGlobalAuthResetIfNeeded();
   syncPromoLoginAvailability();
   setupLoginUI();
   setupProfileUI();
   syncAppUtilityLayout();
-  setupAdminUI();
   if (PROMO_LOGIN_ENABLED) {
     setupPromoLandingUI();
     void setupPromoCampaign();
   }
 
-  if (wasReset) {
-    const publicRoute = getRouteStateFromLocation();
-    if (publicRoute.screen === "trialHub") {
-      startGuestTrial({ replace: true });
-    } else if (publicRoute.screen === "trialBook") {
-      startGuestTrial({ replace: true, openChapter: publicRoute.chapter });
-    } else if (publicRoute.screen === "login") {
-      showLoginScreen("Effettua nuovamente il login.", { replace: true });
-    } else if (publicRoute.screen === "join") {
-      showJoinScreen({ replace: true });
-    } else if (publicRoute.screen === "about") {
-      showAboutScreen({ replace: true });
-    } else {
-      showLandingScreen({ replace: true });
+  const wasReset = await reset;
+  const session = wasReset ? null : readStoredSession();
+  const logged = !wasReset && Storage.get(KEYS.loggedIn) === "true";
+  const phone = session?.phone || (logged && Storage.get(KEYS.phone));
+  if (!phone) {
+    // No device database read is needed to show the form. Login resolves it on submit.
+    const route = getRouteStateFromLocation();
+    if (route.screen === "trialHub") return startGuestTrial({ replace: true });
+    if (route.screen === "trialBook") return startGuestTrial({ replace: true, openChapter: route.chapter });
+    if (route.screen === "join") return showJoinScreen({ replace: true });
+    if (route.screen === "about") return showAboutScreen({ replace: true });
+    if (route.screen === "welcome" && !document.documentElement.classList.contains("android-webview")) {
+      return showLandingScreen({ replace: true });
     }
-    return;
+    return showLoginScreen("", { replace: true });
   }
 
-  const stableDeviceId = await getRobustDeviceId();
-  const session = readStoredSession();
-  const logged = Storage.get(KEYS.loggedIn);
-  let phone = session?.phone || Storage.get(KEYS.phone);
-  let deviceId = stableDeviceId;
-
-  const mode = Storage.mode();
-  if (mode !== "local") {
-    console.warn("Storage non persistente:", mode, "(iOS privata / blocchi privacy).");
-  }
-
+  const deviceId = await getRobustDeviceId();
   if (session) restoreSession({ ...session, deviceId });
-  else if (logged === "true" && phone && deviceId) {
-    persistSession(phone, { deviceId, lastLogin: Date.now(), lastValid: Date.now() });
-  }
+  else persistSession(phone, { deviceId, lastLogin: Date.now(), lastValid: Date.now() });
+  openRouteState(getRouteStateFromLocation());
+  startAccessValidationTimer();
+  void validateRestoredSession(phone, deviceId);
+  window.MagicFeatures.authenticated();
+  maybeShowWhatsNewPopup();
+  checkRenewReminder();
+}
 
-  phone = Storage.get(KEYS.phone);
-  deviceId = await getRobustDeviceId();
-
-  if ((session || logged === "true") && phone && deviceId) {
-    openRouteState(getRouteStateFromLocation());
-    maybeShowWhatsNewPopup();
-    void window.MagicDictionaryFeature?.onAuthenticated();
-    checkRenewReminder();
-    startAccessValidationTimer();
-    // Always reconcile a restored session once with the server. This repairs
-    // the admin role immediately when a mobile/private browser kept the phone
-    // and device but lost or partially rewrote the previous token.
-    validateRestoredSession(phone, deviceId);
-  } else {
-    const publicRoute = getRouteStateFromLocation();
-    if (publicRoute.screen === "trialHub") {
-      startGuestTrial({ replace: true });
-    } else if (publicRoute.screen === "trialBook") {
-      startGuestTrial({ replace: true, openChapter: publicRoute.chapter });
-    } else if (publicRoute.screen === "login") {
-      showLoginScreen("", { replace: true });
-    } else if (publicRoute.screen === "join") {
-      showJoinScreen({ replace: true });
-    } else if (publicRoute.screen === "about") {
-      showAboutScreen({ replace: true });
-    } else {
-      showLandingScreen({ replace: true });
-    }
-  }
-});
+document.addEventListener("DOMContentLoaded", () => {
+  // Do not wait for third-party fonts, video, the dictionary or the admin area.
+  const styles = Array.from(document.querySelectorAll("link[data-start-css]"), link =>
+    link.sheet ? Promise.resolve() : new Promise((resolve, reject) => {
+      link.addEventListener("load", resolve, { once: true });
+      link.addEventListener("error", reject, { once: true });
+    }));
+  Promise.all([startMagicBook(), ...styles]).then(() => {
+    window.MagicBoot?.done();
+    window.MagicFeatures.optional("offline");
+  }).catch(() => window.MagicBoot?.problem());
+}, { once: true });
 
 function isRevokedSessionError(error) {
   return ["expired", "not_found", "device_replaced", "device_mismatch"].includes(error);
@@ -918,24 +1043,31 @@ async function validateLoginAccess(phone, deviceId, options = {}) {
 }
 
 async function requestAuthAction(payload) {
-  const response = await fetch(AUTH_API, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-
-  let data = null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 35000);
   try {
-    data = await response.json();
-  } catch (err) {
-    console.warn("Risposta autenticazione non leggibile", err);
-  }
+    const response = await fetch(AUTH_API, {
+      method: "POST",
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
 
-  if (response.status !== 200) {
-    return data || { success: false, error: "server_error", statusCode: response.status };
-  }
+    let data = null;
+    try {
+      data = await response.json();
+    } catch (err) {
+      console.warn("Risposta autenticazione non leggibile", err);
+    }
 
-  return data || { success: false, error: "server_error" };
+    if (response.status !== 200) {
+      return data || { success: false, error: "server_error", statusCode: response.status };
+    }
+
+    return data || { success: false, error: "server_error" };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 const PROMO_LOGIN_RETRYABLE_ERRORS = new Set([
@@ -1000,7 +1132,7 @@ function completeLogin(phone, deviceId, data) {
   hideOtpUI();
   openRouteState(getRouteStateFromLocation());
   maybeShowWhatsNewPopup();
-  void window.MagicDictionaryFeature?.onAuthenticated();
+  globalThis.MagicFeatures?.authenticated();
   startAccessValidationTimer();
   checkRenewReminder(true);
   maybeShowWhatsAppGroupPopup();
@@ -1703,6 +1835,7 @@ function clearSessionData() {
 function showLandingScreen(options = {}) {
   hideAll();
   document.getElementById("landing")?.classList.remove("hidden");
+  globalThis.MagicFeatures?.optional("welcome");
   const promoLandingError = document.getElementById("promoLandingError");
   if (promoLandingError) promoLandingError.textContent = "";
   hidePromoAccessNextStep();
@@ -2274,6 +2407,7 @@ function openTrialJoinOffer() {
 function showJoinScreen(options = {}) {
   hideAll();
   document.getElementById("join")?.classList.remove("hidden");
+  globalThis.MagicFeatures?.optional("welcome");
   setChapterMode(false);
   document.body.classList.add("public-mode");
   updateProfileUI(false);
@@ -2286,6 +2420,7 @@ function showJoinScreen(options = {}) {
 function showAboutScreen(options = {}) {
   hideAll();
   document.getElementById("about")?.classList.remove("hidden");
+  globalThis.MagicFeatures?.optional("welcome");
   setChapterMode(false);
   document.body.classList.add("public-mode");
   updateProfileUI(false);
@@ -2346,6 +2481,8 @@ function showLoginScreen(message = "", options = {}) {
   if (options.preservePromoCode !== true) pendingPromoLoginCode = "";
   hideOtpUI();
   document.getElementById("login")?.classList.remove("hidden");
+  globalThis.MagicFeatures?.optional("welcome");
+  globalThis.MagicFeatures?.optional("login");
   updateLoginTimeGreeting();
   setChapterMode(false);
   const err = document.getElementById("err");
@@ -3123,6 +3260,7 @@ function hasVisibleBlockingPopup() {
   const menuOverlay = document.getElementById("menuOverlay");
 
   return Boolean(
+    document.getElementById("sectionLoading") ||
     document.getElementById("quizBankIntroOverlay") ||
     document.getElementById("offerPopupOverlay") ||
     document.getElementById("renewPopupOverlay") ||
@@ -3381,6 +3519,7 @@ function showWhatsAppGroupPopup() {
  ***********************/
 function hideAll() {
   dismissLoginPendingPopup?.({ restoreFocus: false });
+  globalThis.MagicFeatures?.cancel();
   if (document.getElementById("adminUserModal")?.classList.contains("hidden") === false) adminCloseUserModal(true);
   window.MagicBookWebStudyActions?.reset();
   window.MagicBookModeScreens?.reset();
@@ -3404,6 +3543,8 @@ function showHome() {
     document.body.classList.add("app-mode");
     showAppHeader("home");
     currentScreen = "home";
+    globalThis.MagicFeatures?.member();
+    globalThis.MagicFeatures?.optional("home");
     updateProfileUI(true);
     setProfileIconVisible(true);
     setLoggedInChrome();
@@ -3423,6 +3564,7 @@ function showChapters() {
     document.body.classList.add("app-mode");
     showAppHeader("chapters");
     currentScreen = "chapters";
+    globalThis.MagicFeatures?.member();
     updateProfileUI(!trialGuestMode);
     setProfileIconVisible(false);
     setAppRoute({ screen: "chapters" });
@@ -3447,7 +3589,9 @@ function showMagicDictionary(options = {}) {
     setProfileIconVisible(false);
     setLoggedInChrome();
     setAppRoute({ screen: "dictionary" }, { replace: options.replace === true });
-    window.MagicDictionaryFeature?.showDictionary({ returnScreen, query: options.query || "" });
+    const display = () => window.MagicDictionaryFeature.showDictionary({ returnScreen, query: options.query || "" });
+    if (window.MagicDictionaryFeature) display();
+    else globalThis.MagicFeatures?.open("dictionary", display);
   });
 }
 
@@ -3471,7 +3615,10 @@ function showLearningInsightsScreen(mode, options = {}) {
       url.searchParams.set("capitolo", String(options.reviewChapter));
       (window.MagicRoutes?.replace || history.replaceState.bind(history))(history.state, "", url);
     }
-    window.MagicBookLearningInsights?.show(mode, { focus: options.focus !== false });
+    const display = () => window.MagicBookLearningInsights.show(mode, { focus: options.focus !== false });
+    if (window.MagicBookLearningInsights) display();
+    else globalThis.MagicFeatures?.open("progress", display);
+    globalThis.MagicFeatures?.optional("figures");
   });
 }
 
@@ -3908,6 +4055,7 @@ function openExamModeScreen() {
     requestAnimationFrame(() => overlay.classList.add("qms-visible"));
     document.body.classList.add("qms-open");
     currentScreen = "examMode";
+    globalThis.MagicFeatures?.member();
     window.MagicBookModeScreens?.open("exam");
   }, { holdMs: 320 });
 }
@@ -4647,6 +4795,7 @@ function openQuizModeScreen() {
     requestAnimationFrame(() => overlay.classList.add("qms-visible"));
     document.body.classList.add("qms-open");
     currentScreen = "quizMode";
+    globalThis.MagicFeatures?.member();
     decorateGuestQuizUI();
     window.MagicBookWebStudyActions?.open();
     window.MagicBookModeScreens?.open("quiz");
@@ -5273,6 +5422,7 @@ function setupAdminUI() {
   document.getElementById("adminUserForm")?.addEventListener("change", adminUpdateUserFormSummary);
 }
 
+let adminPanelBound = false;
 async function showAdminPanel() {
   if (!isCurrentSessionAdmin()) {
     updateAdminEntryVisibility();
@@ -5289,6 +5439,9 @@ async function showAdminPanel() {
     setProfileIconVisible(false);
     setLoggedInChrome();
     currentScreen = "admin";
+    globalThis.MagicFeatures?.optional("admin");
+    globalThis.MagicFeatures?.optional("tools");
+    if (!adminPanelBound) { setupAdminUI(); adminPanelBound = true; }
     updateAdminEntryVisibility();
     setAppRoute({ screen: "admin" });
     const tab = Object.keys(adminPaths).find(key=>location.pathname === '/admin/'+adminPaths[key]);

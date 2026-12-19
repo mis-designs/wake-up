@@ -50,9 +50,9 @@ test("the WhatsApp invitation behaves as a bounded accessible modal", () => {
 test("popup presentation belongs to shared CSS and ships in the current cache", () => {
   assert.doesNotMatch(script, /injectWhatsAppGroupPopupStyles|whatsappGroupPopupStyles/u);
   assert.doesNotMatch(script, /icon\.textContent\s*=/u);
-  assert.match(page, /style\.css\?v=77-admin-editor/u);
-  assert.match(page, /script\.js\?v=88-slant-pagination/u);
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/u);
-  assert.match(worker, /style\.css\?v=77-admin-editor/u);
-  assert.match(worker, /script\.js\?v=88-slant-pagination/u);
+  assert.match(page, /style\.css\?v=78-reader-retry/u);
+  assert.match(page, /script\.js\?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1/u);
+  assert.match(worker, /magicbook-pwa-v456-priority-start/u);
+  assert.match(worker, /style\.css\?v=78-reader-retry/u);
+  assert.match(worker, /script\.js\?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1/u);
 });

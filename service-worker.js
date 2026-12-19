@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v455-local-progress";
+const CACHE_NAME = "magicbook-pwa-v456-priority-start";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/android-home-compact.css?v=8",
@@ -68,7 +68,7 @@ const STATIC_ASSETS = [
   "/assets/easy-video-still.png",
   "/assets/new-class.gif",
   "/mobile-experience.css?v=4-admin-scroll",
-  "/login-experience.css?v=6-feedback",
+  "/login-experience.css?v=7-independent",
   "/login-experience.js?v=3-clean",
   "/welcome-page.css?v=4-login-home",
   "/welcome-page.js?v=2-clean",
@@ -160,7 +160,7 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder",
   "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2",
+  "/script.js?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1",
   "/study-quiz.html",
   "/study-word-reader.js?v=1",
   "/study-word-reader.css?v=1",
@@ -234,21 +234,40 @@ function reusableStaticResponse(response) {
   return response?.ok && !/\b(?:private|no-store)\b/i.test(response.headers.get("Cache-Control") || "");
 }
 
+// The full manifest is a cache allowlist, not a download queue. Only the public
+// entry shell is installed up front. Other resources are cached as they are used.
+const ENTRY_PATHS = new Set([
+  "/index.html", "/app-routes.js", "/android-webview-mode.js", "/account-role.js",
+  "/app-popup.js", "/screen-protection.js", "/screen-protection.css",
+  "/script.js", "/style.css", "/assets/daisyui.css", "/mobile-experience.css",
+  "/loading-ui.js", "/loading-ui.css", "/login-experience.css", "/welcome-page.css"
+]);
+
 async function installStaticAssets() {
   const cache = await caches.open(CACHE_NAME);
   const previous = (await caches.keys()).filter(key => key.startsWith("magicbook-pwa-") && key !== CACHE_NAME);
-  await Promise.allSettled(STATIC_ASSETS.map(async asset => {
+  const warm = await Promise.all(previous.map(key => caches.open(key)));
+  const entries = STATIC_ASSETS.filter(asset => ENTRY_PATHS.has(asset.split("?")[0]));
+  const copy = async asset => {
     if (VERSIONED_STATIC_ASSETS.has(asset)) {
-      for (const key of previous) {
-        const saved = await (await caches.open(key)).match(asset);
+      for (const oldCache of warm) {
+        const saved = await oldCache.match(asset);
         if (reusableStaticResponse(saved)) {
           await cache.put(asset, saved);
           return;
         }
       }
     }
-    await cache.add(asset);
-  }));
+    if (ENTRY_PATHS.has(asset.split("?")[0])) await cache.add(asset);
+  };
+  // Limit concurrent requests, and never fetch optional assets to migrate a cache.
+  for (let i = 0; i < entries.length; i += 3) {
+    await Promise.allSettled(entries.slice(i, i + 3).map(copy));
+  }
+  if (warm.length) {
+    const optional = [...VERSIONED_STATIC_ASSETS].filter(asset => !ENTRY_PATHS.has(asset.split("?")[0]));
+    await Promise.allSettled(optional.map(copy));
+  }
 }
 
 self.addEventListener("install", event => {

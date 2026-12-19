@@ -68,17 +68,18 @@ test("original signature remains small and readable without a black container", 
 test("shared login assets are versioned without exposing Android Home to browsers", () => {
   const worker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
   const native = readFileSync(new URL("../android-study-shell.js", import.meta.url), "utf8");
-  for (const asset of ["login-experience.css?v=5-clean", "login-experience.js?v=3-clean"]) {
+  for (const asset of ["login-experience.css?v=7-independent", "login-experience.js?v=3-clean"]) {
     assert.ok(page.includes(asset)); assert.ok(worker.includes(asset));
   }
   for (const asset of ["login-signs.mjs?v=1", "/icons/mdesignstextlogo.png", "/assets/fonts/norwester/norwester.woff"]) assert.ok(worker.includes(asset));
   assert.match(native, /classList\.contains\("android-webview"\) && template/u);
-  assert.match(loginStyles, /@import url\("\/assets\/fonts\/magicbook-latin-fonts\.css\?v=1"\)/u);
+  assert.doesNotMatch(loginStyles, /@import/u);
+  assert.match(page, /href="\/assets\/fonts\/magicbook-latin-fonts\.css\?v=1" media="print"/u);
   assert.match(readFileSync(new URL("../assets/fonts/magicbook-latin-fonts.css", import.meta.url), "utf8"), /font-family: "Norwester"/u);
 });
 
 test("login uses locally compiled, scoped daisyUI components", () => {
-  assert.ok(page.indexOf("assets/daisyui.css?v=2-learning-shell") < page.indexOf("style.css?v=77-admin-editor"));
+  assert.ok(page.indexOf("assets/daisyui.css?v=2-learning-shell") < page.indexOf("style.css?v=78-reader-retry"));
   assert.match(page, /id="login" data-theme="magicbook"/);
   assert.match(page, /class="login-pass d-card"/);
   assert.match(page, /class="login-form d-fieldset"/);

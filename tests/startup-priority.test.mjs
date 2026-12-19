@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const read = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
+const page = read("index.html");
+const app = read("script.js");
+const start = page.replace(/<template\b[^>]*>[\s\S]*?<\/template>/gu, "");
+
+test("the public entry never loads study, dictionary, admin or media scripts synchronously", () => {
+  assert.doesNotMatch(start, /(?:master-library|magic-dictionary|web-study-actions|study-chapter-art|quiz-video|video-gallery|learning-insights|admin-panel)\.(?:js|css)/u);
+  const css = [...start.matchAll(/<link [^>]+data-start-css[^>]*>/gu)];
+  assert.equal(css.length, 1);
+  assert.match(start, /href="\/android-app-theme\.css\?v=/u, "the shared login needs palette tokens on the web too");
+  assert.match(css[0][0], /href="style\.css\?v=/u);
+  assert.doesNotMatch(read("style.css"), /^\s*@import\b/mu);
+  for (const [link] of start.matchAll(/<link [^>]+rel="stylesheet"[^>]*>/gu)) {
+    assert.match(link, /media="print"/u);
+  }
+  for (const [script] of start.matchAll(/<script [^>]*src="[^"]+"[^>]*>/gu)) {
+    assert.match(script, /\b(?:async|defer)\b/u);
+  }
+});
+
+test("entry failure before body parsing gives a retry, late success dismisses it", () => {
+  const button = { hidden: true };
+  const panel = { querySelector: key => key === "button" ? button : {}, remove() { this.removed = true; } };
+  let mounted = false, timeout;
+  const window = {};
+  vm.runInNewContext(page.match(/window\.MagicBoot = [\s\S]*?\n<\/script>/u)[0].split("</script>")[0], {
+    window, document: { getElementById: () => mounted ? panel : null },
+    setTimeout: fn => { timeout = fn; }, clearTimeout() {}
+  });
+  timeout();
+  mounted = true;
+  window.MagicBoot.mounted();
+  assert.equal(button.hidden, false);
+  window.MagicBoot.done();
+  assert.equal(panel.removed, true);
+});
+
+function features(native = false) {
+  const requests = [];
+  const parts = new Map();
+  for (const [,name,after,body] of page.matchAll(/<template id="part-([^"]+)"(?: data-after="([^"]+)")?>([\s\S]*?)<\/template>/gu)) {
+    const scripts = [...body.matchAll(/<script [^>]*src="([^"]+)"/gu)].map(([,url]) =>
+      ({tagName:"SCRIPT", getAttribute: () => url}));
+    parts.set("part-" + name, {dataset:{after}, content:{querySelectorAll: () => scripts}});
+  }
+  const location = new URL("https://fixture.invalid/");
+  const document = {
+    baseURI:location.href, documentElement:{classList:{contains: () => native}},
+    getElementById:name => parts.get(name), querySelectorAll:() => [],
+    createElement:() => ({remove(){}}), head:{appendChild(node){requests.push(node);}}
+  };
+  const window = {};
+  vm.runInNewContext(app.slice(app.indexOf("window.MagicFeatures ="), app.indexOf("async function startMagicBook")), {
+    window, document, URL, location, currentScreen:"home"
+  });
+  return {api:window.MagicFeatures, requests};
+}
+
+const tick = () => new Promise(resolve => setImmediate(resolve));
+for (const name of ["web", "android"]) {
+  test(name + " loads the shared menu first, shares simultaneous requests and retries only a failed file", async () => {
+    const {api,requests} = features(name === "android");
+    api.optional(name);
+    api.optional(name);
+    await tick();
+    assert.equal(requests.length, 1);
+    assert.match(requests[0].src, /study-chapter-art\.js/u);
+    requests[0].onload();
+    await tick();
+    assert.equal(requests.length, 2);
+    assert.match(requests[1].src, /all-quiz-menu\.js/u);
+    requests[1].onerror();
+    await tick();
+    assert.equal(requests.length, 2);
+    api.optional(name);
+    await tick();
+    assert.equal(requests[2].src, requests[1].src);
+    requests[2].onload();
+    await tick();
+    assert.equal(requests.length, 4);
+    assert.match(requests[3].src, name === "web" ? /web-study-actions\.js/u : /android-mode-screens\.js/u);
+  });
+}

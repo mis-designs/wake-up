@@ -1,5 +1,4 @@
 /* Canonical shared login, web + Android. Authentication stays in script.js. */
-@import url("/assets/fonts/magicbook-latin-fonts.css?v=1");
 /* Named variant of the shared authored modal; below the global offline alert. */
 body.login-pending-popup-open { overflow: hidden; }
 #login .login-pending-overlay {

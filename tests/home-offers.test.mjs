@@ -95,7 +95,7 @@ test('owner-replaced Home icons use source-hash URLs, intact slots and shared we
     assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
     const revision = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
     const asset = `icons/${file}?v=${revision}`;
-    assert.ok(page.includes(`<img src="/${asset}" alt="" width="48" height="48">`));
+    assert.ok(page.includes(`<img src="/${asset}" alt="" width="48" height="48" loading="lazy">`));
     assert.ok(worker.includes(`"/${asset}"`));
     if (file !== 'dizionario.png') assert.ok(read('src/learning-insights.js').includes(asset));
   }
