@@ -709,8 +709,6 @@ window.MagicFeatures = (() => {
   const native = document.documentElement.classList.contains("android-webview");
   let prepared = false;
   let generation = 0;
-  let activeTimer;
-  let activePanel;
 
   function resource(source, slot) {
     const script = source.tagName === "SCRIPT";
@@ -740,18 +738,22 @@ window.MagicFeatures = (() => {
     return task;
   }
 
+  function styles(name) {
+    return Array.from(document.querySelectorAll('template[data-part-style="' + name + '"]'),
+      slot => resource(slot.content.firstElementChild, slot));
+  }
+
   function load(name) {
     const template = document.getElementById("part-" + name);
     if (!template) return Promise.reject(new Error("missing_section"));
     const fragment = template.content;
     // Activate styles in document order, regardless of which section opens first.
-    const styles = Array.from(document.querySelectorAll('template[data-part-style="' + name + '"]'),
-      slot => resource(slot.content.firstElementChild, slot));
+    const sheets = styles(name);
     const prerequisite = template.dataset.after ? load(template.dataset.after) : Promise.resolve();
     // Keep dependencies in order within this group only.
     const scripts = Array.from(fragment.querySelectorAll("script"))
       .reduce((previous, node) => previous.then(() => resource(node)), prerequisite);
-    return Promise.all([...styles, scripts]);
+    return Promise.all([...sheets, scripts]);
   }
 
   function optional(name, done) {
@@ -761,40 +763,38 @@ window.MagicFeatures = (() => {
     });
   }
 
-  function cancel() {
-    generation++;
-    clearTimeout(activeTimer);
-    activePanel?.remove();
-    activePanel = null;
+  function cancel() { generation++; }
+
+  function present(screen) {
+    // Request just the layout dependencies of the current view. Resource promises
+    // are shared with optional(), including while a stylesheet is still in flight.
+    const groups = {
+      welcome: ["welcome"], join: ["welcome"], about: ["welcome"], login: ["welcome"],
+      home: ["home","members",native ? "android" : "web","english"],
+      chapters: ["members",native ? "android" : "web"],
+      quizMode: [native ? "android" : "web"], examMode: native ? ["android"] : [],
+      admin: ["admin","tools"], dictionary: ["dictionary"], statistics: ["progress"], errors: ["progress"]
+    };
+    const dependencies = [...(groups[screen] || [])];
+    if (native) dependencies.push("skin");
+    if (screen === "home" && location.pathname === "/admin/video" &&
+        window.AccountRole?.status(getCurrentAccessToken())?.master) dependencies.push("gallery");
+    window.MagicPaint?.show(screen, () => {
+      const tasks = dependencies.flatMap(name => styles(name));
+      if (screen === "quizMode" || (native && screen === "examMode")) {
+        tasks.push(load(native ? "android" : "web"));
+      }
+      return Promise.all(tasks);
+    });
   }
 
   function open(name, display) {
     cancel();
     const id = generation;
-    const panel = document.getElementById("sectionPending").content.firstElementChild.cloneNode(true);
-    activePanel = panel;
-    document.body.appendChild(panel);
-    const retry = panel.querySelector("[data-retry]");
-    const back = panel.querySelector("[data-return]");
-    back.onclick = () => { cancel(); showHome(); };
-    retry.onclick = () => open(name, display);
-    function fail() {
-      if (generation !== id) return;
-      clearTimeout(activeTimer);
-      panel.querySelector(".magic-loading-indicator")?.remove();
-      panel.querySelector("p").hidden = false;
-      retry.hidden = false;
-    }
-    activeTimer = setTimeout(() => {
-      // A hung script may still execute. Do not insert a second copy into this document.
-      fail();
-      retry.onclick = () => location.reload();
-    }, 8000);
-    load(name).then(() => {
-      if (generation !== id) return;
-      display();
-      cancel();
-    }).catch(fail);
+    window.MagicPaint.show(name, async () => {
+      await load(name);
+      if (generation === id) display();
+    });
   }
 
   function admin() {
@@ -840,7 +840,7 @@ window.MagicFeatures = (() => {
       });
     }, 0));
   }
-  return { optional, member, admin, authenticated, open, cancel };
+  return { optional, member, admin, authenticated, open, cancel, present };
 })();
 
 async function startMagicBook() {
@@ -885,16 +885,11 @@ async function startMagicBook() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Do not wait for third-party fonts, video, the dictionary or the admin area.
-  const styles = Array.from(document.querySelectorAll("link[data-start-css]"), link =>
-    link.sheet ? Promise.resolve() : new Promise((resolve, reject) => {
-      link.addEventListener("load", resolve, { once: true });
-      link.addEventListener("error", reject, { once: true });
-    }));
-  Promise.all([startMagicBook(), ...styles]).then(() => {
-    window.MagicBoot?.done();
+  // The paint controller also remembers stylesheet errors that happened before startup.
+  startMagicBook().then(() => {
+    window.MagicPaint?.done();
     window.MagicFeatures.optional("offline");
-  }).catch(() => window.MagicBoot?.problem());
+  }).catch(() => window.MagicPaint?.problem());
 }, { once: true });
 
 function isRevokedSessionError(error) {
@@ -1785,6 +1780,7 @@ function logout(showLogin = true, reason = "revoked") {
   clearSessionData();
   setChapterMode(false);
   currentScreen = "login";
+  globalThis.MagicFeatures?.present?.(currentScreen);
 
   if (showLogin) {
     let msg = "";
@@ -1847,6 +1843,7 @@ function showLandingScreen(options = {}) {
   setProfileIconVisible(false);
   setLoggedOutChrome();
   currentScreen = "welcome";
+  globalThis.MagicFeatures?.present?.(currentScreen);
   setAppRoute({ screen: "welcome" }, { replace: options.replace === true });
 }
 
@@ -2357,6 +2354,7 @@ function showTrialHub(options = {}) {
   document.body.classList.add("public-mode", "trial-hub-mode");
   buildTrialHubChapters();
   currentScreen = "trialHub";
+  globalThis.MagicFeatures?.present?.(currentScreen);
   setProfileIconVisible(false);
   setAppRoute({ screen: "trialHub" }, { replace: options.replace === true });
 }
@@ -2414,6 +2412,7 @@ function showJoinScreen(options = {}) {
   setProfileIconVisible(false);
   setLoggedOutChrome();
   currentScreen = "join";
+  globalThis.MagicFeatures?.present?.(currentScreen);
   setAppRoute({ screen: "join" }, { replace: options.replace === true });
 }
 
@@ -2427,6 +2426,7 @@ function showAboutScreen(options = {}) {
   setProfileIconVisible(false);
   setLoggedOutChrome();
   currentScreen = "about";
+  globalThis.MagicFeatures?.present?.(currentScreen);
   setAppRoute({ screen: "about" }, { replace: options.replace === true });
   requestAnimationFrame(animateFollowerCounters);
 }
@@ -2494,6 +2494,7 @@ function showLoginScreen(message = "", options = {}) {
   setProfileIconVisible(false);
   setLoggedOutChrome();
   currentScreen = "login";
+  globalThis.MagicFeatures?.present?.(currentScreen);
   document.title = "MagicBook | Accesso";
   setAppRoute({ screen: "login" }, { replace: options.replace === true });
   updateLoginButtonState();
@@ -3543,6 +3544,7 @@ function showHome() {
     document.body.classList.add("app-mode");
     showAppHeader("home");
     currentScreen = "home";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     globalThis.MagicFeatures?.member();
     globalThis.MagicFeatures?.optional("home");
     updateProfileUI(true);
@@ -3564,6 +3566,7 @@ function showChapters() {
     document.body.classList.add("app-mode");
     showAppHeader("chapters");
     currentScreen = "chapters";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     globalThis.MagicFeatures?.member();
     updateProfileUI(!trialGuestMode);
     setProfileIconVisible(false);
@@ -3585,6 +3588,7 @@ function showMagicDictionary(options = {}) {
     setChapterMode(false);
     document.body.classList.add("app-mode");
     currentScreen = "dictionary";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     updateProfileUI(true);
     setProfileIconVisible(false);
     setLoggedInChrome();
@@ -3606,6 +3610,7 @@ function showLearningInsightsScreen(mode, options = {}) {
     document.getElementById("learningInsightsScreen")?.classList.remove("hidden");
     document.body.classList.add("app-mode", "learning-insights-mode");
     currentScreen = mode === "errors" ? "errors" : "statistics";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     updateProfileUI(true);
     setProfileIconVisible(false);
     setLoggedInChrome();
@@ -4055,6 +4060,7 @@ function openExamModeScreen() {
     requestAnimationFrame(() => overlay.classList.add("qms-visible"));
     document.body.classList.add("qms-open");
     currentScreen = "examMode";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     globalThis.MagicFeatures?.member();
     window.MagicBookModeScreens?.open("exam");
   }, { holdMs: 320 });
@@ -4071,6 +4077,7 @@ function closeExamModeScreen(options = {}) {
     document.body.classList.remove("qms-open");
   }, 450);
   currentScreen = "chapters";
+  globalThis.MagicFeatures?.present?.(currentScreen);
 }
 
 function startExamQuiz(mode) {
@@ -4716,10 +4723,12 @@ async function openMagicBookPages({ type, chapter = null }) {
 
   if (type === "chapter") {
     currentScreen = "viewer";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     setChapterMode(true, chapter);
     setAppRoute({ screen: "viewer", chapter });
   } else if (type === "exam") {
     currentScreen = "exam";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     setChapterMode(false);
     document.body.classList.add("app-mode");
     showAppHeader("exam");
@@ -4758,6 +4767,7 @@ function openTrialBook(chapter) {
   isTrialBookViewer = true;
   openMagicBookPages({ type: "chapter", chapter: normalizedChapter }).then(() => {
     currentScreen = "trialBook";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     document.querySelector(".menu-btn")?.classList.add("hidden");
     history.replaceState({ screen: "trialBook", chapter: normalizedChapter }, "", `/prova-gratis/libro-${normalizedChapter}`);
   });
@@ -4795,6 +4805,7 @@ function openQuizModeScreen() {
     requestAnimationFrame(() => overlay.classList.add("qms-visible"));
     document.body.classList.add("qms-open");
     currentScreen = "quizMode";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     globalThis.MagicFeatures?.member();
     decorateGuestQuizUI();
     window.MagicBookWebStudyActions?.open();
@@ -4834,6 +4845,7 @@ function closeQuizModeScreen(options = {}) {
     document.body.classList.remove("qms-open");
   }, 450);
   currentScreen = "chapters";
+  globalThis.MagicFeatures?.present?.(currentScreen);
 }
 
 // ── Internal reset helpers ─────────────────────────────────────────────────
@@ -5439,6 +5451,7 @@ async function showAdminPanel() {
     setProfileIconVisible(false);
     setLoggedInChrome();
     currentScreen = "admin";
+    globalThis.MagicFeatures?.present?.(currentScreen);
     globalThis.MagicFeatures?.optional("admin");
     globalThis.MagicFeatures?.optional("tools");
     if (!adminPanelBound) { setupAdminUI(); adminPanelBound = true; }

@@ -52,6 +52,6 @@
   // One check per existing public GIF, shared with browser/PWA asset caching.
   // CSS background failures cannot emit image errors. No retries or task reads.
   for (const source of [primary,backup]) {
-    const probe = new Image(); probe.onerror = () => fail(source); probe.src = source;
+    const probe = new Image(); probe.fetchPriority = 'low'; probe.onerror = () => fail(source); probe.src = source;
   }
 })();

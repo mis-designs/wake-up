@@ -1,0 +1,70 @@
+/* This small stylesheet is embedded, so it can paint before any network CSS. */
+html[data-mb-loading] {overflow:hidden!important;background:#f5f9f7!important}
+html[data-mb-loading] body>:not(#mb-frame),
+html[data-mb-loading] body>:not(#mb-frame) * {visibility:hidden!important;pointer-events:none!important;transition-property:none!important}
+#mb-frame[hidden],#mb-frame [hidden] {display:none!important}
+#mb-frame,#mb-frame * {box-sizing:border-box;margin:0;padding:0;border:0;box-shadow:none}
+#mb-frame {
+  position:fixed;inset:0;z-index:2147483647;overflow:hidden;isolation:isolate;
+  background:linear-gradient(160deg,#fcfdfc 15%,#f2f8f5 64%,#f7faf9);
+  font:500 16px/1.45 system-ui,sans-serif;color:#123e34;text-align:left;letter-spacing:normal;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-bottom));
+}
+#mb-frame .mb-plan {max-width:1080px;margin:auto;height:100%;display:flex;flex-direction:column;gap:clamp(16px,3vh,32px)}
+#mb-frame .mb-top {display:flex;align-items:center;justify-content:space-between;height:52px;flex-shrink:0}
+#mb-frame i,#mb-frame b,#mb-frame em {display:block;background:#dce9e3;border-radius:20px;height:12px;width:40%}
+#mb-frame .mb-top i {width:42px;height:42px;border-radius:15px}
+#mb-frame .mb-top em {height:16px;width:clamp(108px,28vw,176px)}
+#mb-frame .mb-stage,#mb-frame .mb-pair span,#mb-frame .mb-list span {
+  position:relative;display:grid;align-content:center;gap:14px;overflow:hidden;
+  border:1px solid #e1ece6;background:#fff;border-radius:22px;padding:22px
+}
+#mb-frame .mb-stage {min-height:clamp(130px,24vh,240px);background:linear-gradient(122deg,#e1f1e9,#eef5f1);border:0}
+#mb-frame .mb-stage:after {content:"";position:absolute;right:7%;top:18%;height:64%;aspect-ratio:.74;background:#cedfd6;border-radius:6px 13px 13px 6px}
+#mb-frame b {height:20px;width:46%;background:#c9ded4}
+#mb-frame .mb-stage i {width:32%;background:#d2e4dc}
+#mb-frame .mb-stage em {width:24%;height:34px;background:#a5cabc}
+#mb-frame .mb-pair,#mb-frame .mb-list {display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#mb-frame .mb-pair span i {width:48%;height:12px;background:#b8d7cb}
+#mb-frame .mb-pair span {height:64px;background:#d9ebe4;border:0;justify-items:center}
+#mb-frame .mb-pair span+span {background:#f5edda}
+#mb-frame .mb-pair span+span i {background:#e5d7b4}
+#mb-frame .mb-list span {min-height:106px;gap:12px;padding-right:24%}
+#mb-frame .mb-list span:after {content:"";position:absolute;inset:19% 5% 19% auto;width:18%;background:#eef4f1;border-radius:13px}
+#mb-frame .mb-list b {height:14px;width:72%;background:#dae8e1}
+#mb-frame .mb-list i {width:53%;height:10px;background:#e8f0ec}
+#mb-frame .mb-stage:before,#mb-frame .mb-list span:before {
+  content:"";position:absolute;inset:0;z-index:1;transform:translateX(-100%);
+  background:linear-gradient(115deg,transparent 28%,#ffffff72 50%,transparent 72%);
+  animation:mb-pass 2s ease-in-out infinite
+}
+@keyframes mb-pass {to{transform:translateX(100%)}}
+#mb-frame[data-view=login] .mb-plan {max-width:420px;justify-content:center;gap:20px}
+#mb-frame[data-view=login] .mb-top {justify-content:center;height:clamp(100px,25vh,220px);gap:12%}
+#mb-frame[data-view=login] .mb-top:before {content:"";width:40%;height:94%;border-radius:8px 14px 14px 8px;background:linear-gradient(115deg,#c1d9cf,#dcece6)}
+#mb-frame[data-view=login] .mb-top em {width:28%;box-shadow:0 24px #e4efea}
+#mb-frame[data-view=login] .mb-top i,#mb-frame[data-view=login] .mb-list,
+#mb-frame[data-view=login] .mb-pair span+span,#mb-frame[data-view=login] .mb-stage:after,
+#mb-frame[data-view=reader] .mb-pair,#mb-frame[data-view=reader] .mb-list,
+#mb-frame[data-view=reader] .mb-stage:after,#mb-frame[data-view=quiz] .mb-list,
+#mb-frame[data-view=cards] .mb-stage,#mb-frame[data-view=cards] .mb-pair {display:none}
+#mb-frame[data-view=login] .mb-stage {min-height:58px;background:#fff;padding:0 18px;border:1px solid #d5e4de}
+#mb-frame[data-view=login] .mb-stage i,#mb-frame[data-view=login] .mb-stage em {display:none}
+#mb-frame[data-view=login] .mb-stage b {height:14px;width:50%}
+#mb-frame[data-view=login] .mb-stage em {width:74%;height:10px;background:#e1ece7}
+#mb-frame[data-view=login] .mb-pair {grid-template-columns:1fr}
+#mb-frame[data-view=login] .mb-pair span {background:#b3d5c9}
+#mb-frame[data-view=reader] .mb-stage,#mb-frame[data-view=quiz] .mb-stage {flex:1;background:white;align-content:start;gap:24px}
+#mb-frame[data-view=reader] .mb-stage {width:min(100%,800px);margin:auto;padding:7%}
+#mb-frame[data-view=reader] .mb-stage i,#mb-frame[data-view=quiz] .mb-stage i {width:90%;height:14px}
+#mb-frame[data-view=reader] .mb-stage em {width:100%;height:27vh;border-radius:12px;background:#eef4f1}
+#mb-frame[data-view=quiz] .mb-stage {padding:6%;justify-items:center}
+#mb-frame[data-view=quiz] .mb-stage:after {position:static;order:-1;width:min(32%,185px);height:auto;aspect-ratio:1;border-radius:50%;background:#edf4f1}
+#mb-frame[data-view=quiz] .mb-stage em {width:55%;height:14px;background:#e0eae6}
+#mb-frame .mb-recover {display:grid;gap:16px;justify-items:center;text-align:center;place-content:center;height:100%}
+#mb-frame .mb-recover button {font:inherit;background:#145341;color:#fff;border-radius:14px;min-height:48px;padding:12px 24px;cursor:pointer}
+#mb-frame .mb-recover button:focus-visible {outline:3px solid #bd7906;outline-offset:4px}
+#mb-frame .mb-announcement {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:680px) {#mb-frame .mb-list {grid-template-columns:1fr}#mb-frame .mb-list span {min-height:89px}#mb-frame .mb-pair {gap:10px}}
+@media(prefers-reduced-motion:reduce) {#mb-frame .mb-stage:before,#mb-frame .mb-list span:before {animation:none}}
+@media(forced-colors:active) {#mb-frame .mb-stage,#mb-frame .mb-list span,#mb-frame i,#mb-frame b,#mb-frame button {outline:1px solid CanvasText}}

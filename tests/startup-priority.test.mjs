@@ -24,20 +24,25 @@ test("the public entry never loads study, dictionary, admin or media scripts syn
 });
 
 test("entry failure before body parsing gives a retry, late success dismisses it", () => {
-  const button = { hidden: true };
-  const panel = { querySelector: key => key === "button" ? button : {}, remove() { this.removed = true; } };
-  let mounted = false, timeout;
-  const window = {};
-  vm.runInNewContext(page.match(/window\.MagicBoot = [\s\S]*?\n<\/script>/u)[0].split("</script>")[0], {
-    window, document: { getElementById: () => mounted ? panel : null },
+  const retry = { hidden: true };
+  const panel = { dataset: {}, querySelector: key => key === ".mb-recover" ? retry : {} };
+  let timeout;
+  const window = { addEventListener() {} };
+  vm.runInNewContext(page.match(/window\.MagicPaint = [\s\S]*?\n<\/script>/u)[0].split("</script>")[0], {
+    window, location: { pathname: "/login" }, MutationObserver: class { observe() {} },
+    document: {
+      currentScript: { dataset: { mbEntry: "app" } },
+      documentElement: { setAttribute() {}, removeAttribute() {} },
+      getElementById: () => panel, addEventListener() {}, querySelectorAll: () => []
+    },
     setTimeout: fn => { timeout = fn; }, clearTimeout() {}
   });
   timeout();
-  mounted = true;
-  window.MagicBoot.mounted();
-  assert.equal(button.hidden, false);
-  window.MagicBoot.done();
-  assert.equal(panel.removed, true);
+  window.MagicPaint.mounted();
+  assert.equal(panel.hidden, false);
+  assert.equal(retry.hidden, false);
+  window.MagicPaint.done();
+  assert.equal(panel.hidden, true);
 });
 
 function features(native = false) {

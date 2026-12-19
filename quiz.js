@@ -2391,7 +2391,11 @@ function loadQuizImage(q) {
   else quizImageRequestTimer = window.setTimeout(startRequest, QUIZ_IMAGE_REQUEST_DELAY_MS);
 }
 
+let loadingPreview;
 function showLoading(message = "Caricamento...") {
+  // Hand slow requests to the existing animation and quiz retry dialog.
+  clearTimeout(loadingPreview);
+  loadingPreview = setTimeout(() => window.MagicPaint?.done(), 700);
   window.dispatchEvent(new Event("magicbook:quiz-help-close"));
   loadingText.innerText = message;
   loadingOverlay.classList.remove("hidden");
@@ -2402,6 +2406,8 @@ function showLoading(message = "Caricamento...") {
 }
 
 function hideLoading() {
+  clearTimeout(loadingPreview);
+  window.MagicPaint?.done();
   stopQuizLoadingFigures();
   loadingOverlay.classList.add("hidden");
   loadingOverlay.setAttribute("aria-hidden", "true");

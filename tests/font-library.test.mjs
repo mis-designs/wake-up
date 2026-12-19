@@ -29,11 +29,17 @@ test("the Admin exposes a clean, static Bengali font library route", () => {
   assert.doesNotMatch(page, /banglawebfonts\.pages\.dev/u);
   const scripts = [...page.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/gu)].map(match => match[1]);
   assert.deepEqual(scripts, [
-    "/android-webview-mode.js?v=7-native-only",
-    "/loading-ui.js?v=2-context",
-    "/offline-notice.js?v=1.1.0"
+    "/loading-ui.js?v=2-context&paint=1",
+    "/offline-notice.js?v=1.1.0",
+    "/android-webview-mode.js?v=7-native-only"
   ]);
-  assert.doesNotMatch(page, /<script\b(?![^>]*src="\/(?:android-webview-mode\.js\?v=7-native-only|loading-ui\.js\?v=2-context|offline-notice\.js\?v=1\.1\.0)")[^>]*>/u);
+  // External scripts are pinned above. The only inline code is the same
+  // self-contained paint gate as on every entry, plus its lifecycle calls.
+  const inline = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gu)];
+  const loader = read("src/first-paint.js").split(/\r?\n/u).map(line => line.trim())
+    .filter(line => line && !line.startsWith("//")).join("\n");
+  assert.deepEqual(inline.map(match => match[1].trim().replace(/\r\n/gu, "\n")),
+    [loader, "window.MagicPaint.mounted()", "window.MagicPaint.done()"]);
 });
 
 test("the library compares all three local fonts with the same live Bengali sentence", () => {
