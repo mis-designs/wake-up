@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 const syncSource = readFileSync(new URL("../learning-sync.js", import.meta.url), "utf8");
 const uiSource = readFileSync(new URL("../src/learning-insights.js", import.meta.url), "utf8");
 const owner = { userId: "3310000000", deviceId: "fixture-device", sessionId: "session-1" };
-const validModel = { success: true, summary: {}, journey: {}, insight: {}, chapters: Array(25).fill({}), plan: [], errors: { figures: [], questions: [], words: [], topics: [], recovered: [] } };
 const item = (quizId, correct = false) => ({ quizId, correct, question: `Domanda ${quizId}` });
 function harness({ values = new Map(), offline = false } = {}) {
   values.set("user_session", JSON.stringify({ phone: owner.userId, deviceId: owner.deviceId, accessToken: "fixture-token" }));
@@ -15,7 +14,8 @@ function harness({ values = new Map(), offline = false } = {}) {
   const clock = { now: Date.now() };
   class ClockDate extends Date { static now() { return clock.now; } }
   const root = {
-    document: { readyState: "loading", addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } },
+    document: { documentElement: { classList: { contains() { return false; } } },
+      readyState: "loading", addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } },
     navigator: { onLine: !offline }, location: { href: "https://fixture.test/statistiche", pathname: "/statistiche", hostname: "fixture.test" },
     indexedDB: null,
     localStorage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) },
@@ -27,8 +27,6 @@ function harness({ values = new Map(), offline = false } = {}) {
   vm.runInContext(readFileSync(new URL("../quiz-audio-identity.js", import.meta.url), "utf8"), context);
   vm.runInContext(syncSource, context);
   const sync = root.MagicBookLearningSync;
-  // Local fixture, no scheduler and no live database/network.
-  root.MagicBookLearningSync = { ...sync, getLocalEvents: async () => [], getInsightsCache: async () => null, setInsightsCache: async () => true, flush() {} };
   vm.runInContext(uiSource, context);
   return { root, sync, ui: root.MagicBookLearningInsights, state: root.MagicBookLearningInsights.__testing.state, calls, values, timers, clock };
 }
@@ -73,15 +71,11 @@ test("quota and corrupt storage keep the session usable without touching the out
   assert.equal(h.calls.length, 0);
 });
 
-test("503 without cache shows actual local activity and graded errors, never invented scores", async () => {
+test("statistics and errors only use corrected answers on this device", async () => {
   const h = harness();
   h.sync.saveLocalReview({ ...owner, items: [item("1"), item("2", true)] });
-  const record = { event_id: "a", event_type: "answer_event", user_id: owner.userId, status: "pending", payload: { quiz_id: "9", user_answer: 1 } };
-  h.root.MagicBookLearningSync.getLocalEvents = async () => [record, record, { ...record, user_id: "3320000000" }];
   await h.ui.refresh();
   assert.equal(h.state.model, null);
-  assert.equal(h.state.localReport.attempts, 1);
-  assert.equal(h.state.localReport.pending, 1);
   assert.equal(h.state.localReport.entries.length, 2);
   h.state.mode = "errors";
   const html = h.ui.__testing.renderLocalReport(h.state.localReport);
@@ -90,7 +84,7 @@ test("503 without cache shows actual local activity and graded errors, never inv
   assert.match(html, /1 \/ 2/);
   assert.match(html, /Domanda 1/);
   assert.doesNotMatch(html, /Domanda 9|Non riesco a leggere/);
-  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls.length, 0);
   assert.equal(h.timers.size, 0);
 });
 
@@ -105,61 +99,34 @@ test("offline and absent local history show unknown scores, not a fabricated emp
   assert.equal(h.timers.size, 0);
 });
 
-test("unreadable local outbox is unknown and cannot block the fallback", async () => {
+test("navigating, reopening and refreshing offline or online use no remote history or scheduler", async () => {
   const h = harness();
-  h.root.MagicBookLearningSync.getLocalEvents = async () => { throw new Error("blocked"); };
-  await h.ui.refresh();
-  assert.equal(h.state.localReport.attempts, null);
-  assert.equal(h.calls.length, 1);
-});
-
-test("valid server recovery replaces local mode; permission denial never falls back", async () => {
-  for (const status of [200, 401, 403]) {
-    const h = harness();
-    h.root.fetch = async () => ({ ok: status === 200, status, json: async () => status === 200 ? validModel : {} });
+  h.sync.saveLocalReview({ ...owner, items: [item("cap1_q1"), item("cap1_q2", true)] });
+  for (const mode of ["statistics", "errors", "statistics"]) {
+    h.ui.show(mode);
     await h.ui.refresh();
+    assert.equal(h.state.localReport.entries.length, 2);
+    h.ui.hide();
     assert.equal(h.state.localReport, null);
-    assert.equal(h.state.model, status === 200 ? validModel : null);
-    assert.equal(h.timers.size, 0);
+    h.root.navigator.onLine = !h.root.navigator.onLine;
+    h.clock.now += 60_001;
   }
-});
-
-test("late server failure after account change does not display previous private activity", async () => {
-  const h = harness();
-  let release;
-  h.root.fetch = () => new Promise(resolve => { release = resolve; });
-  const work = h.ui.refresh();
-  await new Promise(resolve => setImmediate(resolve));
-  h.values.set("user_session", JSON.stringify({ phone: "3320000000", deviceId: "other", accessToken: "other" }));
-  h.ui.hide();
-  release({ ok: false, status: 503, json: async () => ({}) });
-  await work;
-  assert.equal(h.state.model, null);
   assert.equal(h.timers.size, 0);
+  assert.equal(h.calls.length, 0);
 });
 
-test("failed repeated navigation has a one-minute cooldown, explicit refresh can retry", async () => {
+test("logout and account change clear the rendered local review", async () => {
   const h = harness();
+  h.sync.saveLocalReview({ ...owner, items: [item("cap1_q1")] });
   await h.ui.refresh();
-  await assert.rejects(h.ui.readProgress(), /cooldown/);
-  await assert.rejects(h.ui.readProgress(), /cooldown/);
-  assert.equal(h.calls.length, 1);
+  assert.equal(h.state.localReport.entries.length, 1);
+  h.values.set("user_session", JSON.stringify({ ...owner, phone: "3320000000", accessToken: "fixture" }));
   await h.ui.refresh();
-  assert.equal(h.calls.length, 2);
-  h.clock.now += 60_000;
-  await assert.rejects(h.ui.readProgress(), /unavailable/);
-  assert.equal(h.calls.length, 3);
-});
-
-test("saved progress survives network/503 without being rewritten as fresh", async () => {
-  const h = harness();
-  let writes = 0;
-  h.root.MagicBookLearningSync.getInsightsCache = async () => ({ model: validModel, cached_at: 123 });
-  h.root.MagicBookLearningSync.setInsightsCache = async () => { writes++; };
-  const result = await h.ui.readProgress();
-  assert.equal(result.cached, true);
-  assert.equal(result.model, validModel);
-  assert.equal(writes, 0);
+  assert.equal(h.state.localReport.entries.length, 0);
+  h.values.clear();
+  await h.ui.refresh();
+  assert.equal(h.state.localReport, null);
+  assert.equal(h.calls.length, 0);
 });
 
 test("local question text is escaped and only the latest saved answer for a quiz is shown as wrong", () => {
@@ -233,20 +200,13 @@ test("charts deduplicate saved entries and escape text; eight correction columns
   assert.doesNotMatch(html, /<dt>Quiz visti|<dt>Recuperati/);
 });
 
-test("screen deadline keeps local data and leaves no timeout or repeated automatic request", async () => {
+test("a missing or blocked review never triggers a network fallback", async () => {
   const h = harness();
-  const schedule = h.root.setTimeout;
-  h.root.setTimeout = (fn, ms) => schedule(fn, ms === 14_000 ? 5 : ms);
-  h.root.fetch = async (_, { signal }) => {
-    h.calls.push(1);
-    return new Promise((_, reject) => signal.addEventListener("abort", () => reject(new DOMException("Timed out", "AbortError")), { once: true }));
-  };
+  h.root.MagicBookLearningSync = { getLocalReview() { throw new Error("storage"); } };
   await h.ui.refresh();
-  assert.ok(h.state.localReport);
-  assert.equal(h.state.isRefreshing, false);
-  assert.equal(h.timers.size, 0);
-  await assert.rejects(h.ui.readProgress(), /cooldown/);
-  assert.equal(h.calls.length, 1);
+  assert.equal(h.state.localReport.storage, "unavailable");
+  assert.equal(h.state.localReport.entries.length, 0);
+  assert.equal(h.calls.length, 0);
 });
 
 test("finishing a real quiz stores only server-graded answered items, never trial or another account", async () => {
@@ -258,7 +218,7 @@ test("finishing a real quiz stores only server-graded answered items, never tria
     const context = vm.createContext({
       Event, location: { pathname: "/quiz" }, window: { MagicBookLearningSync: h.sync, dispatchEvent() {} },
       isFinishing: false, TRIAL_MODE: trial, ALL_QUIZ_MODE: false, QUIZBANK_MODE: false, QUIZ_API: "/api/quiz",
-      learningSessionId: owner.sessionId, quiz: [1, 2, 3, 4].map(id => ({ id, question: `Question ${id}`, figure: id === 2 ? "Figure/fig012.jpg" : null })),
+      learningSessionId: owner.sessionId, quiz: [1, 2, 3, 4].map(id => ({ id, question: `Question ${id}`, question_bd: "প্রশ্ন", figure: id === 2 ? "Figure/fig012.jpg" : null })),
       answers: [{ answer: 1 }, { answer: 0 }, { answer: null }, { answer: 1 }],
       getQuizPhone: () => owner.userId, getQuizDeviceId: () => owner.deviceId, getQuizSessionToken: () => "trial-token",
       getElapsedQuizSeconds: () => 50, showLoading() {}, hideLoading() {}, lastQuizSet: [],
@@ -277,7 +237,11 @@ test("finishing a real quiz stores only server-graded answered items, never tria
       const report = reopened.sync.getLocalReview();
       assert.equal(report.entries[1].figureId, "fig12");
       assert.equal(report.entries[0].figureId, undefined);
+      assert.equal(report.entries[0].solution, undefined);
+      assert.equal(report.entries[1].solution, true);
       const html = reopened.ui.__testing.renderLocalReport(report);
+      assert.match(html, /data-answer="true"/);
+      assert.match(html, /প্রশ্ন/);
       assert.match(html, /kind=figure&figure=fig12&presentation=numberless-v2/);
       assert.equal(reopened.calls.length, 0);
     }

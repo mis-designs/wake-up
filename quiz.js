@@ -749,8 +749,6 @@ let quizDurationMinutes = getQuizModeConfig(quizMode).timerMinutes;
 let time = quizDurationMinutes * 60;
 let quizStartedAt = 0;
 let learningSessionId = "";
-let learningQuestionVisibleAt = 0;
-let learningQuestionWasHidden = false;
 let isFinishing = false;
 let lastQuizSet = null;
 let isAdmin = false;
@@ -794,62 +792,13 @@ let bengaliAudioFocusToken = null;
 const italianAudioCache = createBoundedCache(36);
 const bengaliAudioCache = createBoundedCache(36);
 
-function getLearningQuizMode() {
-  if (isExamQuizMode()) return "simulation";
-  return getQuizRouteInfo().chapters ? "chapter_quiz" : "random_quiz";
-}
-
 function beginLearningQuizSession() {
   if (ALL_QUIZ_MODE || QUIZBANK_MODE || TRIAL_MODE || !window.MagicBookLearningSync) {
     learningSessionId = "";
     return;
   }
   learningSessionId = window.MagicBookLearningSync.generateEventId("ses");
-  learningQuestionVisibleAt = Date.now();
-  learningQuestionWasHidden = document.visibilityState === "hidden";
 }
-
-function markLearningQuestionVisible() {
-  if (!learningSessionId) return;
-  learningQuestionVisibleAt = Date.now();
-  learningQuestionWasHidden = document.visibilityState === "hidden";
-}
-
-function queueLearningAnswer(userAnswer) {
-  if (ALL_QUIZ_MODE || QUIZBANK_MODE || TRIAL_MODE || !learningSessionId || !window.MagicBookLearningSync) return;
-  const question = quiz[current];
-  const answerState = answers[current];
-  if (!question?.id || !answerState) return;
-
-  const answeredAt = Date.now();
-  const responseTimeMs = learningQuestionVisibleAt
-    ? Math.max(0, answeredAt - learningQuestionVisibleAt)
-    : "";
-  answerState.learningAttemptNumber = Number(answerState.learningAttemptNumber || 0) + 1;
-  void window.MagicBookLearningSync.enqueueAnswer({
-    quiz_id: String(question.id),
-    user_answer: userAnswer,
-    answered_at: new Date(answeredAt).toISOString(),
-    response_time_ms: responseTimeMs,
-    response_time_valid: responseTimeMs !== "" && !learningQuestionWasHidden,
-    page_was_hidden: learningQuestionWasHidden,
-    mode: getLearningQuizMode(),
-    session_id: learningSessionId,
-    attempt_number: answerState.learningAttemptNumber,
-    client_version: "quiz-65-learning-sync"
-  }).catch(error => {
-    console.warn("[LearningSync] answer could not be queued", error?.message || error);
-  });
-
-  learningQuestionVisibleAt = answeredAt;
-  learningQuestionWasHidden = document.visibilityState === "hidden";
-}
-
-document.addEventListener("visibilitychange", () => {
-  if (learningSessionId && document.visibilityState === "hidden") {
-    learningQuestionWasHidden = true;
-  }
-});
 
 const modal = document.getElementById("custom-modal");
 const modalCard = modal.querySelector(".modal-card");
@@ -3737,7 +3686,6 @@ function showQuestion() {
   clearQuizTheoryButtons("quiz");
   const q = quiz[current];
   window.dispatchEvent(new Event("magicbook:quiz-question-change"));
-  markLearningQuestionVisible();
   if (inlineAudioQuestion && inlineAudioQuestion !== q) closeInlineAudioRecorder();
   quizAudioAdminTools?.classList.toggle("hidden", !isAdmin || TRIAL_MODE || !!q.question_en);
   updateQuizAudioAdminTool(false);
@@ -3797,7 +3745,6 @@ function answer(val) {
   }
   veroBtn.setAttribute("aria-pressed", String(val === 1));
   falsoBtn.setAttribute("aria-pressed", String(val === 0));
-  queueLearningAnswer(val);
 
   // mantiene una sola risposta selezionata per volta
   veroBtn.classList.remove("selected", "tap-feedback");
@@ -4008,15 +3955,19 @@ async function finishQuiz(forceFinish = false) {
     });
 
     const result = normalizeQuizResult(data, payload.length);
-    // Retain only explicitly server-graded, answered questions. This snapshot
-    // cannot modify the outbox, grading, account state or server statistics.
+    // Keep only answered questions with an explicit grade, on the current device.
     if (!TRIAL_MODE && !QUIZBANK_MODE && !ALL_QUIZ_MODE) {
       window.MagicBookLearningSync?.saveLocalReview?.({
         ...localReviewOwner,
         items: (Array.isArray(data.results) ? data.results : []).flatMap(item => {
           const index = quiz.findIndex(question => String(question.id) === String(item.id));
-          if (index < 0 || payload[index]?.answer === null || typeof item.correct !== "boolean") return [];
-          return [{ quizId: String(item.id), question: quiz[index].question, figureId: quiz[index].figure ?? item.figure, correct: item.correct }];
+          const answer = payload[index]?.answer;
+          if (index < 0 || (answer !== 0 && answer !== 1) || typeof item.correct !== "boolean") return [];
+          const question = quiz[index];
+          return [{ quizId: String(item.id), question: question.question, figureId: question.figure ?? item.figure,
+            correct: item.correct,
+            // Only a graded mistake needs a V/F prompt in the review notebook.
+            ...(!item.correct ? { solution: answer === 0, translation: question.question_bd ?? question.questionBD } : {}) }];
         })
       });
     }

@@ -471,14 +471,14 @@ function initialize() {
     const value = progressValue(result?.model);
     if (value === null) return false;
     const rounded = Math.round(value);
-    const sourceLabel = result.cached ? (result.storage === "memory" ? ", ultimi dati della sessione" : ", copia salvata") : "";
+    const sourceLabel = ", ultime 24 ore su questo dispositivo";
     progress.setAttribute("aria-valuenow", String(rounded));
     progress.setAttribute("aria-valuetext", `${rounded}% dei quiz affrontati${sourceLabel}`);
     dock.style.setProperty("--native-progress", `${value}%`);
     liquid.setValue(value);
-    progressLabel.textContent = `Quiz · ${rounded}%${result.cached ? " *" : ""}`;
+    progressLabel.textContent = `24 h · ${rounded}%`;
     progressButton.setAttribute("aria-label", `${rounded}% dei quiz affrontati${sourceLabel}. Apri Statistiche`);
-    progressStatus.textContent = `${rounded}% dei quiz affrontati.${result.cached ? (result.storage === "memory" ? " Ultimi dati disponibili in questa sessione." : " Dati salvati: aggiornamento in attesa.") : ""}`;
+    progressStatus.textContent = `${rounded}% dei quiz affrontati${sourceLabel}.`;
     return true;
   }
 

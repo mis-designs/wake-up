@@ -2,12 +2,9 @@
   "use strict";
 
   const CONFIG = Object.freeze({
-    endpoint: "/api/learning-insights",
-    timeoutMs: 14_000,
-    localStorageTimeoutMs: 1_500,
-    recentReadMs: 60_000,
     pageSize: 8,
-    maxLocalEvents: 250,
+    // Counts only, checked against the private catalog. Exclude exam and legacy IDs.
+    chapterSizes: Object.freeze([72, 47, 77, 36, 19, 22, 20, 58, 8, 18, 32, 17, 33, 16, 21, 26, 62, 21, 8, 75, 10, 9, 20, 11, 50]),
     validLenses: ["figure", "quiz", "parole", "argomenti", "capitoli"]
   });
   const EXPLANATION_EXTENSIONS = Object.freeze(["png", "webp", "jpg", "jpeg"]);
@@ -26,9 +23,6 @@
     visibleCount: CONFIG.pageSize,
     userId: "",
     deviceId: "",
-    cacheStorage: "",
-    requestId: 0,
-    controller: null,
     focusHeading: false
   };
 
@@ -378,8 +372,8 @@
   // Presentation only: never upload this bounded, graded snapshot as a server model.
   // capN_qN is the canonical Magic Book ID, verified against the private catalog in tests.
   function localChapter(quizId) {
-    const match = /^cap([1-9]|1\d|2[0-5])_q[1-9]\d*$/.exec(String(quizId));
-    return match ? Number(match[1]) : 0;
+    const match = /^cap([1-9]|1\d|2[0-5])_q([1-9]\d*)$/.exec(String(quizId));
+    return match && Number(match[2]) <= CONFIG.chapterSizes[Number(match[1]) - 1] ? Number(match[1]) : 0;
   }
 
   function localStudyModel(report) {
@@ -416,7 +410,8 @@
       if (chapter) chapter.quizzesSeen = (chapter.quizzesSeen || 0) + 1;
     }
     const reviewQueue = errors.map(item => ({id:item.quizId, chapter:localChapter(item.quizId),
-      question:item.question, figureId:item.figureId, wrong:misses.get(item.quizId)})).sort((a,b) => b.wrong-a.wrong);
+      question:item.question, figureId:item.figureId, answer:item.solution, translation:item.translation,
+      wrong:misses.get(item.quizId)})).sort((a,b) => b.wrong-a.wrong);
     const correct = entries.filter(item => item.correct).length;
     return { localOnly: true, storage: report?.storage, generatedAt: entries.at(-1)?.at || null,
       chapters, reviewQueue, correctedQuestions: misses.size - errors.length, localErrors: errors, batches: [...batches.values()].sort((a, b) => a.at - b.at),
@@ -432,7 +427,7 @@
     const local = model.localOnly;
     const partial = local || model.dataQuality?.sourceTruncated;
     return `<details class="li-result-scope"><summary>${partial ? "Risultati recenti" : "Risultati disponibili"}${date ? ` · ${escapeHtml(date)}` : ""}<span>Come vengono calcolati</span></summary><p>${local
-      ? "Sono incluse le risposte date, già valutate e salvate nelle ultime 24 ore su questo dispositivo, fino a 250. Le risposte in attesa di correzione non entrano nelle percentuali. Lo storico degli altri dispositivi o dei giorni precedenti potrebbe non essere incluso."
+      ? "Sono incluse le risposte date, già valutate e salvate nelle ultime 24 ore su questo dispositivo, fino a 250. Le risposte in attesa di correzione non entrano nelle percentuali. Lo storico degli altri dispositivi o dei giorni precedenti è escluso."
       : "Le percentuali confrontano le risposte corrette con tutte le risposte valutate nello storico disponibile. Ripetere una domanda conta come un nuovo tentativo. Non sono una previsione del risultato d’esame."}${state.isCached && !local ? " Stai vedendo l’ultimo aggiornamento disponibile; i quiz più recenti potrebbero non essere ancora inclusi." : ""}${model.storage === "memory" ? " In questa sessione il salvataggio permanente non è disponibile: questi risultati restano consultabili finché la pagina rimane aperta." : ""}</p></details>`;
   }
 
@@ -510,7 +505,7 @@
   }
 
   function roadHeading(model, errors) {
-    const partial = model.localOnly ? "Su questo dispositivo · এই ডিভাইসে গত ২৪ ঘণ্টা" : model.dataQuality?.sourceTruncated ? "Storico parziale · সাম্প্রতিক ফলাফল" : state.isCached ? "Ultimi risultati salvati · সংরক্ষিত ফলাফল" : "";
+    const partial = model.localOnly ? "Su questo dispositivo nelle ultime 24 ore · এই ডিভাইসে গত ২৪ ঘণ্টা" : model.dataQuality?.sourceTruncated ? "Storico parziale · সাম্প্রতিক ফলাফল" : state.isCached ? "Ultimi risultati salvati · সংরক্ষিত ফলাফল" : "";
     return `<header class="li-road-heading"><h1 id="learningInsightsHeading" tabindex="-1">${errors ? "I tuoi errori" : "Statistiche"} <span lang="bn">${errors ? "আপনার ভুলগুলো" : "আপনার অগ্রগতি"}</span></h1><p>Quiz Magic Book <span lang="bn">· ম্যাজিক বুকের কুইজের ফল</span>${partial ? ` · ${partial}` : ""}</p>${resultScope(model)}</header>`;
   }
 
@@ -805,253 +800,44 @@
     });
   }
 
-  // A cache is optional: an unavailable WebView database must not block the server.
-  // Do not clear the database or switch the durable outbox to memory on a slow read.
-  async function localOperation(work, fallback) {
-    let timeout;
+  // Both screens and the Android dock use the same local, graded answers.
+  // Never read the former cloud snapshot or replay its pending events.
+  function readDeviceReview() {
     try {
-      return await Promise.race([
-        Promise.resolve().then(work),
-        new Promise(resolve => { timeout = root.setTimeout(() => resolve(fallback), CONFIG.localStorageTimeoutMs); })
-      ]);
-    } catch { return fallback; }
-    finally { root.clearTimeout(timeout); }
+      const review = root.MagicBookLearningSync?.getLocalReview?.();
+      if (Array.isArray(review?.entries)) return review;
+    } catch { /* Local storage may be disabled by the browser. */ }
+    return { entries: [], storage: "unavailable" };
   }
 
-  async function localAnswerRecords(userId) {
-    try {
-      const records = await localOperation(() => root.MagicBookLearningSync?.getLocalEvents?.(), null);
-      return Array.isArray(records) ? records.filter(record => record && normalizedUserId(record.user_id) === userId && record.event_type === "answer_event") : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function pendingEvents(records) {
-    return (records || []).filter(record => ["pending", "retry", "sending"].includes(record.status)).slice(-CONFIG.maxLocalEvents).map(({ event_id, event_type, user_id, payload }) => ({ event_id, event_type, user_id, payload }));
-  }
-
-  async function localPendingEvents(userId) {
-    return pendingEvents(await localAnswerRecords(userId));
-  }
-
-  function localReport(records) {
-    let review;
-    try { review = root.MagicBookLearningSync?.getLocalReview?.(); } catch { /* Optional storage. */ }
-    const unique = new Map((records || []).filter(record => record.event_id).map(record => [record.event_id, record]));
-    return { entries: Array.isArray(review?.entries) ? review.entries : [], storage: review?.storage || "unavailable",
-      attempts: records ? unique.size : null, pending: records ? [...unique.values()].filter(record => ["pending", "retry", "sending"].includes(record.status)).length : null };
-  }
-
-  async function readCache(userId) {
-    return await localOperation(() => root.MagicBookLearningSync?.getInsightsCache?.(userId), null) || null;
-  }
-
-  function sameAccount(auth) {
-    const current = readAuth();
-    return current && current.userId === auth.userId && current.deviceId === auth.deviceId;
-  }
-
-  function assertCurrent(auth, signal) {
-    if (signal?.aborted || !sameAccount(auth)) throw new DOMException("Cancelled", "AbortError");
-  }
-
-  function abortable(promise, signal) {
-    if (!signal) return promise;
-    return new Promise((resolve, reject) => {
-      const cancel = () => reject(new DOMException("Cancelled", "AbortError"));
-      if (signal.aborted) cancel();
-      else signal.addEventListener("abort", cancel, { once: true });
-      promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", cancel));
-    });
-  }
-
-  let authRenewal = null;
-  let recentRead = null;
-  let recentFailure = null;
-  function renewLearningAccess(auth) {
-    const key = `${auth.userId}:${auth.deviceId}`;
-    if (authRenewal?.key === key) return authRenewal.promise;
-    const entry = { key };
-    // Reuse the app's session validation; never register a device or bypass revocation.
-    entry.promise = Promise.resolve().then(() => root.ensureAccessToken({ force: true }))
-      .finally(() => { if (authRenewal === entry) authRenewal = null; });
-    authRenewal = entry;
-    return entry.promise;
-  }
-
-  // Shared authenticated read: the dock and the full statistics screen use one model.
-  async function requestInsights(auth, localEvents, signal, canRenew = true, force = false) {
-    assertCurrent(auth, signal);
-    const key = JSON.stringify([auth.userId, auth.deviceId, auth.accessToken, localEvents]);
-    const failureKey = JSON.stringify([auth.userId, auth.deviceId, auth.accessToken]);
-    const failureAge = recentFailure ? Date.now() - recentFailure.at : -1;
-    if (!force && recentFailure?.key === failureKey && failureAge >= 0 && failureAge < CONFIG.recentReadMs) {
-      throw new Error("learning_insights_cooldown");
-    }
-    const age = recentRead ? Date.now() - recentRead.at : -1;
-    if (!force && recentRead?.key === key && age >= 0 && age < CONFIG.recentReadMs) {
-      return { response: { ok: true, status: 200 }, data: recentRead.data, auth, reused: true, receivedAt: recentRead.at };
-    }
-    recentRead = null;
-    let response;
-    let data;
-    try {
-      response = await root.fetch(CONFIG.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${auth.accessToken}` },
-        body: JSON.stringify({ device_id: auth.deviceId, local_events: localEvents }),
-        cache: "no-store", signal
-      });
-      data = await response.json().catch(() => ({}));
-    } catch (error) {
-      // Navigation cancellation is not a backend failure. No scheduled retry.
-      if (!signal?.aborted && sameAccount(auth)) recentFailure = { key: failureKey, at: Date.now() };
-      throw error;
-    }
-    assertCurrent(auth, signal);
-    if (response.status !== 401 && response.status !== 403 && (!response.ok || !isModel(data))) {
-      recentFailure = { key: failureKey, at: Date.now() };
-    } else if (response.ok && isModel(data)) recentFailure = null;
-    if (canRenew && response.status === 401 && data.error === "token_expired" && typeof root.ensureAccessToken === "function") {
-      const latest = readAuth();
-      const renewed = latest.accessToken !== auth.accessToken || await abortable(renewLearningAccess(auth), signal);
-      assertCurrent(auth, signal);
-      if (renewed) return requestInsights(readAuth(), localEvents, signal, false, force);
-    }
-    if (response.ok && isModel(data)) recentRead = { key, at: Date.now(), data };
-    return { response, data, auth, receivedAt: Date.now() };
-  }
-
-  async function readProgress({ signal, onCached } = {}) {
-    let auth = readAuth();
-    if (!auth) throw new Error("progress_auth_required");
-    const current = () => !signal?.aborted && sameAccount(auth) && readAuth()?.accessToken === auth.accessToken;
-    const cache = await readCache(auth.userId);
-    if (!current()) throw new DOMException("Cancelled", "AbortError");
-    const cached = isModel(cache?.model) ? { model: cache.model, cached: true, storage: cache.storage } : null;
-    if (cached) onCached?.(cached);
-    if (root.navigator?.onLine === false) {
-      if (cached) return cached;
-      throw new Error("progress_offline");
-    }
-    const localEvents = await localPendingEvents(auth.userId);
-    if (!current()) throw new DOMException("Cancelled", "AbortError");
-    let result;
-    try { result = await requestInsights(auth, localEvents, signal); }
-    catch (error) {
-      if (!current() || error?.name === "AbortError") throw error;
-      if (cached) return cached;
-      throw error;
-    }
-    const { response, data } = result;
-    auth = result.auth;
-    if (!current()) throw new DOMException("Cancelled", "AbortError");
-    if (response.status === 401 || response.status === 403) throw new Error("progress_auth_required");
-    if (!response.ok || !isModel(data)) {
-      if (cached) return cached;
-      throw new Error("progress_unavailable");
-    }
-    if (!result.reused) await localOperation(() => root.MagicBookLearningSync?.setInsightsCache?.(auth.userId, data), false);
-    if (!current()) throw new DOMException("Cancelled", "AbortError");
-    return { model: data, cached: false };
-  }
-
-  async function load({ force = false } = {}) {
+  async function readProgress({ signal } = {}) {
+    if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
     const auth = readAuth();
+    if (!auth) throw new Error("progress_auth_required");
+    const model = localStudyModel(readDeviceReview());
+    const catalogQuizCount = CONFIG.chapterSizes.reduce((sum, count) => sum + count, 0);
+    const seen = model.chapters.reduce((sum, chapter) => sum + (chapter.quizzesSeen || 0), 0);
+    model.summary.quizCoveragePct = seen ? 100 * seen / catalogQuizCount : null;
+    model.dataQuality = { catalogQuizCount };
+    const current = readAuth();
+    if (signal?.aborted || current?.userId !== auth.userId || current?.deviceId !== auth.deviceId) {
+      throw new DOMException("Cancelled", "AbortError");
+    }
+    return { model, cached: false, storage: model.storage };
+  }
+
+  function load() {
+    const auth = readAuth();
+    state.model = null;
+    state.localReport = null;
     if (!auth) {
-      state.model = null;
-      state.localReport = null;
       showFailure("auth", "Sessione richiesta.");
       return;
     }
-    if (state.userId && (state.userId !== auth.userId || state.deviceId !== auth.deviceId)) {
-      state.model = null;
-      state.localReport = null;
-      state.cachedAt = 0;
-      state.isCached = false;
-    }
     state.userId = auth.userId;
     state.deviceId = auth.deviceId;
-    const requestId = ++state.requestId;
-    state.controller?.abort();
-    const controller = new AbortController();
-    state.controller = controller;
-
-    if (!force && !state.model) {
-      const cache = await readCache(auth.userId);
-      if (requestId !== state.requestId || !sameAccount(auth)) return;
-      if (isModel(cache?.model)) {
-        state.model = cache.model;
-        state.cachedAt = Number(cache.cached_at || 0);
-        state.cacheStorage = cache.storage || "indexedDB";
-        state.isCached = true;
-        render();
-      }
-    }
-
-    const localRecords = await localAnswerRecords(auth.userId);
-    const localEvents = pendingEvents(localRecords);
-    if (requestId !== state.requestId || !sameAccount(auth)) return;
-    state.localReport = localReport(localRecords);
-    if (root.navigator?.onLine === false) {
-      state.isRefreshing = false;
-      if (state.model) {
-        state.model = { ...state.model, summary: { ...state.model.summary, pendingLocalEvents: localEvents.length, pendingLocalIncluded: false } };
-        state.isCached = true;
-        render();
-        announce("Modalità offline: mostro l’ultima copia salvata.");
-      } else {
-        render();
-        announce("Mostro l’attività disponibile sul dispositivo.");
-      }
-      return;
-    }
-
-    state.isRefreshing = true;
+    state.localReport = readDeviceReview();
     render();
-    void root.MagicBookLearningSync?.flush?.({ reason: "insights-open" });
-    let timedOut = false;
-    const timeout = root.setTimeout(() => { timedOut = true; controller.abort(); }, CONFIG.timeoutMs);
-    try {
-      const { response, data, reused, receivedAt } = await requestInsights(auth, localEvents, controller.signal, true, force);
-      if (requestId !== state.requestId) return;
-      if (response.status === 401 || response.status === 403) {
-        state.model = null;
-        state.localReport = null;
-        state.isRefreshing = false;
-        showFailure("auth", "Sessione scaduta.");
-        return;
-      }
-      if (!response.ok || !isModel(data)) throw new Error("learning_insights_unavailable");
-      state.model = data;
-      state.localReport = null;
-      state.cachedAt = receivedAt;
-      state.isCached = false;
-      if (!reused) {
-        const saved = await localOperation(() => root.MagicBookLearningSync?.setInsightsCache?.(auth.userId, data), false);
-        state.cacheStorage = saved ? "device" : "memory";
-      }
-      if (requestId !== state.requestId || !sameAccount(auth)) return;
-      announce("Statistiche aggiornate.");
-    } catch (error) {
-      if (requestId !== state.requestId || !sameAccount(auth)) return;
-      if (error?.name === "AbortError" && !timedOut) return;
-      if (timedOut) recentFailure = { key: JSON.stringify([auth.userId, auth.deviceId, auth.accessToken]), at: Date.now() };
-      if (state.model) {
-        state.isCached = true;
-        announce(timedOut ? "Aggiornamento lento: mostro la copia salvata." : "Aggiornamento non disponibile: mostro la copia salvata.");
-      } else {
-        state.isRefreshing = false;
-        announce("Il servizio non risponde: mostro i dati locali disponibili.");
-      }
-    } finally {
-      root.clearTimeout(timeout);
-      if (requestId === state.requestId && sameAccount(auth)) {
-        state.isRefreshing = false;
-        if (state.model || state.localReport) render();
-      }
-    }
   }
 
   function setLens(lens, { updateUrl = true, focus = true } = {}) {
@@ -1177,7 +963,7 @@
     if (!action) return;
     const chapterNumber = Number(action.dataset.chapter || 0);
     if (action.dataset.liAction === "home") root.showHome?.();
-    else if (action.dataset.liAction === "refresh" && !state.isRefreshing) void load({ force: true });
+    else if (action.dataset.liAction === "refresh" && !state.isRefreshing) load();
     else if (action.dataset.liAction === "more") { state.visibleCount += CONFIG.pageSize; render(); }
     else if (action.dataset.liAction === "close-detail") { state.selectedKey = ""; render(); focusControl(".li-list-pane"); }
     else if (action.dataset.liAction === "start-quiz") root.location.href = `/quiz/capitolo-${String(chapterNumber || 1).padStart(2, "0")}`;
@@ -1222,15 +1008,6 @@
   }
 
   function show(mode, options = {}) {
-    const auth = readAuth();
-    if (!auth || (state.userId && (state.userId !== auth.userId || state.deviceId !== auth.deviceId))) {
-      state.model = null;
-      state.localReport = null;
-      state.cachedAt = 0;
-      state.isCached = false;
-    }
-    state.userId = auth?.userId || "";
-    state.deviceId = auth?.deviceId || "";
     state.mode = mode === "errors" ? "errors" : "statistics";
     state.reviewChapter = Number((root.MagicRoutes?.current() || new URL(root.location.href)).searchParams.get("capitolo")) || 0;
     state.focusHeading = options.focus !== false;
@@ -1247,16 +1024,15 @@
       }
     }
     ensureEvents();
-    render();
-    void load();
+    load();
   }
 
   function hide() {
-    state.requestId += 1;
-    state.controller?.abort();
-    state.controller = null;
-    state.isRefreshing = false;
+    state.model = null;
+    state.localReport = null;
+    state.userId = "";
+    state.deviceId = "";
   }
 
-  root.MagicBookLearningInsights = Object.freeze({ show, hide, readProgress, refresh: () => load({ force: true }), handleClick, __testing: { state, isModel, renderLocalReport, localStudyModel, renderStudyDashboard } });
+  root.MagicBookLearningInsights = Object.freeze({ show, hide, readProgress, refresh: load, handleClick, __testing: { state, isModel, renderLocalReport, localStudyModel, renderStudyDashboard } });
 })(typeof window !== "undefined" ? window : globalThis);

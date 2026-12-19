@@ -46,7 +46,7 @@ function fixture(path = "/quiz?source=quizbank&scheda=25") {
     quiz: [], answers: [], current: 0, isFinishing: false, quizAccessErrorHandled: false,
     quizMode: "default", quizSessionToken: "", quizSessionTokenExpiresAt: 0,
     quizDurationMinutes: 20, quizbankRevision: "", lastQuizSet: null,
-    learningSessionId: "old-session", learningQuestionVisibleAt: 1, learningQuestionWasHidden: false,
+    learningSessionId: "old-session",
     timerInterval: 1, timerExpiryPending: false, isAdmin: false,
     driveRequest: null, driveQuiz: null, driveResult: null,
     getQuizPhone: () => "39111111111", getQuizDeviceId: () => "practice_device", getQuizSessionToken: () => "trial-token",
@@ -80,8 +80,8 @@ function fixture(path = "/quiz?source=quizbank&scheda=25") {
   const api = source.match(/^const QUIZ_API = .*;$/m);
   assert.ok(api); vm.runInContext(api[0], context);
   for (const name of ["getQuizRouteInfo", "getRequestedQuizMode", "getQuizModeConfig", "isExamQuizMode",
-    "getQuizLoadErrorMessage", "buildQuizApiUrl", "returnToBook", "getLearningQuizMode",
-    "beginLearningQuizSession", "queueLearningAnswer", "allAnswered", "prepareMasterDrive", "promptCorrectionMode", "loadQuiz", "finishQuiz"]) {
+    "getQuizLoadErrorMessage", "buildQuizApiUrl", "returnToBook",
+    "beginLearningQuizSession", "allAnswered", "prepareMasterDrive", "promptCorrectionMode", "loadQuiz", "finishQuiz"]) {
     vm.runInContext(functionSource(name), context);
   }
   return { context, calls, events, reviews, results, errors, dialogs, theory };
@@ -145,8 +145,7 @@ test("client rejects incomplete, foreign, reordered or revision-less quiz respon
 test("QuizBank submits the loaded sheet/revision/order without learning events or local reviews", async () => {
   const h = fixture(); await h.context.loadQuiz();
   assert.deepEqual(h.errors, []); assert.equal(h.context.learningSessionId, "");
-  // Even a stale learning session cannot enable QuizBank enqueueing.
-  h.context.learningSessionId = "stale-session"; h.context.queueLearningAnswer(1);
+  h.context.learningSessionId = "stale-session";
   h.context.answers = h.context.quiz.map((q, i) => ({ id: "untrusted-answer-id", answer: i === 29 ? null : i % 2 }));
   await h.context.finishQuiz(true);
   assert.deepEqual(h.errors, []); assert.deepEqual(h.events, []); assert.deepEqual(h.reviews, []);
@@ -170,7 +169,7 @@ test("revision conflict preserves answers and produces no result or persistence"
   assert.deepEqual(h.reviews, []); assert.deepEqual(h.events, []);
 });
 
-test("MagicBook route, learning enqueue and graded local review remain active", async () => {
+test("MagicBook corrects the quiz and saves a local review without any learning upload", async () => {
   const h = fixture("/quiz/capitolo-3");
   h.context.response.quiz = [{ id: "cap3_q1", question: "MagicBook fixture", figure: "" }];
   const indexes = [];
@@ -184,10 +183,9 @@ test("MagicBook route, learning enqueue and graded local review remain active", 
   assert.equal(indexes[0].rows, h.context.quiz);
   assert.deepEqual(indexes[0].index, h.context.response.missingVideos);
   assert.equal(h.context.learningSessionId, "session-fixture");
-  h.context.answers[0].answer = 1; h.context.queueLearningAnswer(1);
+  h.context.answers[0].answer = 1;
   await h.context.finishQuiz(true); assert.deepEqual(h.errors, []);
-  assert.equal(h.events.length, 1); assert.equal(h.events[0].quiz_id, "cap3_q1");
-  assert.equal(h.events[0].mode, "chapter_quiz"); assert.equal(h.reviews.length, 1);
+  assert.equal(h.events.length, 0); assert.equal(h.reviews.length, 1);
   assert.equal(h.reviews[0].items[0].quizId, "cap3_q1");
   assert.equal(h.calls[1].url, "/api/quiz?action=checkQuiz");
   assert.equal(Object.hasOwn(h.calls[1].body, "quizbankRevision"), false);

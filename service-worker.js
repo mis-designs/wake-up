@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v454-reader-retry";
+const CACHE_NAME = "magicbook-pwa-v455-local-progress";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/android-home-compact.css?v=8",
@@ -97,7 +97,7 @@ const STATIC_ASSETS = [
   "/android-app-theme.css?v=14-welcome-split",
   "/assets/fonts/magicbook-latin-fonts.css?v=1",
   "/android-study-shell.css?v=20-liquid",
-  "/android-study-shell.js?v=20-home-motion",
+  "/android-study-shell.js?v=20-home-motion&local=1",
   "/android-chapter-ring.mjs?v=1",
   "/android-study-atlas.css?v=5",
   "/native-liquid-progress.mjs?v=1",
@@ -146,7 +146,7 @@ const STATIC_ASSETS = [
   "/screen-protection.css?v=1.1.0",
   "/offline-notice.css?v=1.0.0",
   "/offline-notice.js?v=1.1.0",
-  "/learning-sync.js?v=7-queue-pause&media=2",
+  "/learning-sync.js?v=8-device-only",
   "/italian-display.js?v=1",
   "/audio-focus.js?v=1-resumable-tts",
   "/app-popup.js?v=2",
@@ -155,7 +155,7 @@ const STATIC_ASSETS = [
   "/figure-detail.css?v=5-video",
   "/figure-catalog.mjs?v=2-complete",
   "/src/learning-insights.css?v=11-study-results&ui=11-review",
-  "/src/learning-insights.js?v=14-home-icons-paths1&ui=9-intact-figures&media=2&review=1",
+  "/src/learning-insights.js?v=14-home-icons-paths1&ui=9-intact-figures&media=2&review=1&local=1",
   "/homebg.css?v=5-home-offers",
   "/mystyle.css?v=61-shared-recorder",
   "/quiz-chrome.css?v=1-outline&navigation=2",
@@ -181,7 +181,7 @@ const STATIC_ASSETS = [
   "/figure-study-data.mjs?v=2",
   "/figure-study-notes.mjs?v=1",
   "/quiz-audio-identity.js?v=2-live-catalog-reconcile",
-  "/quiz.js?v=20261219-admin-dot&index=1",
+  "/quiz.js?v=20261219-admin-dot&index=1&local=1",
   "/icons/help-ascolta.webp",
   "/icons/help-ascolta-still.webp",
   "/icons/help-bangla-flag.webp",
