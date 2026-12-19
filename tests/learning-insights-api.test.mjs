@@ -106,6 +106,26 @@ test("forged sessions and oversized local batches never reach Apps Script", asyn
   assert.equal(calls, 0);
 });
 
+test("the insights budget includes reading the body after the headers", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let aborted = false;
+  globalThis.fetch = async (_, { signal }) => ({
+    ok: true, status: 200,
+    json: () => new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        aborted = true;
+        reject(new DOMException("aborted", "AbortError"));
+      }, { once: true });
+      setTimeout(() => resolve({ success: true, events: [] }), LEARNING_INSIGHTS_SERVER_CONFIG.upstreamTimeoutMs + 1);
+    })
+  });
+  const pending = invoke();
+  await new Promise(setImmediate);
+  t.mock.timers.tick(LEARNING_INSIGHTS_SERVER_CONFIG.upstreamTimeoutMs + 1);
+  assert.equal((await pending).statusCode, 503);
+  assert.equal(aborted, true);
+});
+
 test("upstream failure is retryable and does not expose internal details", async () => {
   globalThis.fetch = async () => { throw new Error("private-network-detail"); };
   const res = await invoke();

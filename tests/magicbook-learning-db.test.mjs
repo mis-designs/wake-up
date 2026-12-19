@@ -674,6 +674,53 @@ test("learning insights returns only the requested user's recent answer events",
   assert.deepEqual(Array.from(result.events, event => event.quiz_id), ["cap1_q1", "cap1_q3"]);
 });
 
+test("sparse histories skip unrelated detail rows and preserve numeric owners, order and limits", () => {
+  const runtime = createRuntime();
+  const db = runtime.context;
+  const sheet = runtime.activeSpreadsheet.getSheetByName("ANSWER_EVENTS");
+  for (const row of [2, 20002, 40002]) {
+    sheet.writeCell(row, 1, "id_" + row);
+    sheet.writeCell(row, 2, row === 2 ? " 3331112222 " : 3331112222);
+    sheet.writeCell(row, 3, "q" + row);
+    sheet.writeCell(row, 4, "CORRECT");
+    sheet.writeCell(row, 6, "2026-08-21T09:00:00.000Z");
+  }
+  sheet.valueReads = [];
+  const result = db.learningReadAnswerEventsForUser_("3331112222");
+  assert.deepEqual(Array.from(result.events, e => e.event_id), ["id_2", "id_20002", "id_40002"]);
+  assert.equal(result.truncated, false);
+  const details = sheet.valueReads.filter(r => r.row > 1 && r.columns > 1);
+  assert.equal(details.reduce((sum, r) => sum + r.rows, 0), 3);
+  assert.ok(details.every(r => r.columns === 6));
+  assert.ok(sheet.valueReads.length <= 7);
+  db.LEARNING_DB_MAX_INSIGHT_EVENTS_ = 2;
+  const limited = db.learningReadAnswerEventsForUser_("3331112222");
+  assert.equal(limited.truncated, true);
+  assert.deepEqual(Array.from(limited.events, e => e.event_id), ["id_20002", "id_40002"]);
+});
+
+test("owner scan spans preserve every matching row across window boundaries", () => {
+  const runtime = createRuntime();
+  const db = runtime.context;
+  const sheet = runtime.activeSpreadsheet.getSheetByName("ANSWER_EVENTS");
+  db.LEARNING_DB_OWNER_WINDOW_ = 11;
+  db.LEARNING_DB_READ_CHUNK_SIZE_ = 4;
+  const expected = [];
+  for (let row = 2; row <= 69; row++) {
+    const mine = row % 3 !== 0;
+    sheet.writeCell(row, 1, "id_" + row);
+    sheet.writeCell(row, 2, mine ? "3331112222" : "3339999999");
+    if (mine) expected.push("id_" + row);
+  }
+  for (const limit of [100, 25, 1]) {
+    db.LEARNING_DB_MAX_INSIGHT_EVENTS_ = limit;
+    const result = db.learningReadAnswerEventsForUser_("3331112222");
+    assert.deepEqual(Array.from(result.events, e => e.event_id), expected.slice(-limit));
+    assert.equal(result.truncated, limit < expected.length);
+  }
+  assert.equal(db.learningReadAnswerEventsForUser_("3312345678").events.length, 0);
+});
+
 function syncAnswer(eventId) {
   return {
     event_id: eventId,

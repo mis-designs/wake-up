@@ -512,7 +512,7 @@ function buildQuizApiUrl(action, params = {}) {
   if (action === "getQuiz") {
     query.set("draw", createQuizDrawId());
     window.MagicQuizEnglish?.ask(query);
-    if (QUIZBANK_MODE) query.set("mediaIndex", "1");
+    query.set("mediaIndex", "1");
   }
 
   Object.entries(params).forEach(([key, value]) => {
@@ -2551,7 +2551,7 @@ async function loadQuiz() {
     }
     quiz = data.quiz;
     if (!TRIAL_MODE) window.MagicQuizEnglish?.bind(quiz);
-    if (QUIZBANK_MODE) window.MagicQuizVideo?.applySheetIndex?.(quiz, data.missingVideos);
+    if (!TRIAL_MODE) window.MagicQuizVideo?.applySheetIndex?.(quiz, data.missingVideos);
     if (QUIZBANK_MODE && data.audioIndex) {
       sharedAudioAvailabilityCache.clear();
       for (const question of quiz) {

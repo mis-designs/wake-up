@@ -16,7 +16,8 @@ var LEARNING_DB_SYNC_LOCK_TIMEOUT_MS_ = 1000;
 var LEARNING_DB_SYNC_RETRY_AFTER_SECONDS_ = 15;
 var LEARNING_DB_MAX_BATCH_SIZE_ = 25;
 var LEARNING_DB_MAX_INSIGHT_EVENTS_ = 10000;
-var LEARNING_DB_READ_CHUNK_SIZE_ = 1000;
+var LEARNING_DB_OWNER_WINDOW_ = 20000;
+var LEARNING_DB_READ_CHUNK_SIZE_ = 4000;
 
 var LEARNING_DB_SCHEMA = {
   DB_META: [
@@ -631,19 +632,16 @@ function learningReadAnswerEventsForUser_(userId) {
     learningRequireColumn_(columns, columnName, 'ANSWER_EVENTS');
   });
 
-  var lastRow = sheet.getLastRow();
-  var lastColumn = sheet.getLastColumn();
-  var cursor = lastRow;
+  var cursor = sheet.getLastRow();
+  var detailWidth = Math.max.apply(null, required.map(function (name) { return columns[name]; }));
   var events = [];
   var truncated = false;
 
-  while (cursor >= 2 && events.length < LEARNING_DB_MAX_INSIGHT_EVENTS_) {
-    var startRow = Math.max(2, cursor - LEARNING_DB_READ_CHUNK_SIZE_ + 1);
-    var rowCount = cursor - startRow + 1;
-    var values = sheet.getRange(startRow, 1, rowCount, lastColumn).getValues();
-
+  function readDetails(startRow, endRow) {
+    var values = sheet.getRange(startRow, 1, endRow - startRow + 1, detailWidth).getValues();
     for (var index = values.length - 1; index >= 0; index -= 1) {
       var row = values[index];
+      // Recheck the actual row, even when the owner scan matched.
       if (String(row[columns.user_id - 1] || '').trim() !== userId) continue;
       events.push({
         event_id: String(row[columns.event_id - 1] || '').trim(),
@@ -657,7 +655,31 @@ function learningReadAnswerEventsForUser_(userId) {
         break;
       }
     }
-    cursor = startRow - 1;
+  }
+
+  // Keep the small-sheet path to one read. For long histories scan just the
+  // raw owner column (including numeric IDs), then read bounded matching spans.
+  if (cursor >= 2 && cursor <= LEARNING_DB_READ_CHUNK_SIZE_ + 1) {
+    readDetails(2, cursor);
+  } else {
+    while (cursor >= 2 && events.length < LEARNING_DB_MAX_INSIGHT_EVENTS_) {
+      var first = Math.max(2, cursor - LEARNING_DB_OWNER_WINDOW_ + 1);
+      var owners = sheet.getRange(first, columns.user_id, cursor - first + 1, 1).getValues();
+      var end = owners.length - 1;
+      while (end >= 0 && events.length < LEARNING_DB_MAX_INSIGHT_EVENTS_) {
+        var start = Math.max(0, end - LEARNING_DB_READ_CHUNK_SIZE_ + 1);
+        var newest = -1;
+        var oldest = -1;
+        for (var i = end; i >= start; i -= 1) {
+          if (String(owners[i][0] || '').trim() !== userId) continue;
+          if (newest === -1) newest = i;
+          oldest = i;
+        }
+        if (newest !== -1) readDetails(first + oldest, first + newest);
+        end = start - 1;
+      }
+      cursor = first - 1;
+    }
   }
 
   events.reverse();

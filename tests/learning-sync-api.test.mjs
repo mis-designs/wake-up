@@ -234,6 +234,13 @@ test("Apps Script lock contention preserves its 15-second client backoff", async
   assert.equal(res.headers["retry-after"], "15");
 });
 
+test("database outages give the whole client queue time to recover", async () => {
+  globalThis.fetch = async () => { throw new Error("offline"); };
+  const res = await invoke({ events: [answerEvent(1)] });
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.headers["retry-after"], "30");
+});
+
 test("a 23-second Google response succeeds without the former 12-second timeout", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const event = answerEvent(1);

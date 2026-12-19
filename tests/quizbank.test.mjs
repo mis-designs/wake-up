@@ -71,6 +71,12 @@ test("video discovery shares one prefix list, and a partial or unavailable list 
   assert.equal(await videoArchive.missingQuizVideos(rows), undefined);
   assert.equal(await videoArchive.missingQuizVideos(rows), undefined);
   assert.equal(calls, 3);
+  videoArchive.invalidate("quiz");
+  fail = false; page.IsTruncated = false;
+  const pending = videoArchive.missingQuizVideos(rows);
+  videoArchive.invalidate("quiz");
+  assert.equal(await pending, undefined, "a concurrent upload invalidates a late negative list");
+  assert.equal(calls, 4);
 });
 
 test("isolated storage identities include exact content, figure and answer, never position or legacy keys", () => {

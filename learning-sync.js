@@ -24,9 +24,7 @@
     maxRetryDelayMs: 15 * 60_000,
     maxRetryAfterMs: 24 * 60 * 60_000,
     syncedRetentionMs: 24 * 60 * 60_000,
-    sendingStaleMs: 2 * 60_000,
-    circuitFailureThreshold: 4,
-    circuitCooldownMs: 60_000
+    sendingStaleMs: 2 * 60_000
   });
 
   const RETRYABLE_HTTP_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
@@ -92,6 +90,20 @@
       transaction.onerror = () => reject(transaction.error || new Error("indexeddb_transaction_failed"));
       transaction.onabort = () => reject(transaction.error || new Error("indexeddb_transaction_aborted"));
     });
+  }
+
+  // Read the pause in the same transaction that claims the batch. New records,
+  // page changes and tabs without Web Locks must respect the same Retry-After.
+  function dueForUser(records, userId, timestamp) {
+    const due = [];
+    for (const record of records) {
+      if (record.user_id !== userId) continue;
+      if (record.status === "sending" && record.last_attempt_at > timestamp - LEARNING_SYNC_CONFIG.sendingStaleMs) return [];
+      if (record.status === "retry" && record.queue_until > timestamp) return [];
+      if ((record.status === "pending" || record.status === "retry") &&
+          (!record.next_retry_at || record.next_retry_at <= timestamp)) due.push(record);
+    }
+    return due;
   }
 
   class LearningOutbox {
@@ -282,10 +294,7 @@
       const timestamp = this.now();
       if (this.useMemoryFallback) {
         this.recoverMemorySending(timestamp);
-        const records = [...this.memoryRecords.values()]
-          .filter(item => item.user_id === userId)
-          .filter(item => ["pending", "retry"].includes(item.status))
-          .filter(item => !item.next_retry_at || item.next_retry_at <= timestamp)
+        const records = dueForUser(this.memoryRecords.values(), userId, timestamp)
           .sort((left, right) => left.created_at - right.created_at)
           .slice(0, limit);
         records.forEach(item => {
@@ -314,10 +323,7 @@
                 store.put(record);
               }
             });
-            claimed = request.result
-              .filter(record => record.user_id === userId)
-              .filter(record => ["pending", "retry"].includes(record.status))
-              .filter(record => !record.next_retry_at || record.next_retry_at <= timestamp)
+            claimed = dueForUser(request.result, userId, timestamp)
               .sort((left, right) => left.created_at - right.created_at)
               .slice(0, limit)
               .map(record => ({
@@ -401,20 +407,19 @@
       }));
     }
 
-    async markRetry(eventIds, { error, retryAfterMs = 0, random = Math.random } = {}) {
+    async markRetry(eventIds, { error, queueDelay = 0, random = Math.random } = {}) {
       const timestamp = this.now();
       return this.updateByEventIds(eventIds, record => {
         const retryCount = Number(record.retry_count || 0) + 1;
-        // Retry-After is a minimum, not a reason to reset exponential backoff.
-        const delay = Math.min(LEARNING_SYNC_CONFIG.maxRetryAfterMs,
-          Math.max(retryAfterMs, calculateBackoffMs(retryCount, random)));
+        const delay = queueDelay || calculateBackoffMs(retryCount, random);
         return {
           ...record,
           status: "retry",
           retry_count: retryCount,
           updated_at: timestamp,
           last_error: String(error || "temporary_error").slice(0, 240),
-          next_retry_at: timestamp + delay
+          next_retry_at: timestamp + delay,
+          queue_until: queueDelay ? timestamp + queueDelay : 0
         };
       });
     }
@@ -449,11 +454,7 @@
     async countDue(userId) {
       const timestamp = this.now();
       const records = await this.getAll();
-      return records.filter(record => (
-        record.user_id === userId &&
-        ["pending", "retry"].includes(record.status) &&
-        (!record.next_retry_at || record.next_retry_at <= timestamp)
-      )).length;
+      return dueForUser(records, userId, timestamp).length;
     }
   }
 
@@ -578,8 +579,7 @@
       this.idleTimer = 0;
       this.drainTimer = 0;
       this.requestController = null;
-      this.consecutiveFailures = 0;
-      this.circuitOpenUntil = 0;
+      this.expiredToken = null;
       this.boundOnline = () => {
         debugLog("online");
         void this.flush({ reason: "online" });
@@ -656,6 +656,7 @@
     dispose() {
       if (this.disposed) return;
       this.disposed = true;
+      this.expiredToken = null;
       this.pause();
       this.requestController?.abort();
       root.removeEventListener?.("online", this.boundOnline);
@@ -712,10 +713,6 @@
         debugLog("offline");
         return false;
       }
-      if (this.circuitOpenUntil > this.now()) {
-        debugLog("sync temporarily paused", { until: this.circuitOpenUntil });
-        return false;
-      }
 
       const run = async () => {
         if (this.isSyncing || this.disposed || (this.paused && !options.keepalive)) return false;
@@ -740,6 +737,8 @@
     async flushOneBatch({ reason = "manual", keepalive = false } = {}) {
       const auth = this.getAuthContext();
       if (!auth?.userId || !auth?.deviceId || !auth?.accessToken || !this.fetchImpl) return false;
+      if (this.expiredToken === auth.accessToken) return false;
+      this.expiredToken = null;
       const userId = normalizedUserId(auth.userId);
       const batch = await this.outbox.claimDue(LEARNING_SYNC_CONFIG.maxBatchSize, userId);
       if (!batch.length) return false;
@@ -785,7 +784,11 @@
       }
 
       if (!response.ok) {
-        if (RETRYABLE_HTTP_STATUSES.has(response.status)) {
+        if (response.status === 401 && data?.error === "token_expired") {
+          // Keep the events for a renewed login. Never persist credentials in the outbox.
+          if (!this.disposed) this.expiredToken = auth.accessToken;
+          await this.scheduleRetry(batch, { error: "token_expired" });
+        } else if (RETRYABLE_HTTP_STATUSES.has(response.status)) {
           const retryAfterMs = parseRetryAfterMs(response.headers?.get?.("Retry-After"), this.now());
           await this.scheduleRetry(batch, {
             error: data?.error || `http_${response.status}`,
@@ -813,10 +816,7 @@
       await this.outbox.markSynced(accepted);
       await this.outbox.markFailed(rejected, "rejected");
       if (uncertain.length) {
-        await this.scheduleRetry(uncertain, { error: "missing_server_result", countFailure: false });
-      } else {
-        this.consecutiveFailures = 0;
-        this.circuitOpenUntil = 0;
+        await this.scheduleRetry(uncertain, { error: "missing_server_result", pauseQueue: false });
       }
       debugLog(rejected.length || uncertain.length ? "batch partial success" : "batch success", {
         accepted: accepted.length,
@@ -835,22 +835,21 @@
       return true;
     }
 
-    async scheduleRetry(batch, { error, retryAfterMs = 0, countFailure = true } = {}) {
+    async scheduleRetry(batch, { error, retryAfterMs = 0, pauseQueue = true } = {}) {
+      // One jittered deadline per failed batch keeps retries together. Partial
+      // responses delay only the missing events, never the successful ones.
+      const attempt = 1 + Math.max(...batch.map(record => Number(record.retry_count || 0)));
+      const queueDelay = pauseQueue ? Math.min(LEARNING_SYNC_CONFIG.maxRetryAfterMs,
+        Math.max(retryAfterMs, calculateBackoffMs(attempt, this.random))) : 0;
       await this.outbox.markRetry(batch.map(record => record.event_id), {
         error,
-        retryAfterMs,
+        queueDelay,
         random: this.random
       });
-      if (countFailure) this.consecutiveFailures += 1;
-      if (this.consecutiveFailures >= LEARNING_SYNC_CONFIG.circuitFailureThreshold) {
-        this.circuitOpenUntil = this.now() + LEARNING_SYNC_CONFIG.circuitCooldownMs;
-        this.consecutiveFailures = 0;
-      }
       debugLog("retry scheduled", {
         count: batch.length,
         error,
-        retryAfterMs,
-        circuitOpenUntil: this.circuitOpenUntil
+        queueDelay
       });
     }
 

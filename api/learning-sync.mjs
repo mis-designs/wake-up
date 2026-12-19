@@ -358,7 +358,7 @@ export default async function handler(req, res) {
       code: error?.message || "learning_sync_failed",
       details: error?.details || null
     });
-    res.setHeader("Retry-After", "5");
+    res.setHeader("Retry-After", "30");
     return res.status(503).json({ error: "learning_database_unavailable" });
   }
 }

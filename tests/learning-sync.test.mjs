@@ -212,9 +212,9 @@ test("quiz answers enter the outbox without awaiting sync and every app surface 
   assert.match(quizSource, /void window\.MagicBookLearningSync\.enqueueAnswer\(/u);
   assert.doesNotMatch(quizSource, /await window\.MagicBookLearningSync\.enqueueAnswer\(/u);
   [quizPage, homePage, studyPage].forEach(page => {
-    assert.match(page, /learning-sync\.js\?v=6-local-review/u);
+    assert.match(page, /learning-sync\.js\?v=7-queue-pause/u);
   });
-  assert.match(serviceWorker, /learning-sync\.js\?v=6-local-review/u);
+  assert.match(serviceWorker, /learning-sync\.js\?v=7-queue-pause/u);
 });
 
 test("the shared IndexedDB layer keeps learning-insight caches separated by user", async () => {
@@ -446,6 +446,65 @@ test("a small Retry-After never resets progressive backoff", async () => {
     assert.equal(record.next_retry_at - h.now(), expected);
     h.setNow(record.next_retry_at);
   }
+});
+
+test("a server pause covers new answers, pagehide and re-entry, for only the affected account", async () => {
+  const calls = [];
+  const h = createHarness({ fetchImpl: async (_, options) => {
+    const ids = JSON.parse(options.body).events.map(event => event.event_id);
+    calls.push(ids);
+    if (calls.length === 1) return response(503, {}, { "Retry-After": "45" });
+    return response(200, { accepted: ids });
+  } });
+  const [first] = await seed(h.outbox, 1, h.now());
+  await h.manager.flush();
+  await seed(h.outbox, 30, h.now(), 2);
+  await h.manager.flush({ reason: "pagehide", keepalive: true });
+  const reopened = new h.api.__testing.LearningSyncManager({
+    outbox: h.outbox, now: h.now, fetchImpl: h.manager.fetchImpl, getAuthContext: h.manager.getAuthContext
+  });
+  reopened.initialized = true;
+  h.setNow(h.now() + 44999);
+  await reopened.flush();
+  assert.equal(calls.length, 1);
+  const other = await h.outbox.add(queueRecord(32, h.now(), { user_id: "3339999999" }));
+  assert.equal((await h.outbox.claimDue(25, other.user_id))[0].event_id, other.event_id);
+  h.setNow(h.now() + 1);
+  await reopened.flush();
+  await reopened.flush();
+  assert.deepEqual(calls.map(batch => batch.length), [1, 25, 6]);
+  assert.equal(calls[1][0], first.event_id);
+  assert.equal(new Set(calls.slice(1).flat()).size, 31);
+});
+
+test("a second tab waits for the current batch or recovers it after a crash", async () => {
+  const h = createHarness();
+  const records = await seed(h.outbox, 30, h.now());
+  const owner = records[0].user_id;
+  assert.equal((await h.outbox.claimDue(25, owner)).length, 25);
+  assert.equal((await h.outbox.claimDue(25, owner)).length, 0);
+  h.setNow(h.now() + h.api.config.sendingStaleMs);
+  assert.equal((await h.outbox.claimDue(25, owner))[0].event_id, records[0].event_id);
+});
+
+test("a verified token expiry keeps the original event for the renewed session", async () => {
+  const sent = [];
+  const h = createHarness({ fetchImpl: async (_, options) => {
+    const id = JSON.parse(options.body).events[0].event_id;
+    sent.push(id);
+    return sent.length === 1 ? response(401, { error: "token_expired" }) : response(200, { accepted: [id] });
+  } });
+  const [first] = await seed(h.outbox, 1, h.now());
+  await h.manager.flush();
+  assert.equal((await h.outbox.getAll())[0].status, "retry");
+  h.setNow(h.now() + 60000);
+  await h.manager.flush();
+  assert.equal(sent.length, 1);
+  const auth = h.manager.getAuthContext();
+  h.manager.getAuthContext = () => ({ ...auth, accessToken: "renewed" });
+  await h.manager.flush();
+  assert.deepEqual(sent, [first.event_id, first.event_id]);
+  assert.equal((await h.outbox.getAll())[0].status, "synced");
 });
 
 test("empty and paused background schedulers generate no HTTP requests", async () => {
