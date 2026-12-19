@@ -693,3 +693,15 @@ Su PC e telefono usare percorsi brevi e leggibili, identici per studenti e ammin
 ## Home con Success Book (19 dicembre 2026)
 
 Su telefono e nella vista Android le due copertine originali sdraiate di Magic Book e Success Book hanno la stessa scala. Ogni copertina è un pulsante con un nome accessibile, senza etichette sotto. Due mani indicano il tocco a turno e restano ferme con movimento ridotto. Su PC, da 821 px, la libreria degli utenti attivi mostra Quiz Book 2027, Success Book e Magic Book. Success Book occupa il posto centrale del cappello. La libreria è separata dai controlli e dalle anteprime riservati al Master Admin.
+
+## Libreria e indice di Success Book (19 dicembre 2026)
+
+Su PC l’ordine di lettura e di tastiera è Success Book, Quiz Book e Magic Book. Success Book mostra solo il titolo. La manina segue lo stesso ordine, una copertina per volta. Sul telefono restano le due copertine sdraiate senza titoli. L’intestazione blu dell’indice sfuma verso il bianco. Ogni scheda affianca al titolo il nome in bangla in Anek Bangla e una foto a filo del bordo destro che ne segue gli angoli.
+
+## Pagine di Quiz Book (19 dicembre 2026)
+
+Sopra le domande resta «Fai il quiz». In fondo alla pagina le frecce TMM sono centrate nella sagoma verde della lampadina, tra due tratti sfumati, senza scritte visibili. Su telefono e PC la zona toccabile di ogni freccia misura almeno 44 × 44 px.
+
+## Strumenti del capitolo e titolo di Success Book
+
+L’icona del dizionario di Magic Book apre «শব্দার্থ» a destra della lampadina. Le due icone accennano un movimento a turno, senza muovere i pulsanti. Con movimento ridotto restano ferme. Nell’indice di Success Book il titolo è centrato sulla griglia, a metà fra il bordo superiore e la prima riga di capitoli. I due comandi laterali condividono lo stesso asse verticale del titolo.

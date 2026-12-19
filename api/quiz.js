@@ -1429,6 +1429,13 @@ export default async function handler(req, res) {
         const words = await bridge.forward(bridge.vocabulary, {action:'wordLessons', section, page, query, illustrated},
           AbortSignal.any([cancel.signal, AbortSignal.timeout(18000)]));
         return res.status(200).json(words);
+      } catch (error) {
+        // The member was already verified above. A refused service request must
+        // not invalidate that member's Magic Book session or disclose any data.
+        if (error.statusCode === 401 || error.statusCode === 403) {
+          return res.status(503).json({error:'service_unavailable'});
+        }
+        throw error;
       } finally { res.removeListener?.('close', close); }
     }
 

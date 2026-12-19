@@ -23,7 +23,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
   function reset() {
     stop(); if (viewer.open) viewer.close();
     el('wlPhoto').removeAttribute('src'); el('wlCaption').replaceChildren();
-    results.replaceChildren(); modes.replaceChildren(); input.value = '';
+    results.replaceChildren(); results.setAttribute('aria-busy','false'); modes.replaceChildren(); input.value = '';
     el('wlPages').hidden = true; el('wlStatus').textContent = '';
     sections = []; section = response = null; page = 1; extras = recall = illustrated = false;
     el('wlTitle').textContent = 'Impara parole'; el('wlSubtitle').textContent = '';
@@ -101,7 +101,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
   function rows() {
     const data = response; results.replaceChildren(); results.className = 'wl-rows';
     el('wlStatus').textContent = data.total ? (section.id==='indizi' ? 'Conteggi sulla banca quiz per parola intera. Legga sempre la frase completa.' :
-      section.id==='schede' ? 'Note originali del 2024. Tocchi una scheda per leggerla.' : data.total+' voci') : 'Nessuna parola trovata. Provi con una forma più breve.';
+      section.id==='schede' ? 'Note originali del 2024. Tocchi una scheda per leggerla.' : data.total+(data.total===1 ? ' voce' : ' voci')) : 'Nessuna parola trovata. Provi con una forma più breve.';
     if (data.photoListUnavailable) el('wlStatus').textContent += ' Foto del dizionario temporaneamente non disponibili.';
     for (const item of data.items) {
       const card = node('article', '', 'wl-row'), meaning = node('div', '', 'wl-meaning');
@@ -144,29 +144,38 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
   async function load() {
     stop(); response = null; results.replaceChildren(); el('wlPages').hidden = true;
     const active = new AbortController(); controller = active; results.setAttribute('aria-busy','true'); el('wlStatus').textContent = 'Caricamento…';
+    const deadline = setTimeout(() => active.abort(), 22000);
     try {
       const res = await request({section:section?.id, page, query:input.value, illustrated}, active.signal);
-      if (controller !== active) return;
-      if (res.status === 401 || res.status === 403) { closeReader(); onDenied(); return; }
+      if (controller !== active || !dialog.open) return;
+      if (res.status === 401 || res.status === 403) { closeReader(); onDenied(res.status); return; }
       if (!res.ok) throw Error();
       const data = await res.json();
       if (controller !== active || !dialog.open) return;
       if (section) {
-        if (section.id !== data.section.id) return;
+        if (section.id !== data.section?.id || !Array.isArray(data.items)) throw Error('invalid_lesson');
         if (!section.it) { section = data.section; controls(); }
         response = data; rows();
       } else { sections = data.sections; catalog(); }
     } catch (e) {
-      if (active.signal.aborted) return;
-      el('wlStatus').textContent = 'Caricamento interrotto.'; results.append(button('Riprova',load,'wl-action'));
-    } finally { if (controller === active) results.setAttribute('aria-busy','false'); }
+      if (controller !== active || !dialog.open) return;
+      response = null;
+      el('wlStatus').textContent = 'Impossibile caricare le parole. Riprova tra poco.';
+      results.replaceChildren(button('Riprova',load,'wl-action'));
+    } finally {
+      clearTimeout(deadline);
+      if (controller === active) { controller = null; results.setAttribute('aria-busy','false'); }
+    }
   }
   function open(target, push = true) {
     if (target !== 'capitoli' && !validChapter(target)) return;
     if (dialog.open) return;
     reset();
-    if (push) history.pushState({...history.state, studyWords:target}, '');
     dialog.showModal();
+    if (push) {
+      try { history.pushState({...history.state, studyWords:target}, ''); }
+      catch { /* The dialog and its close button also work without a history entry. */ }
+    }
     enter(validChapter(target) ? {id:target} : null);
   }
   function closeReader() {

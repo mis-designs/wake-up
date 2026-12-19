@@ -232,7 +232,7 @@ return { mounted, done, problem, show };
   <script src="loading-ui.js?v=2-context&paint=1" defer></script>
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="/study-word-reader.css?v=1" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="study-quiz.css?v=63-topic-video&amp;scene=1" media="print" onload="this.media='all'" data-mb-css="base">
+  <link rel="stylesheet" href="study-quiz.css?v=63-topic-video&amp;scene=1&amp;pager=1&amp;words=2" media="print" onload="this.media='all'" data-mb-css="base">
   <link rel="stylesheet" href="study-topic-reader.css?v=20-video" media="print" onload="this.media='all'" data-mb-css="topic">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="video-class.css?v=9-trucchi" media="print" onload="this.media='all'" data-mb-css="videos hub">
@@ -419,9 +419,10 @@ return { mounted, done, problem, show };
           <input id="study-search-input" type="search" placeholder="Cerca una parola…" autocomplete="off">
         </label>
       </div>
-      <nav id="study-practice" hidden aria-label="Esercizio e pagine"></nav>
+      <nav id="study-practice" hidden aria-label="Esercizio"></nav>
       <div id="study-question-list" class="study-question-list"></div>
       <p id="study-empty-search" class="study-empty hidden">Nessuna domanda contiene questa parola.</p>
+      <nav id="study-pagination" hidden aria-label="Pagine delle domande"></nav>
     </section>
 
     <section id="study-loading" class="study-loading hidden" role="status" aria-live="polite" aria-busy="true">
@@ -490,11 +491,11 @@ return { mounted, done, problem, show };
   <script src="study-topic-reader.js?v=11-video"></script>
   <script src="study-word-insights.js?v=3"></script>
   <script src="/account-role.js?v=2"></script>
-  <script src="/study-word-reader.js?v=1"></script>
+  <script src="/study-word-reader.js?v=2-feedback"></script>
   <script src="/study-chapter-art.js?v=1"></script>
   <script src="study-chapter-index.js?v=4-groups"></script>
   <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
   <script src="/quiz-english.js?v=1"></script>
-  <script src="study-quiz.js?v=105-master-panorama&art=2e0d6787e201&media=2&amp;scene=1&amp;index=1&paint=1"></script>
+  <script src="study-quiz.js?v=105-master-panorama&art=2e0d6787e201&media=2&amp;scene=1&amp;index=1&paint=1&amp;pager=1&amp;words=2"></script>
 </body>
 </html>

@@ -226,7 +226,7 @@ html:not(.android-webview) #home .phone-books > button > :is(img,.member-book-fa
 }
 html:not(.android-webview) #home .phone-books > button > [hidden] {display:none}
 #home .phone-books > button:active > img {scale:.97}
-:is(.phone-books,.native-books) .book-tap {
+.book-tap {
   position:absolute; z-index:1; pointer-events:none; bottom:-8%; left:60%;
   width:clamp(30px,8.5vw,40px); aspect-ratio:1; transform:rotate(-18deg);
   filter:drop-shadow(0 1px 2px #092f27a0);

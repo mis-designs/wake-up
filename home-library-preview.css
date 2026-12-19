@@ -2,7 +2,7 @@
 @media (min-width: 821px) {
 @font-face {
   font-family: "Anek Bangla";
-  src: url("/assets/fonts/anek-bangla/bengali-500.woff2") format("woff2");
+  src: url("/assets/fonts/anek-bangla/bengali-500.woff2?v=1") format("woff2");
   font-style: normal;
   font-weight: 500;
   font-display: swap;
@@ -52,25 +52,33 @@
 .member-library > button:focus-visible > img { filter: drop-shadow(0 5px 5px #163a3029); }
 .member-library > button:active > img { scale: .975; }
 .member-library .member-quiz-open[aria-pressed="true"] > img { scale: 1.075; filter: drop-shadow(0 5px 6px #163a303b); }
-.member-library .member-quiz-open[aria-pressed="true"] .member-tap-cue { visibility: hidden; }
-
-.member-tap-cue {
-  position: absolute; z-index: 1; left: 60%; top: 66%; pointer-events: none;
-  width: clamp(26px, 3vw, 36px); aspect-ratio: 1;
-  filter: drop-shadow(0 1px 2px #172f29b0);
-  --tap-cue-rest-y: 13px; --tap-cue-approach-y: 5px; --tap-cue-contact-y: -5px;
+/* Each hand stays on the artwork. Only one cover is prompted at a time. */
+#home .member-library .book-tap {
+  top:calc(8px + var(--shelf-cover-height) * .63); bottom:auto;
+  width:clamp(30px,2.4vw,40px); left:56%;
 }
-.member-tap-cue img { display: block; width: 100%; height: 100%; opacity: 0; }
-#home[data-home-motion="running"] .member-tap-cue img { animation: native-book-tap 5s ease-in-out infinite; }
-#home .book-cover-magic .member-tap-cue img { animation-delay: 2.5s; }
-.member-library button:is(:active, :focus-visible) .member-tap-cue { visibility: hidden; }
+#home .book-cover-success .book-tap {top:calc(8px + var(--shelf-cover-height) * .56)}
+.member-library button:is(:active,:focus-visible,[aria-pressed="true"]) .book-tap {visibility:hidden}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  #home[data-home-motion="running"] .member-library .book-tap {
+    animation:shelf-touch 7.2s ease-in-out infinite;
+    animation-delay:var(--touch-delay,0s);
+  }
+  .member-quiz-open {--touch-delay:-4.8s}
+  .book-cover-magic {--touch-delay:-2.4s}
+}
+@keyframes shelf-touch {
+  0%,32%,100% { opacity:0; transform:translate(18%,24%) rotate(-18deg); }
+  6%,25% { opacity:1; transform:translate(0,0) rotate(-18deg); }
+  13%,20% { opacity:1; transform:translate(-12%,-26%) rotate(-18deg); }
+  17% { opacity:1; transform:translate(-12%,-22%) rotate(-18deg) scale(.83); }
+}
 @media (hover: hover) and (pointer: fine) {
-  .member-library > button:hover .member-tap-cue { visibility: hidden; }
+  .member-library > button:hover .book-tap { visibility: hidden; }
   .member-library > button:hover > img { translate: 0 -3px; rotate: -.8deg; filter: drop-shadow(0 7px 5px #163a3036); }
   .member-library > .book-cover-magic:hover > img { rotate: .8deg; }
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .member-library .member-tap-cue { display: none; }
   .member-library > button > img { transition: none; }
   .member-library > button:is(:hover, :active) > img { translate: none; rotate: none; }
 }
@@ -95,13 +103,12 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   #home .member-library > button { display: grid; align-content: start; height: 100%; }
   #home .member-library .book-caption { width: 100%; flex-direction:column; align-items:center; }
   #home .member-library .book-caption small { display:block; }
-  #home .member-library .book-cover-success:hover img { filter: drop-shadow(0 12px 9px #132f2530); }
+  #home .member-library .book-cover-success:hover > img { filter: drop-shadow(0 12px 9px #132f2530); }
   #home .member-library > button:focus-visible { outline: 3px solid #096b52; outline-offset: 3px; }
   #home .book-cover-magic { overflow: visible; }
   .book-caption { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid #bfcec1; color: #173c30; text-align: center; }
   .book-caption strong { font: 700 clamp(16px,1.45vw,22px)/1.2 Georgia,serif; }
   .book-caption small { color: #34594c; font: 400 14px/1.5 var(--font-bn-title,sans-serif); }
-  #home .member-library .member-tap-cue { top: 55%; }
   #home .member-links { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
   #home .member-links .member-link { min-height: clamp(52px,9svh,78px); padding: 8px 12px; }
   #home .member-links .member-link img { width: 39px; height: 39px; }

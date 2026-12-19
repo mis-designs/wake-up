@@ -667,3 +667,15 @@ Mantenere attivi i link precedenti e sostituirli nella stessa voce di cronologia
 ## Accesso a Success Book da Magic Book (19 dicembre 2026)
 
 Tutti gli studenti con Magic Book attivo possono aprire /success-book e i suoi 18 capitoli. Le regole di All Books restano indipendenti. La Home carica la copertina, l’indice attiva le miniature quando si apre. La libreria usa risorse statiche versionate e non richiede una verifica amministrativa. Il lettore usa una richiesta privata per pagina, riutilizza la sessione valida e interrompe la lettura quando si esce. Il server determina i file e segnala l’ultima pagina per evitare una richiesta in più. Una pagina mancante prima della fine offre Riprova. Le pagine sono protette dalla filigrana e non entrano nella cache. Indietro torna all’indice e poi alla Home.
+
+## Indice bilingue e inviti al tocco (19 dicembre 2026)
+
+Le manine della libreria sono decorative e non intercettano il tocco o la tastiera. Con movimento ridotto restano ferme. La scheda intera seleziona il capitolo identificato dal numero esistente. Il capitolo 11 mostra l’anteprima del glossario illustrato e il 12 quella del glossario testuale. Il colore dell’intestazione dell’indice non si estende al lettore. Le etichette sono locali e non richiedono traduzioni al server.
+
+## Navigazione tra pagine di studio (19 dicembre 2026)
+
+Il riepilogo indica la pagina corrente e il totale. Dopo le domande o il messaggio di ricerca vuota compaiono solo i collegamenti disponibili, con direzione e destinazione accessibili da tastiera e lettore di schermo. Una sezione di una sola pagina non mostra frecce. Il cambio pagina mantiene capitolo, argomento e selezione senza precaricare altre domande.
+
+## Parole del capitolo
+
+La lampadina apre le frequenze della sezione. Il pulsante bilingue «শব্দার্থ» apre direttamente il glossario del capitolo per il solo Master Admin. La verifica resta sul server. L’apertura avvia una sola lettura senza cache. Chiudere annulla la richiesta. Un problema del servizio esterno consente di riprovare manualmente. Un accesso negato da Magic Book chiude i dati protetti e mostra un messaggio.

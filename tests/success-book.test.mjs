@@ -34,7 +34,15 @@ async function call(body = {}, proof = {}) {
 test('Success Book is available on three shelves, with all chapter thumbnails and clean routes', () => {
   const home = readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.equal(home.match(/aria-label="Apri Success Book"/g).length,3);
-  assert.match(home,/class="member-quiz-open"[^]*class="book-cover-success"[^]*class="book-cover-magic"/);
+  const desktop = home.split('<template id="desktopBooks">')[1].split('</section>')[0];
+  assert.deepEqual([...desktop.matchAll(/<button class="([^"]+)"/g)].map(m=>m[1]),
+    ['book-cover-success','member-quiz-open','book-cover-magic']);
+  const buttons = desktop.match(/<button[^]*?<\/button>/g);
+  assert.doesNotMatch(buttons[0], /<small|১৮টি অধ্যায়/);
+  for (const button of buttons) {
+    assert.equal((button.match(/class="book-tap" aria-hidden="true"/g) || []).length,1);
+    assert.match(button,/src="\/icons\/clich_here\.svg"/);
+  }
   for (const start of ['<div class="native-books">','<section class="member-library phone-books" aria-label="Libri">']) {
     const shelf = home.split(start)[1].split(start.includes('native') ? '</div>' : '</section>')[0];
     assert.equal(shelf.replace(/<[^>]+>/g,'').trim(),'');
@@ -49,6 +57,21 @@ test('Success Book is available on three shelves, with all chapter thumbnails an
     assert.ok(home.includes(path) && existsSync(new URL('..'+path,import.meta.url)));
   }
   assert.ok(readFileSync(new URL('../vercel.json',import.meta.url),'utf8').includes('/success-book/:path*'));
+});
+
+test('Each Success Book chapter has its own Bangla subtitle and an edge-to-edge image', () => {
+  const page = readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const css = readFileSync(new URL('../success-book.css',import.meta.url),'utf8');
+  const cards = [...page.matchAll(/data-success-chapter="(\d+)"[^]*?<\/button>/g)];
+  assert.equal(cards.length,18);
+  for (const [markup,id] of cards) {
+    assert.match(markup, /<strong[^>]*>[^<]+<\/strong><span lang="bn">[\u0980-\u09ff ]+<\/span>/u);
+    assert.match(markup, /class="success-art"><img /);
+    const thumbnail = id === '11' ? '12' : id === '12' ? '11' : id.padStart(2,'0');
+    assert.ok(markup.includes('/success-book/'+thumbnail+'.webp'));
+  }
+  assert.match(css, /\[lang="bn"\][^}]*'Anek Bangla'/);
+  assert.match(css, /\.success-art img\s*\{[^}]*object-fit:cover/);
 });
 
 test('Valid members get watermarked pages from the private archive without a second login', async t => {

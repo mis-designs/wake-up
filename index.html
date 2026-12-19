@@ -323,11 +323,11 @@ gtag('config', 'G-C5JPY9HFHD', {
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
 <template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=1"></template>
 <template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=4-login-home"></template>
-<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=1"></template>
+<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=2"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-mode-screens.css?v=3-headlight"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption"></template>
-<template data-part-style="library"><link rel="stylesheet" href="/home-library-preview.css?v=15-three-books"></template>
-<template data-part-style="success"><link rel="stylesheet" href="/success-book.css?v=1"></template>
+<template data-part-style="library"><link rel="stylesheet" href="/home-library-preview.css?v=16-book-taps"></template>
+<template data-part-style="success"><link rel="stylesheet" href="/success-book.css?v=3-centered"></template>
 <template data-part-style="members"><link rel="stylesheet" href="/account-role.css?v=1"></template>
 <template data-part-style="gallery"><link rel="stylesheet" href="/video-gallery.css?v=6-chapters"></template>
 <template data-part-style="gallery"><link rel="stylesheet" href="/quiz-video.css?v=8-clips"></template>
@@ -1093,20 +1093,21 @@ gtag('config', 'G-C5JPY9HFHD', {
 </template>
 <template id="desktopBooks">
       <section class="member-library" aria-label="Libri">
+        <button class="book-cover-success" type="button" onclick="showSuccessBook()" aria-label="Apri Success Book">
+          <img class="success-cover" src="/assets/success-book/cover.webp?v=1" width="319" height="237" decoding="async" loading="lazy" alt="">
+          <span class="book-caption"><strong lang="en">Success Book</strong></span>
+          <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+        </button>
         <button class="member-quiz-open" type="button" aria-label="Apri Quiz Book 2027, tutti i quiz">
           <img class="member-quiz-book" src="/icons/new_quiz_book_cover_2027.webp?v=49d80029c5b1" width="624" height="840" alt="Quiz Book 2027" decoding="async" loading="lazy">
           <span class="book-caption"><strong>Tutti i quiz</strong><small lang="bn">৭০০০+ কুইজ</small></span>
-          <span class="member-tap-cue" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
-        </button>
-        <button class="book-cover-success" type="button" onclick="showSuccessBook()" aria-label="Apri Success Book">
-          <img class="success-cover" src="/assets/success-book/cover.webp?v=1" width="319" height="237" decoding="async" loading="lazy" alt="">
-          <span class="book-caption"><strong lang="en">Success Book</strong><small lang="bn">১৮টি অধ্যায়</small></span>
+          <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
         </button>
         <button class="book-cover-magic" type="button" aria-label="Magic Book · ম্যাজিক বুক: apri il libro">
           <img class="member-book" src="/icons/mg_book.svg" width="280" height="390" alt="" decoding="async">
           <span class="member-book-fallback" hidden>Apri Magic Book</span>
           <span class="book-caption"><strong>786 quiz</strong><small lang="bn">বাছাই করা ৭৮৬টি কুইজ</small></span>
-          <span class="member-tap-cue" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+          <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
         </button>
       </section>
     <section class="book-detail" aria-labelledby="bookDetailTitle" hidden>
@@ -1638,76 +1639,94 @@ gtag('config', 'G-C5JPY9HFHD', {
 <section id="successBook" class="hidden" aria-label="Success Book">
   <div class="success-index">
     <button type="button" data-success-chapter="1">
-      <span class="success-number">01</span><strong>Strada</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/01.webp?v=1">
+      <span class="success-number">01</span>
+      <span class="success-name"><strong>Strada</strong><span lang="bn">রাস্তা</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/01.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="2">
-      <span class="success-number">02</span><strong>Segnali di Pericolo</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/02.webp?v=1">
+      <span class="success-number">02</span>
+      <span class="success-name"><strong>Segnali di Pericolo</strong><span lang="bn">বিপদ সংকেত</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/02.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="3">
-      <span class="success-number">03</span><strong>Segnali di Divieto</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/03.webp?v=1">
+      <span class="success-number">03</span>
+      <span class="success-name"><strong>Segnali di Divieto</strong><span lang="bn">নিষেধ সংকেত</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/03.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="4">
-      <span class="success-number">04</span><strong>Segnali di Obbligo</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/04.webp?v=1">
+      <span class="success-number">04</span>
+      <span class="success-name"><strong>Segnali di Obbligo</strong><span lang="bn">বাধ্যতামূলক সংকেত</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/04.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="5">
-      <span class="success-number">05</span><strong>Segnali di Precedenza</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/05.webp?v=1">
+      <span class="success-number">05</span>
+      <span class="success-name"><strong>Segnali di Precedenza</strong><span lang="bn">অগ্রাধিকারের সংকেত</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/05.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="6">
-      <span class="success-number">06</span><strong>Segnaletica Orizzontale</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/06.webp?v=1">
+      <span class="success-number">06</span>
+      <span class="success-name"><strong>Segnaletica Orizzontale</strong><span lang="bn">রাস্তায় আঁকা চিহ্ন</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/06.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="7">
-      <span class="success-number">07</span><strong>Semafori e Agenti</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/07.webp?v=1">
+      <span class="success-number">07</span>
+      <span class="success-name"><strong>Semafori e Agenti</strong><span lang="bn">ট্রাফিক লাইট ও ট্রাফিক পুলিশ</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/07.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="8">
-      <span class="success-number">08</span><strong>Segnali di Indicazione</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/08.webp?v=1">
+      <span class="success-number">08</span>
+      <span class="success-name"><strong>Segnali di Indicazione</strong><span lang="bn">তথ্য ও নির্দেশনার সংকেত</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/08.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="9">
-      <span class="success-number">09</span><strong>Segnali Complementari e Delineatore</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/09.webp?v=1">
+      <span class="success-number">09</span>
+      <span class="success-name"><strong>Segnali Complementari e Delineatore</strong><span lang="bn">সহায়ক ও পথনির্দেশক চিহ্ন</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/09.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="10">
-      <span class="success-number">10</span><strong>Pannelli Integrativi</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/10.webp?v=1">
+      <span class="success-number">10</span>
+      <span class="success-name"><strong>Pannelli Integrativi</strong><span lang="bn">অতিরিক্ত তথ্য প্যানেল</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/10.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="11">
-      <span class="success-number">11</span><strong lang="en">Word Meaning with Photos</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/11.webp?v=1">
+      <span class="success-number">11</span>
+      <span class="success-name"><strong lang="en">Word Meaning with Photos</strong><span lang="bn">ছবিসহ শব্দার্থ</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/12.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="12">
-      <span class="success-number">12</span><strong lang="en">Word Meaning</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/12.webp?v=1">
+      <span class="success-number">12</span>
+      <span class="success-name"><strong lang="en">Word Meaning</strong><span lang="bn">শব্দার্থ</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/11.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="13">
-      <span class="success-number">13</span><strong>Quiz sugli errori commessi più frequentemente</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/13.webp?v=1">
+      <span class="success-number">13</span>
+      <span class="success-name"><strong>Quiz sugli errori commessi più frequentemente</strong><span lang="bn">যেসব প্রশ্নে বেশি ভুল হয়</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/13.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="14">
-      <span class="success-number">14</span><strong lang="bn">চোখের ধাঁদা</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/14.webp?v=1">
+      <span class="success-number">14</span>
+      <span class="success-name"><strong>Rompicapi visivi</strong><span lang="bn">চোখের ধাঁধা</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/14.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="15">
-      <span class="success-number">15</span><strong>Trucchi Velocità</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/15.webp?v=1">
+      <span class="success-number">15</span>
+      <span class="success-name"><strong>Trucchi Velocità</strong><span lang="bn">গতি নিয়ে কৌশল</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/15.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="16">
-      <span class="success-number">16</span><strong>Trucchi Vero/Falso</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/16.webp?v=1">
+      <span class="success-number">16</span>
+      <span class="success-name"><strong>Trucchi Vero/Falso</strong><span lang="bn">সত্য ও মিথ্যা চেনার কৌশল</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/16.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="17">
-      <span class="success-number">17</span><strong>Scheda Esame</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/17.webp?v=1">
+      <span class="success-number">17</span>
+      <span class="success-name"><strong>Scheda Esame</strong><span lang="bn">পরীক্ষার প্রশ্নপত্র</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/17.webp?v=1"></span>
     </button>
     <button type="button" data-success-chapter="18">
-      <span class="success-number">18</span><strong>Tipi di Veicoli</strong>
-      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/18.webp?v=1">
+      <span class="success-number">18</span>
+      <span class="success-name"><strong>Tipi di Veicoli</strong><span lang="bn">যানবাহনের প্রকারভেদ</span></span>
+      <span class="success-art"><img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/18.webp?v=1"></span>
     </button>
   </div>
 </section>

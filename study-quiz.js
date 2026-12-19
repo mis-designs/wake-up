@@ -98,6 +98,7 @@
   function leaveSharedTopic() {
     driveReader?.abort();
     driveReader = null;
+    document.querySelector(".study-header-tools [data-study-word-entry]")?.remove();
     setWordSection?.(null);
     topicReader?.destroy();
     topicReader = null;
@@ -309,9 +310,11 @@
     fetch(API, {
       method:'POST', headers:authHeaders({json:true}), cache:'no-store', signal,
       body:JSON.stringify({action:'getStudyWords', phone:session.phone, deviceId:session.deviceId, vocabulary})
-    }), () => {
+    }), status => {
       deniedWordToken = accessToken();
       syncWordEntries();
+      showToast(status === 401 ? "Sessione scaduta. Accedi di nuovo per aprire le parole."
+        : "Impara parole è riservato al Master Admin.");
     });
   function syncWordEntries() {
     clearTimeout(wordAccessTimer);
@@ -337,20 +340,40 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "wl-topic-entry";
+        button.title = "Impara parole · শব্দার্থ";
+        button.setAttribute("aria-label", button.title);
         button.setAttribute("aria-haspopup", "dialog");
+        button.setAttribute("aria-controls", "wordLessons");
         button.dataset.openStudyWords = "ch" + chapter.padStart(2, "0");
-        const title = document.createElement("strong");
-        title.lang = "bn"; title.textContent = "শব্দার্থ";
-        button.append(title, document.createTextNode("Impara parole"));
+        const icon = document.createElement("img");
+        icon.src = "/icons/dizionario.png?v=6d8000501111";
+        icon.width = icon.height = 30;
+        icon.alt = "";
+        button.append(icon);
         slot.append(button);
       }
     }
     if (role?.master) wordAccessTimer = setTimeout(syncWordEntries, Math.min(2147483647, Math.max(1, role.expires - Date.now() + 10)));
+    return allowed;
   }
   function wordSlot(chapter) {
     const slot = document.createElement("div");
     slot.dataset.studyWordEntry = String(chapter); slot.hidden = true;
+    slot.addEventListener("click", event => {
+      const control = event.target.closest("[data-open-study-words]");
+      if (!control) return;
+      if (!syncWordEntries() || !control.isConnected) {
+        showToast("Verifica l’accesso come Master Admin per aprire le parole.");
+        return;
+      }
+      wordReader.open(control.dataset.openStudyWords);
+    });
     return slot;
+  }
+  function showChapterWords(chapter) {
+    if (TRIAL_MODE || QUIZBANK_MODE) return;
+    document.querySelector(".study-header-tools").append(wordSlot(chapter));
+    syncWordEntries();
   }
   window.addEventListener("storage", syncWordEntries);
   function restoreWordReader() {
@@ -361,12 +384,6 @@
   }
   window.addEventListener("pageshow", restoreWordReader);
   if (wordReader) window.MagicBookPopup.registerHistoryLayer(() => wordReader.closeOnBack() || restoreWordReader());
-  document.addEventListener("click", event => {
-    const control = event.target.closest("[data-open-study-words]");
-    if (!control) return;
-    syncWordEntries();
-    if (wordPrincipal) wordReader.open(control.dataset.openStudyWords);
-  });
 
   function saveAccessToken(token, expiresAt) {
     if (TRIAL_MODE) return;
@@ -871,11 +888,7 @@
       }
       elements.loading.classList.add("hidden");
       elements.reader.classList.remove("hidden");
-      elements.reader.querySelector("[data-study-word-entry]")?.remove();
-      if (!allStudy && !QUIZBANK_MODE && !TRIAL_MODE) {
-        elements.reader.prepend(wordSlot(chapter));
-        syncWordEntries();
-      }
+      showChapterWords(chapter);
       if (sharedTopic) {
         topicReader = window.MagicStudyTopic.mount({
           reader: elements.reader, list: elements.list, learner: session.phone, topic: sharedTopic, summary: studyPageSummary,
@@ -2942,7 +2955,7 @@
       }
       root.classList.remove("study-bank-picker");
       root.replaceChildren(grid);
-      if (chapter) { root.prepend(wordSlot(chapter.id)); syncWordEntries(); }
+      if (chapter) showChapterWords(chapter.id);
       if (chapter && chapter.topics.length) enableTopicQuiz(root, grid, chapter, data.canManageTopicVideos === true);
       root.classList.remove("hidden");
       document.body.classList.toggle("study-topic-directory", Boolean(chapter));
@@ -2965,19 +2978,30 @@
     }
   }
 
+  function showStudyPagination(base, page, pages) {
+    const nav = document.getElementById("study-pagination");
+    nav.replaceChildren();
+    function addPage(rel, label, target) {
+      const link = document.createElement("a");
+      link.className = "tmm-nav study-page-arrow";
+      link.rel = rel;
+      link.setAttribute("aria-label", label + ", " + target + " di " + pages);
+      publicLink(link, studyUrl({...base, page:String(target)}));
+      nav.append(link);
+    }
+    if (pages > 1 && page > 1) addPage("prev", "Pagina precedente", page - 1);
+    if (page < pages) addPage("next", "Pagina successiva", page + 1);
+    nav.hidden = !nav.childElementCount;
+  }
+
   function showStudyPractice(data) {
     const base = {chapter:String(currentChapter), ...(studyParams.get("picked") ? {picked:studyParams.get("picked")} : {}), ...(studyTopic ? {topic:studyTopic} : {}), read:"1"};
     const bar = document.getElementById("study-practice");
     const practice = new URLSearchParams({source:"all",study:"1",chapters:base.chapter, ...(studyTopic ? {topic:studyTopic} : {})});
     publicLink(document.querySelector(".study-practice-link"),"/quiz?" + practice);
-    const links = [studyLink("Fai il quiz", "এই বিষয় থেকে কুইজ করুন", "/quiz?" + practice, true)];
-    if (data.pages > 1) {
-      const page = Number(studyPageNumber);
-      if (page > 1) links.push(studyLink("Pagina precedente", String(page - 1), studyUrl({...base,page:String(page-1)})));
-      if (page < data.pages) links.push(studyLink("Pagina successiva", String(page + 1), studyUrl({...base,page:String(page+1)})));
-    }
-    bar.replaceChildren(...links);
+    bar.replaceChildren(studyLink("Fai il quiz", "এই বিষয় থেকে কুইজ করুন", "/quiz?" + practice, true));
     bar.hidden = false;
+    showStudyPagination(base, Number(studyPageNumber), data.pages);
     const rawTitle = data.title.trim();
     const topicTitle = rawTitle === "isola traffico" ? "Isola di traffico"
       : rawTitle.charAt(0).toLocaleUpperCase("it") + rawTitle.slice(1);

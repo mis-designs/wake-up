@@ -114,6 +114,19 @@ test("visible questions skip only confirmed absences, including repeated mounts,
   assert.deepEqual(calls, [0, 1, 2]);
 });
 
+test("a refusal from the vocabulary service is retriable and cannot return private content", async t => {
+  const query = {action:"getStudyWords", vocabulary:{section:"ch02"}};
+  const replies = [401,403];
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({error:"upstream_denied", items:["private"]}, {status:replies.shift()}));
+  for (const attempt of [1,2]) {
+    const result = await request(query, token("admin", true), "POST");
+    assert.equal(result.code, 503);
+    assert.deepEqual(result.data, {error:"service_unavailable"});
+    assert.equal(fetch.mock.callCount(), attempt);
+  }
+});
+
 test("study vocabulary opens inside Magic Book and only a verified master can request a page", async t => {
   const html = readFileSync(new URL("../study-quiz.html", import.meta.url), "utf8");
   assert.match(html, /<button[^>]+data-open-study-words="capitoli"/);
