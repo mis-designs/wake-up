@@ -11,10 +11,10 @@ const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.me
 const loginStyles = readFileSync(new URL("../login-experience.css", import.meta.url), "utf8");
 
 
-test("web and Android login reuse the intact Home book without a duplicate brand", () => {
+test("login keeps the upright book and the Android shelf uses the matching angled cover", () => {
   assert.match(page, /class="login-hero-img" src="\/icons\/mg_book\.svg" width="280" height="390" alt=""/u);
   assert.match(loginStyles, /object-fit: contain; filter: none; box-shadow: none/u);
-  assert.match(page, /class="native-book-art" src="\/icons\/mg_book\.svg"/u);
+  assert.match(page, /class="native-book-art" src="\/assets\/success-book\/magic-cover\.webp\?v=1"/u);
   assert.doesNotMatch(page, /class="login-brand"|class="login-heading"|id="phoneHelp"/u);
 });
 

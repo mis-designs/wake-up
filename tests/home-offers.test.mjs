@@ -34,7 +34,7 @@ test('Home announces All Quiz with chapter covers and a direct link; Join owns t
   assert.doesNotMatch(home, /iframe|home-promo|startbtn|premium-new-badge/);
   for (const route of ['showChapters()', 'showMagicDictionary()', 'showLearningStatistics()', 'showLearningErrors()']) assert.ok(home.includes(route));
   assert.match(home, /member-sponsor[^]*facebook.com\/share\/14aaeMyWJGw/);
-  assert.match(home, /icons\/mg_book.svg/);
+  assert.match(home, /assets\/success-book\/magic-cover\.webp/);
   assert.match(page, /id="joinOfferHost"/);
   const notice = page.split('<template id="offerPopupTemplate">')[1].split('</template>')[0];
   assert.match(notice, /৭০০০\+.*কুইজ/);
@@ -65,13 +65,11 @@ test('Home actions use clean labels without arrows or redundant result descripti
   const home = page.split('<div class="card hidden" id="home">')[1].split('<template id="offerPopupTemplate">')[0];
   assert.doesNotMatch(home, /member-arrow|I tuoi risultati, capitolo per capitolo|Riparti dalle domande da rivedere/);
   assert.match(home, /aria-label="Magic Book · ম্যাজিক বুক: apri il libro"/);
-  assert.match(home, /member-open-copy--latin" lang="en">Magic Book<\/span>/);
-  assert.match(home, /member-open-copy--bangla" lang="bn">ম্যাজিক বুক<\/span>/);
-  assert.match(home, /member-open-hand" src="\/icons\/clich_here\.svg"/);
-  assert.match(home, /member-open-points" aria-hidden="true"/);
+  assert.match(home, /aria-label="Apri Success Book"/);
   assert.doesNotMatch(home, /memberBookTitle|Un capitolo alla volta/);
   assert.ok(home.indexOf('member-cover') < home.indexOf('member-entry'));
-  assert.ok(home.indexOf('member-animation') < home.indexOf('class="member-open"'));
+  assert.doesNotMatch(home, /member-animation|member-open/);
+  assert.equal((home.match(/class="book-tap"/g) || []).length, 2);
   assert.doesNotMatch(page, /Le offerte TMM|Apri l’offerta su Canva|class="offer-source"/);
   assert.equal((page.match(/Prodotti per Te!/g) || []).length, 1);
   assert.match(home, /<span><strong>Statistiche<\/strong><\/span>/);

@@ -63,5 +63,6 @@ test("trial credentials stay out of URLs and browser logs never expose book toke
   assert.match(fetchPageSource, /"Authorization": `Bearer \$\{getCurrentAccessToken\(\)\}`/u);
   assert.doesNotMatch(fetchPageSource, /accessToken:\s*getCurrentAccessToken/u);
   assert.match(bookApi, /getBearerToken\(req\)/u);
-  assert.match(bookApi, /chapterNumber > MAX_MAGIC_BOOK_CHAPTER/u);
+  assert.match(bookApi, /const maxChapter = book === "successbook" \? SUCCESS_CHAPTERS\.length : MAX_MAGIC_BOOK_CHAPTER/u);
+  assert.match(bookApi, /chapterNumber > maxChapter/u);
 });

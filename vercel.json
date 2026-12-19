@@ -423,6 +423,10 @@
       "destination": "/"
     },
     {
+      "source": "/success-book/:path*",
+      "destination": "/"
+    },
+    {
       "source": "/magic-book",
       "destination": "/"
     },

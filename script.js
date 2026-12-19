@@ -54,6 +54,8 @@ function getAppRoute(state = {}) {
   if (state.screen === "about") return "/about";
   if (state.screen === "trialHub") return "/prova-gratis";
   if (state.screen === "home") return "/home";
+  if (state.screen === "success") return "/success-book";
+  if (state.screen === "viewer" && state.book === "successbook") return "/success-book/capitolo-" + String(state.chapter).padStart(2, "0");
   if (state.screen === "chapters") return "/magic-book";
   if (state.screen === "quizMode") return "/scegli-quiz";
   if (state.screen === "examMode") return "/scegli-exam";
@@ -72,6 +74,8 @@ function getRouteTitle(state = {}) {
   if (state.screen === "join") return `${APP_TITLE} | Pacchetti`;
   if (state.screen === "about") return `${APP_TITLE} | About`;
   if (state.screen === "home") return `${APP_TITLE} | Home`;
+  if (state.screen === "success") return "Success Book | Capitoli";
+  if (state.screen === "viewer" && state.book === "successbook") return "Success Book | Capitolo " + state.chapter;
   if (state.screen === "chapters") return `${APP_TITLE} | Capitoli`;
   if (state.screen === "quizMode") return `${APP_TITLE} | Scegli il quiz`;
   if (state.screen === "examMode") return `${APP_TITLE} | Scegli Exam`;
@@ -209,6 +213,12 @@ function getRouteStateFromLocation() {
   if (path === "/prova-gratis" || /^\/prova-gratis\/libro-(1|3)$/.test(path)) {
     return { screen: "welcome" };
   }
+  if (path === "/success-book") return { screen: "success" };
+  const success = path.match(/^\/success-book\/capitolo-(\d{1,2})$/);
+  if (success) {
+    const chapter = Number(success[1]);
+    return chapter > 0 && chapter <= 18 ? {screen: "viewer", book: "successbook", chapter} : {screen: "success"};
+  }
   const chapterMatch = path.match(/^\/magic-book\/capitolo-(\d{1,2})$/);
   if (chapterMatch) {
     return { screen: "viewer", chapter: clampChapter(Number(chapterMatch[1])) };
@@ -248,6 +258,8 @@ function openRouteState(state = getRouteStateFromLocation()) {
       showJoinScreen({ replace: true });
     } else if (nextState.screen === "admin") {
       showAdminPanel();
+    } else if (nextState.screen === "success") {
+      showSuccessBook();
     } else if (nextState.screen === "chapters") {
       showChapters();
     } else if (nextState.screen === "quizMode") {
@@ -261,7 +273,7 @@ function openRouteState(state = getRouteStateFromLocation()) {
     } else if (nextState.screen === "errors") {
       showLearningErrors({ replace: true });
     } else if (nextState.screen === "viewer") {
-      openMagicBookPages({ type: "chapter", chapter: nextState.chapter });
+      openMagicBookPages({ type: "chapter", chapter: nextState.chapter, book: nextState.book });
     } else if (nextState.screen === "exam") {
       openMagicBookPages({ type: "exam" });
     } else {
@@ -765,12 +777,18 @@ window.MagicFeatures = (() => {
 
   function cancel() { generation++; }
 
+  const wideShelf = window.matchMedia?.("(min-width: 821px)");
+  wideShelf?.addEventListener?.("change", () => {
+    if (!native && currentScreen === "home" && wideShelf?.matches && !document.documentElement.hasAttribute("data-library-preview")) present("home");
+  });
+
   function present(screen) {
     // Request just the layout dependencies of the current view. Resource promises
     // are shared with optional(), including while a stylesheet is still in flight.
     const groups = {
       welcome: ["welcome"], join: ["welcome"], about: ["welcome"], login: ["welcome"],
       home: ["home","members",native ? "android" : "web","english"],
+      success: ["success"],
       chapters: ["members",native ? "android" : "web"],
       quizMode: [native ? "android" : "web"], examMode: native ? ["android"] : [],
       admin: ["admin","tools"], dictionary: ["dictionary"], statistics: ["progress"], errors: ["progress"]
@@ -781,6 +799,10 @@ window.MagicFeatures = (() => {
         window.AccountRole?.status(getCurrentAccessToken())?.master) dependencies.push("gallery");
     window.MagicPaint?.show(screen, () => {
       const tasks = dependencies.flatMap(name => styles(name));
+      if (screen === "home" && !native) {
+        tasks.push(load("web"));
+        if (wideShelf?.matches) tasks.push(load("library"));
+      }
       if (screen === "quizMode" || (native && screen === "examMode")) {
         tasks.push(load(native ? "android" : "web"));
       }
@@ -3527,7 +3549,7 @@ function hideAll() {
   window.MagicBookAndroidStudy?.hide();
   cleanupMagicBookViewer();
   window.MagicBookLearningInsights?.hide();
-  ["landing", "about", "join", "login", "home", "chapters", "viewer", "adminPanel", "trialHub", "magicDictionaryScreen", "learningInsightsScreen"].forEach(id => {
+  ["landing", "about", "join", "login", "home", "chapters", "successBook", "viewer", "adminPanel", "trialHub", "magicDictionaryScreen", "learningInsightsScreen"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add("hidden");
   });
@@ -3557,6 +3579,38 @@ function showHome() {
     window.MagicQuizEnglish?.home();
   });
 }
+
+function showSuccessBook(selected = 0) {
+  if (trialGuestMode || !getCurrentSessionPhone()) return;
+  return runExclusiveAppAction("success-index", () => {
+    hideAll();
+    const index = document.getElementById("successBook");
+    index.classList.remove("hidden");
+    document.body.classList.add("app-mode");
+    currentScreen = "success";
+    globalThis.MagicFeatures?.present?.(currentScreen);
+    showAppHeader("success");
+    setProfileIconVisible(false);
+    setAppRoute({screen:"success"});
+    for (const image of index.querySelectorAll("img[data-src]")) {
+      image.onerror = () => { image.hidden = true; };
+      image.src = image.dataset.src;
+      delete image.dataset.src;
+    }
+    const button = selected && index.querySelector('[data-success-chapter="' + selected + '"]');
+    if (button) button.focus();
+    else index.scrollTop = 0;
+  });
+}
+
+document.getElementById("successBook")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-success-chapter]");
+  if (!button || trialGuestMode || !getCurrentSessionPhone()) return;
+  const chapter = Number(button.dataset.successChapter);
+  runExclusiveAppAction("success-reader", () => {
+    void openMagicBookPages({book:"successbook", type:"chapter", chapter});
+  }, {holdMs:420});
+});
 
 function showChapters() {
   return runExclusiveAppAction("show-chapters", () => {
@@ -4164,6 +4218,12 @@ function showAppHeader(context = "chapter", param = null) {
     return;
   }
 
+  if (context === "success") {
+    if (nameEl) nameEl.textContent = param ? "Success Book · " + String(param).padStart(2,"0") : "Success Book";
+    if (iconEl) iconEl.src = "icons/chapter.png";
+    backBtn?.classList.remove("back-hidden");
+    return;
+  }
   if (context === "chapters") {
     if (nameEl) nameEl.textContent = "Scegli Capitolo";
     if (iconEl) iconEl.src = "icons/chapter.png";
@@ -4267,7 +4327,11 @@ function goBack() {
     closeQuizModeScreen();
     return;
   }
-  if (currentScreen === "viewer" || currentScreen === "exam") {
+  if (currentScreen === "viewer" && currentBookViewer.book === "successbook") {
+    showSuccessBook(currentBookViewer.chapter);
+  } else if (currentScreen === "success") {
+    showHome();
+  } else if (currentScreen === "viewer" || currentScreen === "exam") {
     showChapters();
   } else if (currentScreen === "chapters") {
     showHome();
@@ -4357,7 +4421,7 @@ function startViewerLoadingAnimation(loader) {
   img.src = "icons/loading_headlight.gif";
 }
 
-async function fetchMagicBookPage({ type, chapter, page, signal }) {
+async function fetchMagicBookPage({ book = "magic", type, chapter, page, signal }) {
   let response;
   if (isTrialBookViewer) {
     if (!isFreeTrialChapter(chapter) || type !== "chapter") throw new Error("trial_book_forbidden");
@@ -4376,7 +4440,7 @@ async function fetchMagicBookPage({ type, chapter, page, signal }) {
     });
   } else {
     const body = {
-      book: "magic", type, page,
+      book, type, page,
       phone: getCurrentSessionPhone(),
       deviceId: getCurrentSessionDeviceId()
     };
@@ -4399,7 +4463,7 @@ async function fetchMagicBookPage({ type, chapter, page, signal }) {
   }
   // An absent object after a rendered page is the reader's end marker.
   // Never treat a network failure or a malformed response as a completed book.
-  if (response.status === 404 && page > 1) {
+  if (book !== "successbook" && response.status === 404 && page > 1) {
     const data = await response.json().catch(() => null);
     if (data?.error === "not_found") return null;
   }
@@ -4408,7 +4472,7 @@ async function fetchMagicBookPage({ type, chapter, page, signal }) {
   }
   const blob = await response.blob();
   if (!blob?.size) throw new Error("empty_page");
-  return blob;
+  return {blob, last: book === "successbook" && response.headers.get("X-Book-Last-Page") === "1"};
 }
 
 function cleanupMagicBookViewer({ resetState = true } = {}) {
@@ -4660,31 +4724,31 @@ async function loadNextMagicBookPage() {
   try {
     const viewer = currentBookViewer;
     const readPage = () => bookRequest(viewer, 25000, signal =>
-      fetchMagicBookPage({ type, chapter, page: nextPage, signal }));
+      fetchMagicBookPage({ book: viewer.book, type, chapter, page: nextPage, signal }));
     const checkAccess = force => bookRequest(viewer, 14000, signal => ensureAccessToken({ force, signal }));
     if (!isTrialBookViewer && nextPage === 1) {
       // Reuse a valid session. The normal periodic validation remains active.
       if (!await checkAccess(false)) throw new Error("access_unavailable");
       if (requestId !== magicBookViewerRequestId) return;
     }
-    let blob;
+    let result;
     try {
-      blob = await readPage();
+      result = await readPage();
     } catch (error) {
       if (requestId !== magicBookViewerRequestId) return;
       if (isTrialBookViewer || error.message !== "token_expired" || !await checkAccess(true)) throw error;
       if (requestId !== magicBookViewerRequestId) return;
-      blob = await readPage();
+      result = await readPage();
     }
     if (requestId !== magicBookViewerRequestId) return;
 
-    if (!blob) {
+    if (!result) {
       currentBookViewer.hasNext = false;
       setMagicBookLoading(pages, false);
       return;
     }
 
-    const pageBox = await createMagicBookPage(blob);
+    const pageBox = await createMagicBookPage(result.blob);
     if (requestId !== magicBookViewerRequestId) {
       pageBox.querySelectorAll("canvas").forEach(canvas => {
         canvas.width = 0;
@@ -4696,6 +4760,11 @@ async function loadNextMagicBookPage() {
     const loader = pages.querySelector(".viewer-loading");
     pages.insertBefore(pageBox, loader || null);
     currentBookViewer.page = nextPage;
+    if (result.last) {
+      currentBookViewer.hasNext = false;
+      setMagicBookLoading(pages, false);
+      return;
+    }
     setMagicBookLoading(pages, true, { active: false });
     observeMagicBookContinuationLoader();
   } catch (err) {
@@ -4715,7 +4784,8 @@ async function loadNextMagicBookPage() {
   }
 }
 
-async function openMagicBookPages({ type, chapter = null }) {
+async function openMagicBookPages({ type, chapter = null, book = "magic" }) {
+  if (book === "successbook" && (trialGuestMode || isTrialBookViewer || !getCurrentSessionPhone())) return;
   hideAll();
   document.getElementById("viewer")?.classList.remove("hidden");
   document.getElementById("viewerBackBtn")?.classList.add("hidden");
@@ -4724,8 +4794,14 @@ async function openMagicBookPages({ type, chapter = null }) {
   if (type === "chapter") {
     currentScreen = "viewer";
     globalThis.MagicFeatures?.present?.(currentScreen);
-    setChapterMode(true, chapter);
-    setAppRoute({ screen: "viewer", chapter });
+    if (book === "successbook") {
+      document.body.classList.add("app-mode");
+      showAppHeader("success", chapter);
+      setAppRoute({ screen:"viewer", book, chapter });
+    } else {
+      setChapterMode(true, chapter);
+      setAppRoute({ screen: "viewer", chapter });
+    }
   } else if (type === "exam") {
     currentScreen = "exam";
     globalThis.MagicFeatures?.present?.(currentScreen);
@@ -4743,7 +4819,7 @@ async function openMagicBookPages({ type, chapter = null }) {
   ensureMagicBookScrollLoading();
   magicBookViewerRequestId++;
   currentBookViewer = {
-    book: "magic",
+    book,
     type,
     chapter,
     page: 0,

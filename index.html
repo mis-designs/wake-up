@@ -321,11 +321,13 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="english"><link rel="stylesheet" href="/quiz-english.css?v=1"></template>
 <template data-part-style="skin"><link rel="stylesheet" href="/android-study-atlas.css?v=5"></template>
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
-<template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid"></template>
+<template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=1"></template>
 <template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=4-login-home"></template>
-<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck"></template>
+<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=1"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-mode-screens.css?v=3-headlight"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption"></template>
+<template data-part-style="library"><link rel="stylesheet" href="/home-library-preview.css?v=15-three-books"></template>
+<template data-part-style="success"><link rel="stylesheet" href="/success-book.css?v=1"></template>
 <template data-part-style="members"><link rel="stylesheet" href="/account-role.css?v=1"></template>
 <template data-part-style="gallery"><link rel="stylesheet" href="/video-gallery.css?v=6-chapters"></template>
 <template data-part-style="gallery"><link rel="stylesheet" href="/quiz-video.css?v=8-clips"></template>
@@ -339,7 +341,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <script type="module" src="login-experience.js?v=3-clean"></script>
 </template>
 <template id="part-home">
-<script type="module" src="home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e"></script>
+<script type="module" src="home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1"></script>
 </template>
 <template id="part-members">
 <script src="/classroom-entry.js?v=2" defer></script>
@@ -376,8 +378,11 @@ gtag('config', 'G-C5JPY9HFHD', {
 </template>
 <template id="part-admin">
 </template>
+<template id="part-library">
+<script type="module" src="/member-library.js?v=1"></script>
+</template>
 <template id="part-master">
-<script type="module" src="/master-library.js?v=16-master-panorama"></script>
+<script type="module" src="/master-library.js?v=16-master-panorama&books=1"></script>
 </template>
 <template id="part-gallery">
 <script src="/quiz-video-optimizer.js?v=3-reduction"></script>
@@ -395,7 +400,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <script defer onerror="MagicPaint.problem()" src="screen-protection.js?v=1.2.0-paths1"></script>
 <script defer onerror="MagicPaint.problem()" src="app-popup.js?v=2"></script>
 <script defer onerror="MagicPaint.problem()" src="/account-role.js?v=2"></script>
-<script defer onerror="MagicPaint.problem()" src="script.js?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1&paint=1"></script>
+<script defer onerror="MagicPaint.problem()" src="script.js?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1&paint=1&books=1"></script>
 </head>
 <body>
 <!-- first-frame:start -->
@@ -1018,10 +1023,16 @@ gtag('config', 'G-C5JPY9HFHD', {
       <span class="qb-entry-copy"><span class="qb-entry-name">Quiz Bank <span class="qb-entry-tag" aria-hidden="true"><span class="qb-entry-new">NEW</span><img src="/icons/New%20tag%20button.svg?v=26186f6f0240" width="60" height="60" alt="" decoding="async" loading="lazy"></span></span><span class="qb-entry-caption" lang="bn">৫০টি পরীক্ষার প্রশ্নপত্র বাংলায়.</span></span>
       <span class="qb-entry-arrow" aria-hidden="true"><img src="/icons/next.png" width="25" height="25" alt="" loading="lazy"></span>
     </a>
-    <button class="native-book" type="button" data-native-action="chapters" aria-label="Apri Magic Book e scegli il capitolo">
-      <img class="native-book-art" src="/icons/mg_book.svg" width="280" height="390" alt="Magic Book" decoding="async">
-      <img class="native-tap-cue" src="/icons/clich_here.svg" width="40" height="40" alt="" aria-hidden="true">
-    </button>
+    <div class="native-books">
+      <button class="native-book" type="button" data-native-action="chapters" aria-label="Apri Magic Book e scegli il capitolo">
+        <img class="native-book-art" src="/assets/success-book/magic-cover.webp?v=1" width="319" height="237" alt="Magic Book" decoding="async">
+        <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+      </button>
+      <button class="native-book" type="button" onclick="showSuccessBook()" aria-label="Apri Success Book">
+        <img class="success-cover" src="/assets/success-book/cover.webp?v=1" width="319" height="237" decoding="async" loading="lazy" alt="Success Book">
+        <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+      </button>
+    </div>
   </section>
   <section class="native-chapters" aria-labelledby="nativeChaptersTitle">
     <header class="native-chapters-header">
@@ -1080,6 +1091,69 @@ gtag('config', 'G-C5JPY9HFHD', {
   </nav>
   <button class="native-motion-toggle" type="button" aria-pressed="false">Animazioni: attive</button>
 </template>
+<template id="desktopBooks">
+      <section class="member-library" aria-label="Libri">
+        <button class="member-quiz-open" type="button" aria-label="Apri Quiz Book 2027, tutti i quiz">
+          <img class="member-quiz-book" src="/icons/new_quiz_book_cover_2027.webp?v=49d80029c5b1" width="624" height="840" alt="Quiz Book 2027" decoding="async" loading="lazy">
+          <span class="book-caption"><strong>Tutti i quiz</strong><small lang="bn">৭০০০+ কুইজ</small></span>
+          <span class="member-tap-cue" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+        </button>
+        <button class="book-cover-success" type="button" onclick="showSuccessBook()" aria-label="Apri Success Book">
+          <img class="success-cover" src="/assets/success-book/cover.webp?v=1" width="319" height="237" decoding="async" loading="lazy" alt="">
+          <span class="book-caption"><strong lang="en">Success Book</strong><small lang="bn">১৮টি অধ্যায়</small></span>
+        </button>
+        <button class="book-cover-magic" type="button" aria-label="Magic Book · ম্যাজিক বুক: apri il libro">
+          <img class="member-book" src="/icons/mg_book.svg" width="280" height="390" alt="" decoding="async">
+          <span class="member-book-fallback" hidden>Apri Magic Book</span>
+          <span class="book-caption"><strong>786 quiz</strong><small lang="bn">বাছাই করা ৭৮৬টি কুইজ</small></span>
+          <span class="member-tap-cue" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+        </button>
+      </section>
+    <section class="book-detail" aria-labelledby="bookDetailTitle" hidden>
+      <div class="book-spread">
+        <div class="book-plate"><img class="book-portrait" alt=""></div>
+        <div class="book-information">
+          <button class="book-back" type="button"><img src="/icons/go-back.png" alt=""> Libreria</button>
+          <h1 id="bookDetailTitle" tabindex="-1"></h1>
+          <div class="book-paths" data-collection="magic">
+            <div class="book-introduction">
+              <p class="book-description" lang="bn"><span>পরীক্ষার জন্য <strong>সবচেয়ে গুরুত্বপূর্ণ</strong></span> <span>আর যেসব প্রশ্নে <strong>বেশি ভুল হয়</strong>,</span> <span>সেগুলো থেকে বাছাই করা <strong>৭৮৬টি কুইজ</strong>।</span></p>
+              <button type="button" class="book-choice book-reading" lang="bn" onclick="showChapters()">
+                <span class="book-reading-pages" aria-hidden="true"></span>
+                <span class="book-reading-label">বই পড়ুন</span>
+              </button>
+            </div>
+            <div class="book-quiz-actions">
+              <button type="button" class="lesson-tool lesson-tool-quiz" onclick="openQuiz()"><img src="/icons/do_quiz.svg" width="28" height="28" alt=""><strong><span>Fai il quiz</span> <span lang="bn">কুইজ করুন</span></strong></button>
+              <a class="lesson-tool lesson-tool-study" href="/magic-book/studia"><img src="/icons/study_quiz.svg" width="28" height="28" alt=""><strong><span>Studia i quiz</span> <span lang="bn">কুইজ শিখুন</span></strong></a>
+            </div>
+          </div>
+          <div class="book-paths" data-collection="all">
+            <a class="book-study-all" href="/quiz-book/studia" aria-label="Quiz Book · Novità · Studia i quiz">
+              <span class="study-scene book-road-scene" aria-hidden="true">
+                <img class="study-road-art" src="/assets/video-class/study-road-book.webp?v=2" width="1200" height="800" loading="lazy" alt="">
+                <canvas class="study-wind" data-tree="large"></canvas><canvas class="study-wind" data-tree="small"></canvas>
+                <i class="study-indicator study-near"></i><i class="study-indicator study-far"></i><i class="study-indicator study-side"></i>
+                <span class="study-tail"><i></i><i></i><i></i></span>
+              </span>
+              <div class="book-study-copy">
+                <span class="book-new-tag" lang="en">NEW</span>
+                <p class="book-description" lang="bn">অধ্যায় ও বিষয় অনুযায়ী সাজানো ৭,০০০টিরও বেশি কুইজ।</p>
+              </div>
+            </a>
+            <div class="book-study-actions">
+              <button class="book-choice" type="button" onclick="openQuiz()"><img src="/icons/do_quiz.svg" alt=""><span><strong>Fai il quiz</strong><small lang="bn">কুইজ করুন</small></span></button>
+              <a class="book-choice" href="/quiz-book/studia"><img src="/icons/study_quiz.svg" alt=""><span><strong>Studia i quiz</strong><small lang="bn">কুইজ শিখুন</small></span></a>
+              <a class="book-choice book-video" href="/video" aria-label="Pial Sir · Videolezioni in bangla" title="Pial Sir · Videolezioni in bangla">
+                <span class="book-video-icon" aria-hidden="true"><img src="/assets/video-class/study-pial.webp" width="38" height="38" alt="" loading="lazy"></span>
+                <strong>Pial Sir</strong>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+</template>
 <div class="card hidden" id="home">
   <div class="member-home">
     <div class="member-study">
@@ -1092,23 +1166,16 @@ gtag('config', 'G-C5JPY9HFHD', {
     <a href="/admin/aula" id="classroomEntry" hidden style="display:none;align-items:center;min-height:44px;align-self:start;justify-self:start;padding:8px 18px;margin:8px 0 14px;border-radius:9px;background:#163e32;color:#fff;font-weight:700;text-decoration:none">Aula di teoria</a>
     <button id="videoGalleryEntry" type="button" hidden>Video Gallery · Master admin</button>
     <div class="member-layout">
-        <section class="member-library" aria-label="Apri Magic Book">
-          <div class="member-cover">
-            <img class="member-book" src="/icons/mg_book.svg" width="280" height="390" alt="La copertina di Magic Book" decoding="async">
-            <span class="member-book-fallback" hidden>Copertina non disponibile</span>
-          </div>
-          <div class="member-entry">
-            <div class="member-animation" aria-hidden="true"></div>
-            <button class="member-open" onclick="showChapters()" type="button" aria-label="Magic Book · ম্যাজিক বুক: apri il libro">
-              <span class="member-open-points" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-              <span class="member-open-label" aria-hidden="true">
-                <span class="member-open-copy member-open-copy--latin" lang="en">Magic Book</span>
-                <span class="member-open-copy member-open-copy--bangla" lang="bn">ম্যাজিক বুক</span>
-              </span>
-            </button>
-            <img class="member-open-hand" src="/icons/clich_here.svg" width="36" height="36" alt="" aria-hidden="true" draggable="false" loading="lazy">
-        </div>
-      </section>
+        <section class="member-library phone-books" aria-label="Libri">
+          <button type="button" class="member-cover" onclick="showChapters()" aria-label="Magic Book · ম্যাজিক বুক: apri il libro">
+            <img class="member-book" src="/assets/success-book/magic-cover.webp?v=1" width="319" height="237" alt="Magic Book" decoding="async">
+            <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+          </button>
+          <button class="member-entry" type="button" onclick="showSuccessBook()" aria-label="Apri Success Book">
+            <img class="success-cover" src="/assets/success-book/cover.webp?v=1" width="319" height="237" decoding="async" loading="lazy" alt="Success Book">
+            <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+          </button>
+        </section>
       <nav class="member-links" aria-label="Strumenti di studio">
         <button class="member-link" onclick="showMagicDictionary()" type="button">
           <img src="/icons/dizionario.png?v=6d8000501111" alt="" width="48" height="48" loading="lazy">
@@ -1568,6 +1635,82 @@ gtag('config', 'G-C5JPY9HFHD', {
 </div>
 
 <!-- VIEWER -->
+<section id="successBook" class="hidden" aria-label="Success Book">
+  <div class="success-index">
+    <button type="button" data-success-chapter="1">
+      <span class="success-number">01</span><strong>Strada</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/01.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="2">
+      <span class="success-number">02</span><strong>Segnali di Pericolo</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/02.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="3">
+      <span class="success-number">03</span><strong>Segnali di Divieto</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/03.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="4">
+      <span class="success-number">04</span><strong>Segnali di Obbligo</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/04.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="5">
+      <span class="success-number">05</span><strong>Segnali di Precedenza</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/05.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="6">
+      <span class="success-number">06</span><strong>Segnaletica Orizzontale</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/06.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="7">
+      <span class="success-number">07</span><strong>Semafori e Agenti</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/07.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="8">
+      <span class="success-number">08</span><strong>Segnali di Indicazione</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/08.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="9">
+      <span class="success-number">09</span><strong>Segnali Complementari e Delineatore</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/09.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="10">
+      <span class="success-number">10</span><strong>Pannelli Integrativi</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/10.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="11">
+      <span class="success-number">11</span><strong lang="en">Word Meaning with Photos</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/11.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="12">
+      <span class="success-number">12</span><strong lang="en">Word Meaning</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/12.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="13">
+      <span class="success-number">13</span><strong>Quiz sugli errori commessi più frequentemente</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/13.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="14">
+      <span class="success-number">14</span><strong lang="bn">চোখের ধাঁদা</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/14.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="15">
+      <span class="success-number">15</span><strong>Trucchi Velocità</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/15.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="16">
+      <span class="success-number">16</span><strong>Trucchi Vero/Falso</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/16.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="17">
+      <span class="success-number">17</span><strong>Scheda Esame</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/17.webp?v=1">
+    </button>
+    <button type="button" data-success-chapter="18">
+      <span class="success-number">18</span><strong>Tipi di Veicoli</strong>
+      <img width="80" height="60" alt="" loading="lazy" decoding="async" data-src="/assets/success-book/18.webp?v=1">
+    </button>
+  </div>
+</section>
 <div id="viewer" class="hidden">
   <button id="viewerBackBtn" class="viewer-back-btn hidden" type="button" onclick="goBack()">
     Indietro

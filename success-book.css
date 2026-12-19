@@ -1,0 +1,35 @@
+#successBook:not(.hidden) {
+  --ink: #12392e;
+  --line: #d6e5de;
+  --paper: #fff;
+  width: min(1120px,100%); margin: 0 auto; padding: 18px clamp(14px,3vw,34px) 36px;
+  color: var(--ink); box-sizing:border-box;
+}
+.success-index {
+  display: grid; gap: clamp(10px,1.3vw,18px);
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,302px),1fr));
+}
+#successBook .success-index button {
+  display:grid; grid-template-columns: min-content minmax(0,1fr) clamp(62px,17vw,86px);
+  text-align:left; align-items:center; gap:clamp(10px,1vw,16px);
+  min-height:94px; padding:12px 14px; margin:0;
+  background:linear-gradient(112deg,var(--paper) 50%,#f2f8f5);
+  color:var(--ink); border:1px solid var(--line); border-radius:18px;
+  box-shadow:0 6px 16px #17372d08; touch-action:manipulation;
+}
+#successBook button::before,#successBook button::after {content:none}
+#successBook .success-number {
+  font:700 14px/1.1 'Inter',sans-serif; font-variant-numeric:tabular-nums;
+  letter-spacing:.03em; color:#386a5b; border-right:1px solid #cadaD4; padding-right:10px;
+}
+#successBook strong {font:700 clamp(15px,1.1vw,18px)/1.35 'Inter',sans-serif; text-wrap:balance; overflow-wrap:anywhere}
+#successBook strong[lang=bn] {font:400 20px/1.35 var(--font-bn-title)}
+#successBook img {width:100%;height:66px;object-fit:contain; border-radius:8px}
+#successBook .success-index button:focus-visible {outline:3px solid #247656;outline-offset:2px}
+#successBook .success-index button:active {background:#e2f1e8}
+@media (hover:hover) {
+  #successBook .success-index button:hover {border-color:#86b79d;box-shadow:0 8px 18px #133d2a12}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #successBook button {transition:border-color .18s ease, box-shadow .18s ease}
+}

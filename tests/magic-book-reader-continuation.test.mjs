@@ -147,3 +147,21 @@ test("leaving aborts the pending page and cannot paint a retry in another chapte
   assert.deepEqual(h.calls, [1]);
   assert.equal(h.retries.length, 0);
 });
+
+test("Success Book stops at the last page and retries missing content before the end", async () => {
+  const h = reader((page,options) => {
+    assert.equal(JSON.parse(options.body).book, "successbook");
+    if (page === 2 && h.calls.length === 2) return Response.json({error:"not_found"}, {status:404});
+    return new Response(String(page), {headers:{"Content-Type":"image/jpeg","X-Book-Last-Page":page === 2 ? "1" : "0"}});
+  });
+  h.state.book = "successbook";
+  await h.load();
+  await h.load();
+  assert.equal(h.retries.length, 1);
+  h.state.hasNext = true;
+  await h.load();
+  await h.load();
+  assert.deepEqual(h.calls, [1,2,2]);
+  assert.deepEqual(h.rendered, ["1","2"]);
+  assert.equal(h.state.hasNext, false);
+});

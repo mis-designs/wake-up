@@ -1,4 +1,5 @@
-@import url('./study-road-motion.css?v=1');
+@import url('./study-road-motion.css?v=1') (min-width: 821px);
+@media (min-width: 821px) {
 @font-face {
   font-family: "Anek Bangla";
   src: url("/assets/fonts/anek-bangla/bengali-500.woff2") format("woff2");
@@ -25,14 +26,6 @@
   background: radial-gradient(ellipse at 24% 26%, #fffbef 0, transparent 56%),
               radial-gradient(ellipse at 84% 80%, #dfece4 0, transparent 58%), var(--welcome-surface);
 }
-#memberHeaderCap { display: none; pointer-events: none; }
-html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader #memberHeaderCap {
-  display: block; position: relative; flex: none;
-  width: clamp(36px, 3.8vw, 52px); aspect-ratio: 1;
-  transform: translateY(-8%) rotate(-14deg); overflow: visible;
-}
-.member-animation img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.member-animation img[hidden] { display: none; }
 .member-book, .member-quiz-book { display: block; width: 100%; height: clamp(260px, 39svh, 420px); object-fit: contain; }
 .member-book { transform-origin: 50% 80%; animation: member-book-shake 12s ease-in-out infinite; animation-play-state: paused; }
 #home[data-home-motion="running"] .member-book { animation-play-state: running; }
@@ -93,17 +86,18 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
     gap: var(--shelf-gap);
   }
   #home .member-library > button { padding: 8px 0 0; }
-  #home .member-library { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #home .member-library { grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start; }
   #home .member-library .member-book, #home .member-library .member-quiz-book { height: var(--shelf-cover-height); }
-  #home .book-cover-magic { overflow: visible; }
-  #home .book-cover-magic > #memberHeaderCap {
-    display: block;
-    position: absolute;
-    left: calc(var(--shelf-gap) / -2);
-    top: calc(8px + var(--shelf-cover-height) / 2);
-    width: clamp(44px, 5vw, 80px);
-    transform: translate(-50%, -50%) rotate(-12deg);
+  #home .member-library .success-cover {
+    display: block; width: 100%; height: var(--shelf-cover-height); object-fit: contain;
+    filter: drop-shadow(0 10px 8px #132f2521);
   }
+  #home .member-library > button { display: grid; align-content: start; height: 100%; }
+  #home .member-library .book-caption { width: 100%; flex-direction:column; align-items:center; }
+  #home .member-library .book-caption small { display:block; }
+  #home .member-library .book-cover-success:hover img { filter: drop-shadow(0 12px 9px #132f2530); }
+  #home .member-library > button:focus-visible { outline: 3px solid #096b52; outline-offset: 3px; }
+  #home .book-cover-magic { overflow: visible; }
   .book-caption { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid #bfcec1; color: #173c30; text-align: center; }
   .book-caption strong { font: 700 clamp(16px,1.45vw,22px)/1.2 Georgia,serif; }
   .book-caption small { color: #34594c; font: 400 14px/1.5 var(--font-bn-title,sans-serif); }
@@ -331,7 +325,7 @@ html[data-native-motion-paused] .member-library > button:is(:hover, :active) > i
   .book-choice:hover, .book-study-all:hover { filter: brightness(.97); }
 }
 
-/* Verified desktop library: banner, study tools and navigation share one rhythm. */
+/* Member desktop library: banner, study tools and navigation share one rhythm. */
 html[data-library-preview] body.app-mode:has(#home:not(.hidden)) {
   --library-header: clamp(72px,10svh,96px);
   --library-gutter: clamp(18px,3vw,60px);
@@ -344,7 +338,7 @@ html[data-library-preview]:not(.android-webview) body.app-mode #home:not(.hidden
 }
 html[data-library-preview] body:has(#home:not(.hidden)) #appHeader .chapter-status { position: relative; overflow: visible; max-width: none; gap: 2px; }
 html[data-library-preview] body:has(#home:not(.hidden)) .chapter-menu:not(.menu-open) { box-shadow: none; }
-#memberHeaderCap { margin: 0; }
+
 #home > .member-home { --library-gap: clamp(12px,2.6svh,32px); width: min(100%, 1400px); }
 #home .member-study { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: var(--library-gap); margin: 0; padding-block: var(--library-gap); }
 #home .member-layout { gap: var(--library-gap); }
@@ -382,4 +376,6 @@ html[data-library-preview] #home .member-links .lesson-class-copy strong { font-
   #home .qb-entry-title { grid-area: 1 / 2; font: inherit; letter-spacing: inherit; }
   html[data-library-preview] #home .qb-entry-tag { grid-area: 1 / 3; justify-self: center; position: static; transform: none; width: 68px; height: 68px; }
   html[data-library-preview] #home .qb-entry-tag img { width: 68px; height: 68px; }
+}
+
 }

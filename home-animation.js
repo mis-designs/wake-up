@@ -4,7 +4,7 @@ const catalog = () => catalogPromise ||= import('./assets/home-animations/catalo
 
 export function mountHomeAnimation(home) {
   const slot = home?.querySelector('.member-animation');
-  if (!slot) return;
+  if (!home) return;
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const forced = matchMedia('(forced-colors: active)');
@@ -69,6 +69,7 @@ export function mountHomeAnimation(home) {
     syncMotion();
   }
   function sync() {
+    if (!slot) { syncMotion(); return; }
     if (!visible()) {
       home.dataset.homeMotion = 'paused';
       if (entered) {

@@ -663,3 +663,7 @@ Le bozze sono state prodotte localmente con [OPUS-MT tc-big-it-en di Helsinki-NL
 ## Compatibilità degli indirizzi · 14 dicembre 2026
 
 Mantenere attivi i link precedenti e sostituirli nella stessa voce di cronologia. Per le nuove destinazioni aggiornare app-routes.js, le regole del sito e la cache dell’app. Conservare i nomi pubblici degli argomenti, verificare gli identificatori con tests/public-paths.test.mjs e provare apertura diretta, aggiorna e indietro. Le autorizzazioni restano sul server. Il riepilogo del quiz è temporaneo. Aprendo /risultato in una scheda nuova si torna alle statistiche personali.
+
+## Accesso a Success Book da Magic Book (19 dicembre 2026)
+
+Tutti gli studenti con Magic Book attivo possono aprire /success-book e i suoi 18 capitoli. Le regole di All Books restano indipendenti. La Home carica la copertina, l’indice attiva le miniature quando si apre. La libreria usa risorse statiche versionate e non richiede una verifica amministrativa. Il lettore usa una richiesta privata per pagina, riutilizza la sessione valida e interrompe la lettura quando si esce. Il server determina i file e segnala l’ultima pagina per evitare una richiesta in più. Una pagina mancante prima della fine offre Riprova. Le pagine sono protette dalla filigrana e non entrano nella cache. Indietro torna all’indice e poi alla Home.

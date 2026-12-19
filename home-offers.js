@@ -1,6 +1,6 @@
 import { mountQuizBankHome } from './quizbank-home.js?v=4-direct-entry';
 import { OFFER_KEY, reserveImpression } from './offer-frequency.mjs?v=3-allquiz';
-import { mountHomeAnimation } from './home-animation.js?v=4-hat&art=fbda23c8df0e';
+import { mountHomeAnimation } from './home-animation.js?v=4-hat&art=fbda23c8df0e&books=1';
 import { mountHomeUtilities } from './home-utilities.js?v=2-admin';
 
 const doc = document;
@@ -255,8 +255,5 @@ window.addEventListener('magicbook:before-offline-notice', () => {
 window.MagicBookOffers = Object.freeze({ close, dismissForNotice });
 sync();
 
-const book = home.querySelector('.member-book');
-book.addEventListener('error', () => { book.hidden = true; home.querySelector('.member-book-fallback').hidden = false; });
-if (book.complete && !book.naturalWidth) book.dispatchEvent(new Event('error'));
 mountHomeAnimation(home);
 mountHomeUtilities(home);

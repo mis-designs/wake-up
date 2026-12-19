@@ -17,7 +17,30 @@ const ADMIN_PHONE_NUMBERS = (process.env.ADMIN_PHONE_NUMBERS || "")
   .split(/[\s,;]+/)
   .map(normalizePhone)
   .filter(Boolean);
-const SUPPORTED_BOOKS = new Set(["magic"]);
+const SUPPORTED_BOOKS = new Set(["magic", "successbook"]);
+// Match the existing private All Books objects. The client supplies only the
+// ordinal. Folder names and the historical spelling of chapter 10 stay here.
+const SUCCESS_CHAPTERS = [
+  "strada",
+  "segnali_di_pericolo",
+  "segnali_di_divieto",
+  "segnali_di_obbligo",
+  "segnali_di_precedenza",
+  "segnaletica_orizzontale",
+  "semafori_e_agenti",
+  "segnali_di_indicazione",
+  "segnali_complementari_e_delineatore",
+  "pannelli_integrativi",
+  "word_meaning",
+  "word_meaning_with_photos",
+  "quiz_sugli_errori_commessi_più_frequentemente",
+  "dhada_bangla",
+  "trucchi_velocita",
+  "trucchi_vero_falso",
+  "scheda_esame",
+  "tipi_di_veicoli"
+];
+const SUCCESS_PAGE_COUNTS = [23, 7, 7, 5, 3, 5, 3, 8, 4, 10, 20, 23, 19, 8, 1, 5, 9, 4];
 const MAX_MAGIC_BOOK_CHAPTER = 25;
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
 const MAX_REQUEST_BODY_BYTES = 16 * 1024;
@@ -50,7 +73,13 @@ export function getSessionRole(phone, tokenStatus, adminPhoneNumbers = ADMIN_PHO
     : "user";
 }
 
-function buildMagicBookPath({ type, chapter, page }) {
+function buildMagicBookPath({ book, type, chapter, page }) {
+  if (book === "successbook") {
+    const folder = SUCCESS_CHAPTERS[chapter - 1];
+    if (type !== "chapter" || !folder) return null;
+    const prefix = chapter === 10 ? "pnanelli_integrativi" : folder;
+    return "books/success_book/" + folder + "/" + prefix + "-page-" + String(page).padStart(3, "0") + ".jpg";
+  }
   const pageNumber = String(page).padStart(4, "0");
 
   if (type === "exam") {
@@ -270,7 +299,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "invalid_page" });
     }
 
-    if (type === "chapter" && (!Number.isInteger(chapterNumber) || chapterNumber < 1 || chapterNumber > MAX_MAGIC_BOOK_CHAPTER)) {
+    const maxChapter = book === "successbook" ? SUCCESS_CHAPTERS.length : MAX_MAGIC_BOOK_CHAPTER;
+    if (type === "chapter" && (!Number.isInteger(chapterNumber) || chapterNumber < 1 || chapterNumber > maxChapter)) {
       return res.status(400).json({ error: "invalid_chapter" });
     }
 
@@ -284,13 +314,17 @@ export default async function handler(req, res) {
     }
 
     const path = buildMagicBookPath({
-      type,
+      book, type,
       chapter: chapterNumber,
       page: pageNumber
     });
 
     if (!path) {
       return res.status(400).json({ error: "invalid_type" });
+    }
+
+    if (book === "successbook" && pageNumber > SUCCESS_PAGE_COUNTS[chapterNumber - 1]) {
+      return res.status(404).json({ error: "not_found" });
     }
 
     let object;
@@ -301,6 +335,9 @@ export default async function handler(req, res) {
       throw error;
     }
 
+    if (book === "successbook" && pageNumber === SUCCESS_PAGE_COUNTS[chapterNumber - 1]) {
+      res.setHeader("X-Book-Last-Page", "1");
+    }
     res.setHeader("Content-Type", "image/jpeg");
     return res.send(await watermarkMagicBookPage(object.buffer));
   } catch (err) {
@@ -310,7 +347,7 @@ export default async function handler(req, res) {
   }
 }
 
-// Sent only in the authenticated, non-cacheable desktop preview response.
+// Legacy response for pre-459 master clients. New clients mount the shelf locally.
 const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label="Libri">
         <button class="member-quiz-open" type="button" aria-label="Apri Quiz Book 2027, tutti i quiz">
           <img class="member-quiz-book" src="/icons/new_quiz_book_cover_2027.webp?v=49d80029c5b1" width="624" height="840" alt="Quiz Book 2027" decoding="async" loading="lazy">

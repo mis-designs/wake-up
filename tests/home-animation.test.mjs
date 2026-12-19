@@ -50,10 +50,11 @@ test('Home decoration loops while active, stays preference-aware and scoped to t
   assert.doesNotMatch(js, /slot\.append\(/, 'transparent artwork must not be layered over its poster');
   assert.match(read('home-offers.js'), /retry.addEventListener\('click', \(\) => start\(true\), \{ once: true \}\)/);
 });
-test('Magic Book wears the original cap, uses the existing ornamental font and limits the shake to the book', () => {
+test('The two phone books share the tap gesture and respect reduced motion', () => {
   const css = read('home-offers.css');
-  assert.match(css, /\.member-animation \{[^}]*margin-bottom: calc\(-38% - 12px\)[^}]*pointer-events: none/);
-  assert.match(css, /\.member-home \.member-open-label \{[^}]*'El Messiri', Georgia, serif/);
+  assert.match(css, /\.book-tap \{[^}]*pointer-events:none/);
+  assert.match(css, /prefers-reduced-motion:no-preference[^]*animation:book-touch 4\.8s/);
+  assert.match(css, /--touch-delay:-2\.4s/);
   assert.match(css, /animation: member-book-shake 12s ease-in-out infinite; animation-play-state: paused/);
   assert.match(css, /#home\[data-home-motion="running"\] \.member-book/);
   assert.match(css, /0%, 90%, 98%, 100% \{ transform: translate\(0, 0\) rotate\(0\)/);

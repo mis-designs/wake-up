@@ -46,11 +46,6 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
 .member-library { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 16px; padding: clamp(20px, 3vw, 36px); background: var(--welcome-surface); border: 1px solid var(--welcome-line); border-radius: 28px; }
 .member-cover, .member-entry { min-width: 0; }
 .member-entry { position: relative; display: grid; justify-self: center; justify-items: center; align-content: center; width: min(100%, 160px); gap: 0; }
-/* The original cap has transparent margins: its brim overlaps the button, not the label.
-   Extra side room keeps the hanging tassel to the left of the text at phone sizes. */
-.member-animation { position: relative; z-index: 3; width: calc(100% + 32px); aspect-ratio: 1; margin-bottom: calc(-38% - 12px); transform: translateX(-12%); pointer-events: none; }
-.member-animation img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.member-animation img[hidden] { display: none; }
 .member-book { display: block; width: 100%; height: clamp(260px, 39svh, 420px); object-fit: contain; transform-origin: 50% 80%; animation: member-book-shake 12s ease-in-out infinite; animation-play-state: paused; }
 #home[data-home-motion="running"] .member-book { animation-play-state: running; }
 /* A short book-only shudder after a long rest; never shake the page or its controls. */
@@ -66,46 +61,6 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
 }
 .member-book[hidden], .member-book-fallback[hidden] { display: none; }
 .member-book-fallback { display: grid; place-content: center; height: clamp(260px, 39svh, 420px); padding: 12px; border: 1px solid var(--welcome-line); border-radius: 10px; color: var(--welcome-muted); font: 14px/1.5 'Inter', sans-serif; text-align: center; }
-.member-home .member-open {
-  --member-action-light: color-mix(in srgb, var(--welcome-accent) 88%, var(--welcome-on-accent));
-  --member-action-fill: radial-gradient(65.28% 65.28% at 50% 100%, var(--member-action-light) 0%, transparent 100%), linear-gradient(0deg, var(--welcome-accent), var(--welcome-accent-strong));
-  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
-  width: 100%; min-width: 0; min-height: 60px; margin: 0; padding: 20px 8px 8px;
-  overflow: hidden; border: 0; border-radius: 12px; background: var(--member-action-fill);
-  color: var(--welcome-on-accent); font: 700 15px/1.5 'Inter', sans-serif;
-  box-shadow: 0 5px 16px color-mix(in srgb, var(--welcome-accent) 18%, transparent);
-}
-.member-home .member-open::before, .member-home .member-open::after {
-  content: ''; position: absolute; z-index: 0; pointer-events: none; opacity: 1; transform: none;
-  width: auto; height: auto; border: 0; box-shadow: none; transition: opacity .25s ease;
-}
-.member-home .member-open::before { inset: 1px; border-radius: 11px; background: linear-gradient(177.95deg, color-mix(in srgb, var(--welcome-on-accent) 30%, transparent), transparent); }
-.member-home .member-open::after { inset: 2px; border-radius: 10px; background: var(--member-action-fill); }
-.member-home .member-open-label { position: relative; z-index: 2; display: grid; align-items: center; min-height: 1.3em; font: 700 24px/1.3 'El Messiri', Georgia, serif; white-space: nowrap; }
-/* Both names reserve the same cell, so language changes never move the target. */
-.member-home .member-open-copy { grid-area: 1 / 1; font: inherit; }
-.member-home .member-open-copy--bangla { opacity: 0; font-family: var(--font-bn-title); font-weight: 400; }
-.member-open-hand { --tap-cue-rest-y: 22px; --tap-cue-approach-y: 4px; --tap-cue-contact-y: -30px; position: absolute; z-index: 4; bottom: -24px; left: calc(50% - 18px); width: 36px; height: 36px; object-fit: contain; opacity: 0; filter: brightness(0); pointer-events: none; }
-#home[data-home-motion="running"] .member-open:not(:disabled) .member-open-copy--latin { animation: member-label-latin 10s linear infinite; }
-#home[data-home-motion="running"] .member-open:not(:disabled) .member-open-copy--bangla { animation: member-label-bangla 10s linear infinite; }
-/* Reuse the app's approach → tap → disappear gesture outside the button's layout. */
-#home[data-home-motion="running"] .member-open:not(:disabled):not([aria-busy="true"]):not(:focus-visible) + .member-open-hand { animation: native-book-tap 5s ease-in-out infinite; }
-@keyframes member-label-latin { 0%, 44%, 100% { opacity: 1; } 47%, 98% { opacity: 0; } }
-@keyframes member-label-bangla { 0%, 49%, 97%, 100% { opacity: 0; } 52%, 94% { opacity: 1; } }
-.member-open-points { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.member-open-points i { position: absolute; bottom: -10px; width: 2px; height: 2px; border-radius: 50%; background: var(--welcome-on-accent); animation: member-floating-point 2.35s infinite ease-in-out; animation-play-state: paused; }
-#home[data-home-motion="running"] .member-open-points i { animation-play-state: running; }
-.member-open-points i:nth-child(1) { left: 10%; animation-delay: .2s; }
-.member-open-points i:nth-child(2) { left: 30%; opacity: .7; animation-duration: 2.5s; animation-delay: .5s; }
-.member-open-points i:nth-child(3) { left: 25%; opacity: .8; animation-duration: 2.2s; animation-delay: .1s; }
-.member-open-points i:nth-child(4) { left: 44%; opacity: .6; animation-duration: 2.05s; }
-.member-open-points i:nth-child(5) { left: 50%; animation-duration: 1.9s; }
-.member-open-points i:nth-child(6) { left: 75%; opacity: .5; animation-duration: 1.5s; animation-delay: 1.5s; }
-.member-open-points i:nth-child(7) { left: 88%; opacity: .9; animation-duration: 2.2s; animation-delay: .2s; }
-.member-open-points i:nth-child(8) { left: 58%; opacity: .8; animation-duration: 2.25s; animation-delay: .2s; }
-.member-open-points i:nth-child(9) { left: 98%; opacity: .6; animation-duration: 2.6s; animation-delay: .1s; }
-.member-open-points i:nth-child(10) { left: 65%; animation-duration: 2.5s; animation-delay: .2s; }
-@keyframes member-floating-point { 0% { transform: translateY(0); } 85% { opacity: 0; } 100% { transform: translateY(-65px); opacity: 0; } }
 .member-links { display: grid; gap: 14px; }
 .member-home .member-link { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 18px; width: 100%; min-height: 104px; margin: 0; padding: 22px; border: 1px solid var(--welcome-line); border-radius: 20px; background: var(--welcome-paper); color: var(--welcome-ink); box-shadow: none; text-align: left; }
 .member-link img { width: 48px; height: 48px; object-fit: contain; }
@@ -116,10 +71,6 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
 .member-home :is(button, a), .offer-dialog :is(button, a), .join-offer :is(button, a) { cursor: pointer; }
 .member-home button { transition: background .18s ease, border-color .18s ease, transform .18s ease; }
 .member-home .member-link:hover { background: var(--welcome-surface); border-color: var(--welcome-accent); }
-.member-home .member-open:hover { box-shadow: 0 7px 20px color-mix(in srgb, var(--welcome-accent) 27%, transparent); }
-.member-home .member-open:hover::after { opacity: .85; }
-.member-home .member-open:active { transform: scale(.95); }
-.member-home .member-open:disabled .member-open-points { display: none; }
 .member-home :is(button, a):focus-visible, #offerPopupOverlay :is(button, a):focus-visible, .join-offer :is(button, a, iframe):focus-visible { outline: 3px solid var(--welcome-accent); outline-offset: 4px; }
 .member-home button:active { transform: translateY(1px); }
 .member-home button:disabled { opacity: .55; cursor: default; transform: none; }
@@ -220,7 +171,6 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
   .member-library { padding: 22px 18px; gap: 12px; border-radius: 22px; }
   .member-book, .member-book-fallback { height: clamp(180px, 49vw, 280px); }
   .member-entry { width: min(100%, 140px); }
-  .member-home .member-open-label { font-size: clamp(18px, 5.1vw, 20px); }
   .member-links { gap: 12px; }
   .member-home .member-link { min-height: 84px; padding: 16px; gap: 14px; }
   .member-link strong { font-size: 16px; margin-bottom: 3px; }
@@ -243,30 +193,58 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
 }
 @media (prefers-reduced-motion: reduce) {
   .member-book { animation: none; transform: none; }
-  .member-home button, .member-home .member-open::after { transition: none; }
-  .member-open-points { display: none; }
-  .member-home .member-open:active { transform: none; }
+  .member-home button { transition: none; }
 }
-html[data-native-motion-paused] .member-open-points { display: none; }
 html[data-native-motion-paused] .member-book { animation: none; transform: none; }
-html[data-native-motion-paused] .member-home .member-open:active { transform: none; }
-/* Keep the Bangla name legible and stationary when decorative motion is disabled. */
-html[data-native-motion-paused] #home .member-open-copy, html[data-native-motion-paused] #home .member-open-hand { animation: none; }
-html[data-native-motion-paused] #home .member-open-copy--latin { opacity: 0; }
-html[data-native-motion-paused] #home .member-open-copy--bangla { opacity: 1; }
-@media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  #home .member-open-copy, #home .member-open-hand { animation: none; }
-  #home .member-open-copy--latin { opacity: 0; }
-  #home .member-open-copy--bangla { opacity: 1; }
-}
 @media (forced-colors: active) {
   .member-book { animation: none; transform: none; }
-  .member-open-hand { visibility: hidden; }
-  .member-open-points, .member-home .member-open::before, .member-home .member-open::after { display: none; }
-  .member-home .member-open { background: ButtonFace; color: ButtonText; box-shadow: none; }
   .member-library, .member-home button, .member-products, #offerPopupOverlay .poster, #offerPopupOverlay .cta { border: 1px solid ButtonText; }
   .member-products { color: LinkText; }
   .member-utilities { background: Canvas; border-color: ButtonText; box-shadow: none; }
   .member-utilities .member-utility-label { color: ButtonText; }
   .member-home :is(button, a):focus-visible, #offerPopupOverlay :is(button, a):focus-visible, .join-offer :is(button, a, iframe):focus-visible { outline-color: Highlight; }
 }
+
+/* The book itself is the target. Each hand points to the lower edge of its cover. */
+#home .phone-books {
+  grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(12px,3vw,18px);
+  padding: clamp(16px,4vw,25px) clamp(10px,3vw,18px) clamp(21px,5vw,26px);
+  background: radial-gradient(ellipse at 85% 4%,#fff8e9,transparent 58%),linear-gradient(120deg,#f9fcfb,#eaf5ee);
+}
+#home .phone-books > button {
+  position:relative; display:grid; place-items:center;
+  width:100%; min-width:0; max-width:none; padding:0; margin:0; gap:0;
+  background:transparent; border:0; border-radius:12px; box-shadow:none;
+  color:#173d32; touch-action:manipulation;
+}
+html:not(.android-webview) #home .member-study .phone-books > button.member-entry { max-width:none; }
+#home .phone-books > button::before, #home .phone-books > button::after { content:none; }
+#home .phone-books > button:focus-visible { outline:3px solid #1c785d; outline-offset:3px; }
+html:not(.android-webview) #home .phone-books > button > :is(img,.member-book-fallback) {
+  display:block; width:100%; height:clamp(86px,min(32vw,17.5dvh),184px); object-fit:contain;
+  animation:none; filter:drop-shadow(0 6px 5px #163a3020);
+}
+html:not(.android-webview) #home .phone-books > button > [hidden] {display:none}
+#home .phone-books > button:active > img {scale:.97}
+:is(.phone-books,.native-books) .book-tap {
+  position:absolute; z-index:1; pointer-events:none; bottom:-8%; left:60%;
+  width:clamp(30px,8.5vw,40px); aspect-ratio:1; transform:rotate(-18deg);
+  filter:drop-shadow(0 1px 2px #092f27a0);
+}
+.book-tap img {display:block; width:100%; height:100%; filter:invert(1) drop-shadow(0 0 1px #163c31)}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  #home .phone-books > button > img { transition:scale .18s ease; }
+  #home[data-home-motion="running"] .phone-books .book-tap,
+  html:not([data-native-motion-paused]) .native-books .book-tap {
+    animation:book-touch 4.8s ease-in-out infinite;
+    animation-delay:var(--touch-delay,0s);
+  }
+  :is(.phone-books,.native-books) > button + button {--touch-delay:-2.4s}
+}
+@keyframes book-touch {
+  0%,48%,100% { opacity:0; transform:translate(18%,24%) rotate(-18deg); }
+  9%,37% { opacity:1; transform:translate(0,0) rotate(-18deg); }
+  20%,30% { opacity:1; transform:translate(-12%,-26%) rotate(-18deg); }
+  25% { opacity:1; transform:translate(-12%,-22%) rotate(-18deg) scale(.83); }
+}
+@media (forced-colors:active) { #home .phone-books > button { border:1px solid ButtonText; } }

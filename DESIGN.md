@@ -689,3 +689,7 @@ Solo Admin e Master Admin vedono il selettore «EN · Inglese» in alto a destra
 ## Indirizzi delle sezioni · 14 dicembre 2026
 
 Su PC e telefono usare percorsi brevi e leggibili, identici per studenti e amministratori nelle aree comuni. Mostrare il nome dell’argomento nel link, anche al passaggio del mouse. Esempi sono /quiz-book/carreggiata, /quiz-book/carreggiata/quiz, /quizbank/02 e /admin/audio. Tenere le ricerche, le selezioni temporanee e la provenienza nella cronologia della scheda.
+
+## Home con Success Book (19 dicembre 2026)
+
+Su telefono e nella vista Android le due copertine originali sdraiate di Magic Book e Success Book hanno la stessa scala. Ogni copertina è un pulsante con un nome accessibile, senza etichette sotto. Due mani indicano il tocco a turno e restano ferme con movimento ridotto. Su PC, da 821 px, la libreria degli utenti attivi mostra Quiz Book 2027, Success Book e Magic Book. Success Book occupa il posto centrale del cappello. La libreria è separata dai controlli e dalle anteprime riservati al Master Admin.
