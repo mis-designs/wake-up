@@ -29,7 +29,7 @@
     const {signal}=figureRequest;
     const read=api('getClassroomFigureVideo',{questionId:'fv_'+key},signal).then(value=>{
       signal.throwIfAborted();
-      if(typeof value.available!=='boolean' || value.error || (value.available && !value.url))throw Error('video_unavailable');
+      if(typeof value.available!=='boolean' || value.error || (value.available && !value.url && !value.cutId))throw Error('video_unavailable');
       figureMedia.set(key,{value,expires:Date.now()+60000});
       if(figureMedia.size>64)figureMedia.delete(figureMedia.keys().next().value);
       return value;
@@ -114,7 +114,9 @@
       signal.throwIfAborted();
       const auth=credentials();
       const res=await fetch('/api/quiz',{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth.accessToken},body:JSON.stringify({action,...auth,...fields})});
-      const result=await res.json().catch(()=>({}));signal.throwIfAborted();
+      const result=action==='playFigureCut' && res.ok && res.headers.get('content-type')?.startsWith('video/mp4')
+        ? await res.blob() : await res.json().catch(()=>({}));
+      signal.throwIfAborted();
       if(!session.matches(scope))throw new Error('access');
       if(res.ok)return result;
       if([401,403].includes(res.status)){
@@ -545,7 +547,12 @@
       if(controller.signal.aborted || !detail.open)return;
       if(!scene && !data.available){box.textContent=preview?'I video caricati si consultano nell’aula connessa.':isFigure?'Per questa figura non è stato caricato un video.':'Per questa domanda non è stato caricato un video.';return;}
       let src=data?.url;
-      if(scene && cut){
+      if(isFigure && data?.cutId){
+        const blob=await api('playFigureCut',{figure:String(figure),video:{cutId:data.cutId}},controller.signal);
+        controller.signal.throwIfAborted();
+        if(!(blob instanceof Blob))throw Error('video_unavailable');
+        src=mediaUrl=URL.createObjectURL(blob);
+      } else if(scene && cut){
         const blob=await window.ClassroomSceneEditor.movie(api,l.id,cut,controller.signal);
         controller.signal.throwIfAborted();
         src=mediaUrl=URL.createObjectURL(blob);

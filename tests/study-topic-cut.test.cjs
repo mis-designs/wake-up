@@ -9,7 +9,10 @@ const theory = require('../lib/classroom-video-record.cjs');
 const {reader} = require('../lib/study-topic-stream.cjs');
 const row = {mediaType:'studyTopic',chapter:'1',id:'topic_1_tp0019_banchina',topicId:'tp0019_banchina',question:'Banchina'};
 const version = crypto.randomUUID();
-function setup(t,source) {
+const topic = row;
+const figure = require('../lib/figure-video.cjs').resolveFigureVideoRow('fv_1');
+function setup(t,source,row=topic) {
+  const isFigure = row.mediaType==='figure';
   const f = storageFixture(), target = identity(row);
   const handle = makeService({...f,bucket:'test',secret:'test'});
   const isTheory = source.startsWith('tv_');
@@ -19,9 +22,9 @@ function setup(t,source) {
   else f.put(id.prefix+'/current.json',JSON.stringify(value),'application/json');
   const cut = {source,sourceVersion:version,start:52.58,end:153.173333,audio:true};
   const revision = ()=>f.objects.get(target.prefix+'/current.json')?.etag ?? null;
-  const save = (extra={},master=true)=>handle({row,action:'saveStudyTopicCut',master,data:{...cut,expectedRevision:revision(),...extra}});
-  const view = (master=false)=>handle({row,action:'getQuizVideo',master});
-  const play = (cutId)=>handle({row,action:'playStudyTopicCut',data:{cutId,start:0,end:500,source:'fv_22'},streamCut:s=>s.cut});
+  const save = (extra={},master=true)=>handle({row,action:isFigure?'saveFigureCut':'saveStudyTopicCut',master,data:{...cut,expectedRevision:revision(),...extra}});
+  const view = (master=false)=>handle({row,action:'getQuizVideo',master,allowFigureRead:isFigure});
+  const play = (cutId)=>handle({row,action:isFigure?'playFigureCut':'playStudyTopicCut',allowFigureRead:isFigure,data:{cutId,start:0,end:500,source:'fv_22'},streamCut:s=>s.cut});
   const remove = ()=>handle({row,action:'deleteQuizVideo',master:true,data:{expectedRevision:revision(),operationId:crypto.randomUUID()}});
   return {f,target,id,cut,save,view,play,remove};
 }
@@ -30,8 +33,11 @@ for(const source of ['tv_1_marciapiede','fv_23','vg_'+'c'.repeat(64),'topic_1_tp
     return checkSource(t,source);
   });
 }
-async function checkSource(t,source) {
-  const {f,target,cut,save,view,play,remove} = setup(t,source);
+for(const source of ['tv_1_marciapiede','fv_23','vg_'+'c'.repeat(64),row.id,figure.id]) {
+  test('figure editor saves a reference and streams the selected range from '+source,t=>checkSource(t,source,figure));
+}
+async function checkSource(t,source,row=topic) {
+  const {f,target,cut,save,view,play,remove} = setup(t,source,row);
   await assert.rejects(save({},false),/master_admin_required/);
   assert.equal(f.calls.length,0);
   const result = await save();

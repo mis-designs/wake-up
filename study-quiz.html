@@ -26,7 +26,7 @@
   <script src="loading-ui.js?v=2-context" defer></script>
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice">
   <link rel="stylesheet" href="/study-word-reader.css?v=1">
-  <link rel="stylesheet" href="study-quiz.css?v=62-topic-video&amp;scene=1">
+  <link rel="stylesheet" href="study-quiz.css?v=63-topic-video&amp;scene=1">
   <link rel="stylesheet" href="study-topic-reader.css?v=20-video">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1">
   <link rel="stylesheet" href="video-class.css?v=9-trucchi">
@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="/android-study-atlas.css?v=5">
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split">
   <script src="/offline-notice.js?v=1.1.0" defer></script>
-  <link rel="stylesheet" href="/quiz-video.css?v=7-nodownload">
+  <link rel="stylesheet" href="/quiz-video.css?v=8-clips">
 <link rel="stylesheet" href="figure-video-player.css?v=6-finale">
 <link rel="stylesheet" href="/tmm-controls.css?v=1"><script defer src="/tmm-controls.js?v=1"></script></head>
 <body class="study-page" data-screen-protection="always">
@@ -255,37 +255,13 @@
   <script src="learning-sync.js?v=6-local-review&media=2"></script>
   <script src="italian-display.js?v=1"></script>
   <script src="app-popup.js?v=2"></script>
-  <script src="figure-video-player.js?v=6-admin-english"></script>
+  <script src="figure-video-player.js?v=7-figure-clips"></script>
 <script type="module" src="figure-detail.js?v=10-photos"></script>
   <script src="quiz-theory-index.js?v=3-all-figure-free"></script>
   <script src="quiz-theory.js?v=1-protected&media=2"></script>
   <script src="/quiz-video-optimizer.js?v=3-reduction"></script>
   <script src="/quiz-video-thumbnail.js?v=1"></script>
-  <template id="topic-clip-editor">
-    <form class="topic-clip-editor"><fieldset>
-      <div class="clip-sources">
-        <label class="clip-library">Archivio video<select name="source"></select></label>
-        <label class="clip-device"><img src="/icons/video-upload.png" alt=""> Dal dispositivo
-          <input name="file" type="file" accept="video/mp4,.mp4,video/quicktime,.mov">
-        </label>
-      </div>
-      <p class="source-note" hidden>Archivio temporaneamente non disponibile. Puoi scegliere un file dal dispositivo.</p><button name="refresh" type="button" hidden>Ricarica archivio</button>
-      <video controls playsinline controlslist="nodownload" preload="metadata"></video>
-      <output></output>
-      <div class="clip-timeline" hidden>
-        <div class="clip-timeline-heading"><strong>Spezzone</strong><span class="clip-length"></span><button type="button" name="whole">Tutto il video</button></div>
-        <div class="clip-track"><input type="range" name="inPoint" step="0.01" aria-label="Inizio dello spezzone"><input type="range" name="outPoint" step="0.01" aria-label="Fine dello spezzone"></div>
-      </div>
-      <div class="clip-bounds">
-        <div><label>Inizio (s)<input name="start" type="number" min="0" step="any" required></label><button name="startHere" type="button">Usa posizione</button></div>
-        <div><label>Fine (s)<input name="end" type="number" min="0.001" step="any" required></label><button name="endHere" type="button">Usa posizione</button></div>
-      </div>
-      <label class="clip-sound"><input name="audio" type="checkbox"> Mantieni l’audio</label>
-      <div class="clip-actions"><button type="button" name="preview">Prova spezzone</button><button type="submit" name="save">Salva per gli studenti</button></div>
-      <button type="button" name="retry" hidden>Riprova filmato</button>
-    </fieldset><p role="status"></p><button name="reload" type="button" hidden>Ricarica impostazioni</button></form>
-  </template>
-  <script src="/quiz-video.js?v=21-links"></script>
+  <script src="/quiz-video.js?v=22-figure-clips"></script>
   <script src="/quiz-audio-recorder.js?v=2-study-file"></script>
   <script src="study-topic-reader.js?v=11-video"></script>
   <script src="study-word-insights.js?v=3"></script>

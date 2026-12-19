@@ -63,13 +63,24 @@ export async function serveQuizVideo({ action, row, master, owner, video, allowF
   const abort = () => controller.abort();
   const onClose = () => { if (!res.writableEnded) abort(); };
   req.once?.('aborted', abort); res.once?.('close', onClose);
-  const playback = action === 'playStudyTopicCut';
+  const playback = action === 'playStudyTopicCut' || action === 'playFigureCut';
   const timer = setTimeout(abort, playback ? 265000 : 20000);
   try {
     const streamCut = playback ? (source,read,signal) =>
       require('../lib/study-topic-stream.cjs').stream(source,read,signal,res) : undefined;
     return await quizVideo.runRequest({ action, row, master, allowFigureRead, owner, data: video, signal: controller.signal, streamCut });
   } finally { clearTimeout(timer); req.removeListener?.('aborted', abort); res.removeListener?.('close', onClose); }
+}
+export async function playFigureCut(figure, video, req, res) {
+  const match = /^(?:fig)?([1-9][0-9]{0,4})$/.exec(String(figure || ''));
+  const row = match && figureVideos.resolveFigureVideoRow('fv_' + match[1]);
+  if (!row || typeof video?.cutId !== 'string') return res.status(400).json({error:'invalid_clip'});
+  try {
+    return await serveQuizVideo({action:'playFigureCut',row,allowFigureRead:true,video:{cutId:video.cutId}},req,res);
+  } catch (error) {
+    if (res.destroyed || res.headersSent) { if (!res.writableEnded) res.destroy(); return; }
+    throw error;
+  }
 }
 export async function serveFigureVideo(figure, req, res, role) {
   const match=/^(?:fig)?([1-9][0-9]{0,4})$/.exec(String(figure||''));
@@ -1320,6 +1331,15 @@ export default async function handler(req, res) {
       return res.status(200).json({verified: bridge.verify(bridge.vocabulary, entryId, questionId)});
     }
     const booksProof = req.headers?.['x-tmm-theory-video-proof'];
+    if (req.method==='POST' && action==='playFigureCut' && booksProof !== undefined) {
+      const bridge = require('../lib/classroom-bridge.cjs');
+      const video = getRequestData(req).video;
+      const fields = {action,figure,video};
+      if (!await bridge.verifyAtIssuer(bridge.video,booksProof,fields)) {
+        return res.status(403).json({error:'unauthorized'});
+      }
+      return await playFigureCut(figure,video,req,res);
+    }
     if (booksProof !== undefined) {
       if (req.method !== 'POST' || String(questionId).startsWith('topic_') || !classroom.isTheoryVideo(action,questionId)) {
         return res.status(403).json({error:'master_admin_required'});
@@ -1454,14 +1474,15 @@ export default async function handler(req, res) {
       const {isAdmin, access} = await requireQuizAudioAccess({phone, deviceId, accessToken, adminOnly:true});
       if (!isAdmin || !isQuizVideoMaster({phone, deviceId, accessToken:access.accessToken || accessToken})) return res.status(403).json({error:'master_admin_required'});
       res.setHeader('Cache-Control','private, no-store');
-      if (action === 'getStudyTopicVideoSources' && !studyTopicVideoRow(questionId)) return res.status(404).json({error:'invalid_study_selection'});
+      if (action === 'getStudyTopicVideoSources' && !figureVideos.resolveFigureVideoRow(questionId) && !studyTopicVideoRow(questionId)) return res.status(404).json({error:'invalid_study_selection'});
       return res.status(200).json(await classroom.request(action, {entryId,questionId,video:getRequestData(req).video,owner:normalizePhoneNumber(phone)}, req, res,classroomTopics));
     }
-    if(req.method==='POST'&&action==='getFigureVideo'){
+    if(req.method==='POST' && (action==='getFigureVideo' || action==='playFigureCut')){
       const proof=verifySignedToken(accessToken,{phone,deviceId,purpose:'access'});
       if(!proof.ok&&!(proof.signatureValid&&proof.error==='token_expired'))return res.status(401).json({error:'unauthorized'});
       const {access}=await requireQuizAudioAccess({phone,deviceId,accessToken});
       res.setHeader('Cache-Control','private, no-store');
+      if (action==='playFigureCut') return await playFigureCut(figure,getRequestData(req).video,req,res);
       return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
     }
     if (req.method === 'POST' && ['getVideoGallery','getFigureVideoGallery'].includes(action)) {
@@ -1483,7 +1504,8 @@ export default async function handler(req, res) {
         throw error;
       }
     }
-    if (req.method === 'POST' && (quizVideo.ACTIONS.has(action) || action === 'saveStudyTopicCut')) {
+    if (req.method === 'POST' && (quizVideo.ACTIONS.has(action) || action === 'saveStudyTopicCut' || action === 'saveFigureCut')) {
+      if (action === 'saveFigureCut' && !figureVideos.resolveFigureVideoRow(questionId)) return res.status(400).json({error:'invalid_figure'});
       const topicVideo = typeof questionId === 'string' && questionId.startsWith('topic_');
       if (action === 'saveStudyTopicCut' && !topicVideo) return res.status(400).json({error:'invalid_study_selection'});
       if (topicVideo) {

@@ -151,6 +151,7 @@
     const overlay = node('div', '', 'quiz-video-overlay'), dialog = node('section', '', 'quiz-video-dialog');
     const header = node('header'), title = node('h2', binding.options.topicVideo ? 'Video dell’argomento' : binding.options.theoryVideo ? 'Video teoria' : binding.options.figureVideo ? 'Video della figura' : 'Spiegazione video'), exit = node('button', '×', 'quiz-video-close');
     if (binding.options.topicVideo) dialog.classList.add('topic-film-dialog');
+    if (binding.options.figureVideo) dialog.classList.add('figure-film-dialog');
     exit.type = 'button'; exit.setAttribute('aria-label', 'Chiudi video'); exit.onclick = () => close();
     const titleId = 'quiz-video-title'; title.id = titleId; dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('aria-labelledby', titleId);
     header.append(title, exit);
@@ -228,48 +229,13 @@
       video.play().catch(()=>{if(!signal.aborted && video.paused) report(state,'Premi play per guardare lo spezzone.');});
     }
     try {
-      const response = await binding.options.request('playStudyTopicCut',{cutId:result.cutId},signal);
+      const action = binding.options.figureVideo ? 'playFigureCut' : 'playStudyTopicCut';
+      const [{playClip}, response] = await Promise.all([
+        import('/video-cut-playback.mjs?v=1'),
+        binding.options.request(action,{cutId:result.cutId},signal)
+      ]);
       signal.throwIfAborted();
-      const withAudio = 'video/mp4; codecs="avc1.42C028, mp4a.40.2"';
-      if (!response.body || !root.MediaSource?.isTypeSupported(withAudio)) {
-        attach(await response.blob());
-        return;
-      }
-      // The upload itself can be silent even when "Mantieni l'audio" is set.
-      // Inspect the MP4 initialization segment before declaring the tracks.
-      const reader = response.body.getReader(), initial = [];
-      let header = '';
-      while (!header.includes('moof') && header.length<65536) {
-        const {value,done} = await reader.read();
-        if (done) break;
-        initial.push(value);
-        header += new TextDecoder('latin1').decode(value.subarray(0,65536));
-      }
-      const mime = header.split('moof')[0].includes('soun') ? withAudio : 'video/mp4; codecs="avc1.42C028"';
-      const source = new MediaSource();
-      const wait = (target,event) => new Promise((resolve,reject)=>{
-        function finish(e) {
-          target.removeEventListener(event,finish);
-          target.removeEventListener('error',finish);
-          signal.removeEventListener('abort',finish);
-          if(e.type===event)resolve();else reject(Error('video_unavailable'));
-        }
-        target.addEventListener(event,finish);
-        target.addEventListener('error',finish);
-        signal.addEventListener('abort',finish,{once:true});
-      });
-      attach(source);
-      await wait(source,'sourceopen');
-      const buffer = source.addSourceBuffer(mime);
-      source.duration = result.duration;
-      for (;;) {
-        const {value,done} = initial.length ? {value:initial.shift()} : await reader.read();
-        signal.throwIfAborted();
-        if(done)break;
-        buffer.appendBuffer(value);
-        await wait(buffer,'updateend');
-      }
-      source.endOfStream();
+      await playClip(response, result.duration, signal, attach);
     } catch {
       if (signal.aborted) return;
       controller.abort();
@@ -280,10 +246,12 @@
   }
   function renderVideoState(state, result, message) {
     if (active !== state) return;
+    if (state.binding.options.figureVideo && (result.saved || result.removed)) root.MagicFigureVideo?.invalidate?.();
     state.playback?.abort();
     state.preparation?.abort(); state.preparation = null; state.thumbnailPicker?.destroy(); state.thumbnailPicker = null;
     if (!state.controls) { state.controls = node('div', '', 'quiz-video-management'); state.dialog.append(state.controls); }
     state.controls.replaceChildren(); refreshButtons(state.binding, result);
+    if (state.binding.options.figureVideo) state.dialog.classList.remove('topic-film-dialog');
     state.video.pause(); state.video.removeAttribute('src'); state.video.load();
     for (const url of state.urls) URL.revokeObjectURL(url); state.urls.length = 0;
     state.video.hidden = !result.available;
@@ -300,14 +268,19 @@
     } else if (result.available) { state.video.src = result.url; if (result.thumbnail?.url) state.video.poster = result.thumbnail.url; }
     report(state, message || (result.available ? 'Premi play per ascoltare la spiegazione.' : (state.binding.options.figureVideo ? 'Nessun video disponibile per questa figura.' : (state.binding.options.theoryVideo ? 'Nessun video caricato per questo argomento.' : 'Nessun video disponibile per questa domanda.'))));
     const isTopic = state.binding.options.topicVideo;
+    const isFigure = state.binding.options.figureVideo && state.binding.options.clipApi;
     if (isTopic) report(state, message || (result.available ? '' : 'Nessun video per questo argomento.'));
-    if (isTopic && result.sourceChanged) report(state,'L’originale è cambiato. Controlla la sorgente e i secondi prima di salvare di nuovo.');
-    if (isTopic && result.available && result.cutId) {
+    if ((isTopic || isFigure) && result.sourceChanged) report(state,'L’originale è cambiato. Controlla la sorgente e i secondi prima di salvare di nuovo.');
+    if ((isTopic || isFigure) && result.available && result.cutId) {
       if (!admin(state.binding) || state.binding.options.isPresenting?.()) {
         void playTopicCut(state,result);
         return;
       }
       const watch = node('button','Guarda spezzone','quiz-video-save');
+      if (isFigure && result.cut) {
+        const time = seconds => seconds.toLocaleString('it-IT',{maximumFractionDigits:2})+' s';
+        report(state,(message ? message+' ' : '') + 'Da '+time(result.cut.start)+' a '+time(result.cut.end));
+      }
       watch.onclick = () => { watch.remove(); void playTopicCut(state,result); };
       state.controls.append(watch);
     }
@@ -329,13 +302,20 @@
     } else if (result.available || result.sourceChanged) {
       const actions = node('div', '', 'quiz-video-actions');
       const replace = node('button', result.cut ? 'Modifica spezzone' : 'Sostituisci video'), remove = node('button', 'Rimuovi video', 'quiz-video-danger');
-      replace.onclick = () => { if (isTopic) void topicEditor(state,result); else {uploadForm(state, result); state.controls.querySelector('input')?.focus();} };
+      replace.onclick = () => { if (isTopic || (isFigure && result.cut)) void topicEditor(state,result); else {uploadForm(state, result); state.controls.querySelector('input')?.focus();} };
       remove.onclick = () => removeVideo(state, result);
       const cover = node('button', result.thumbnail ? 'Modifica copertina' : 'Carica copertina');
       cover.onclick = () => thumbnailForm(state, result);
       actions.append(replace);if(!isTopic && !state.binding.options.figureVideo && !state.binding.options.theoryVideo)actions.append(cover);actions.append(remove); state.controls.append(actions);
     } else if (isTopic) {void topicEditor(state,result);}
     else uploadForm(state, result);
+    if (isFigure && !result.cut && !result.cleanupPending) {
+      const choose = node('button','','figure-archive-pick');
+      choose.type='button';
+      choose.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"/><path d="M6 3h12M10 10l5 3.5L10 17z"/></svg><span><strong>Scegli dall’archivio</strong><small>Usa un video intero o scegli uno spezzone</small></span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>';
+      choose.onclick=()=>void topicEditor(state,result);
+      state.controls.prepend(choose);
+    }
     if (result.archive && !isTopic) {
       const details = node('details', '', 'quiz-video-archive'), summary = node('summary', 'Trova questo video in R2', 'tmm-disclosure');
       const label = node('label', 'Percorso della cartella'), path = node('input'); path.readOnly = true; path.value = result.archive.prefix;
@@ -370,20 +350,28 @@
     state.preparation = controller;
     const signal = AbortSignal.any([state.controller.signal,controller.signal]);
     const {binding} = state, {question,clipApi} = binding.options;
+    const figure = binding.options.figureVideo;
+    if (figure) {
+      state.dialog.classList.add('topic-film-dialog');
+      state.thumbnailPicker?.destroy();
+      state.thumbnailPicker = null;
+    }
     state.video.pause(); state.video.hidden = true;
     state.controls.replaceChildren();
     report(state,'Apertura dello studio video…');
     try {
-      await Promise.all([import('/classroom-clip-media.js?v=3-topic'), import('/classroom-video-file.js?v=3'), import('/classroom-scene-editor.js?v=6-links')]);
+      await Promise.all([import('/classroom-clip-media.js?v=3-topic'), import('/classroom-video-file.js?v=3'), import('/classroom-scene-editor.js?v=7-figures')]);
       signal.throwIfAborted();
       await root.ClassroomSceneEditor.edit({api:clipApi,item:{id:question.id,title_it:question.question},
         parent:question.id,box:state.controls,signal,
         savedCut: previous.cut,
-        linkTopic: cut => request(binding,'saveStudyTopicCut',{...cut,expectedRevision:previous.revision},signal),
+        linkTopic: cut => request(binding,figure ? 'saveFigureCut' : 'saveStudyTopicCut',{...cut,expectedRevision:previous.revision},signal),
         saveTopic: (media,name,progress) => root.ClassroomClipMedia.transfer(
           (action,video) => request(binding,action,video,signal),media.blob,
           {bytes:media.blob.size,duration:media.duration,mime:'video/mp4',fileName:name,expectedRevision:previous.revision},signal,progress),
-        onSaved: value => renderVideoState(state,value,value.cutId ? 'Intervallo salvato per gli studenti.' : 'Video salvato per questo argomento.'),
+        onSaved: value => {
+          renderVideoState(state,value,value.cutId ? 'Intervallo salvato per gli studenti.' : figure ? 'Video salvato per questa figura.' : 'Video salvato per questo argomento.');
+        },
         reopen: async () => {
           try {
             const latest = await request(binding,'getQuizVideo',{},signal);
@@ -393,12 +381,28 @@
           } catch(error) {if(!signal.aborted)report(state,failMessage(error));}
         }
       });
-      if (!signal.aborted) report(state,'');
+      if (!signal.aborted) {
+        report(state,'');
+        if (figure) {
+          const back = node('button','Torna alla gestione','figure-archive-back');
+          back.type='button';
+          back.onclick=()=>{
+            if (!state.controls.querySelector('fieldset')?.disabled) renderVideoState(state,previous);
+          };
+          state.controls.append(back);
+          state.dialog.scrollTop=0;
+        }
+      }
     } catch (error) {
       if(signal.aborted)return;
       report(state,failMessage(error));
       const retry=node('button','Riprova');retry.onclick=()=>void topicEditor(state,previous);
       state.controls.replaceChildren(retry);
+      if (figure) {
+        const back = node('button','Torna alla gestione','figure-archive-back');
+        back.onclick = () => renderVideoState(state,previous);
+        state.controls.append(back);
+      }
     }
   }
   function removeVideo(state, previous) {
@@ -406,6 +410,9 @@
     state.video.pause(); state.controls.replaceChildren();
     const box = node('div', '', 'quiz-video-confirm');
     const text = node('p', state.binding.options.topicVideo ? 'Rimuovere il video da questo argomento?' : state.binding.options.figureVideo ? 'Rimuovere il video di questa figura dai tre sistemi?' : (state.binding.options.theoryVideo ? 'Rimuovere il video di questo argomento da entrambe le aule?' : 'Rimuovere questo video? Sarà tolto da questa stessa domanda, risposta e figura in Magic Book, All Books e Quiz Bank.'));
+    if (previous.cut && state.binding.options.figureVideo) {
+      text.textContent = 'Scollegare lo spezzone da questa figura nei tre sistemi? Il video originale resterà in archivio.';
+    }
     const actions = node('div', '', 'quiz-video-actions'), cancel = node('button', 'Annulla'), remove = node('button', 'Conferma rimozione', 'quiz-video-danger');
     const operationId = crypto.randomUUID();
     cancel.onclick = () => { renderVideoState(state, previous); state.controls.querySelector('button')?.focus(); };
@@ -517,6 +524,8 @@
     };
     save.onclick = async () => {
       if (busy || !prepared || coverPicker.busy || coverPicker.invalid || active !== state || !admin(binding)) return;
+      const archiveButton = state.controls.querySelector('.figure-archive-pick');
+      if (archiveButton) archiveButton.disabled = true;
       busy = true; coverPicker.setDisabled(true); save.disabled = input.disabled = original.disabled = quality.disabled = cancel.disabled = true; video.pause();
       try {
         const begin = async relay => {
@@ -590,6 +599,7 @@
         const incomplete = transfer?.transport === 'relay' && transfer.nextChunk < Math.ceil(transfer.blob.size / transfer.chunkBytes);
         report(state, incomplete && !messages[error.message] ? messages.video_upload_incomplete : failMessage(error));
         save.textContent = incomplete ? 'Riprendi caricamento' : transfer ? 'Verifica salvataggio' : 'Riprova caricamento';
+        if (archiveButton) archiveButton.disabled = false;
         coverPicker.setDisabled(Boolean(transfer)); save.disabled = false; input.disabled = original.disabled = quality.disabled = Boolean(transfer); cancel.disabled = false;
         if (['video_changed', 'video_cleanup_required'].includes(error.message)) { cache.delete(cacheKey(binding)); save.disabled = true; }
       } finally { busy = false; }

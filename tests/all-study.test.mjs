@@ -294,6 +294,23 @@ test("topic videos belong to the selected card; only the verified master edits o
   assert.equal(student.data.cut,undefined);
   assert.equal((await post("playStudyTopicCut","",{cutId:link.data.cutId},other)).code,401);
   assert.equal((await post("playStudyTopicCut",token("user"),{cutId:"unknown"},other)).code,409);
+  const figure = {questionId:"fv_1",figure:"fig1",question:""};
+  const catalog=JSON.parse(readFileSync(new URL("../lib/figure-video-catalog.json", import.meta.url)));
+  figure.question=catalog.find(row=>row.id==="fv_1").question;
+  const figureAction=(action,auth,video={})=>request({...figure,action,video},auth,"POST");
+  for (const role of ["user","admin"]) {
+    for (const action of ["saveFigureCut","getStudyTopicVideoSources"]) {
+      assert.equal((await figureAction(action,token(role),cut)).code,403);
+    }
+  }
+  const linked=await figureAction("saveFigureCut",masterToken,cut);
+  assert.equal(linked.code,200,JSON.stringify(linked.data));
+  assert.ok(linked.data.cutId);
+  const playback=await figureAction("getFigureVideo",token("user"));
+  assert.equal(playback.data.cutId,linked.data.cutId);
+  for (const field of ["url","cut","archive","source","revision"]) assert.ok(!(field in playback.data));
+  assert.equal((await figureAction("playFigureCut","",{cutId:linked.data.cutId})).code,401);
+  assert.equal((await figureAction("playFigureCut",token("user"),{cutId:"stale"})).code,409);
 });
 
 test("topic layout checks every original association before joining pages", async () => {

@@ -5,6 +5,10 @@
     "api/learning-sync.mjs": {
       "maxDuration": 35
     },
+    "api/quizbank.js": {
+      "maxDuration": 280,
+      "includeFiles": "node_modules/ffmpeg-static/ffmpeg"
+    },
     "api/quiz.js": {
       "maxDuration": 280,
       "includeFiles": "node_modules/ffmpeg-static/ffmpeg"

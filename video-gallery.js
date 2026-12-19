@@ -11,6 +11,7 @@
  async function request(action,extra={},signal){
   const s=session();if(!window.AccountRole?.status(s?.accessToken).master)throw Error('master_admin_required');
   const response=await fetch('/api/quiz',{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.accessToken},body:JSON.stringify({action,phone:s.phone,deviceId:s.deviceId,...extra})});
+  if(action==='playFigureCut' && response.ok)return response;
   const data=await response.json();if(!response.ok||data.error)throw Object.assign(Error(data.error||'video_storage_unavailable'),{status:response.status});
   if(data.accessToken)persistSession(s.phone,{...s,...data});return data;
  }
@@ -64,7 +65,7 @@
      }catch{feedback.textContent='Copia non riuscita. Riprova.';}finally{copy.disabled=false;}
     });copy.className='vg-copy';body.append(copy,feedback);
    }
-   const manage=MagicQuizVideo.createButton({gallery:true,figureVideo:s.kind==='figures',question:row,cacheScope:s.scope,isCurrent:()=>state===s&&card.isConnected,isAdmin:()=>true,onClose:()=>{if(state===s)void load(s);},request:(action,video,signal)=>request(action,{questionId:row.id,question:row.question,figure:String(row.figure||''),video},signal)});
+   const manage=MagicQuizVideo.createButton({gallery:true,clipApi:request,figureVideo:s.kind==='figures',question:row,cacheScope:s.scope,isCurrent:()=>state===s&&card.isConnected,isAdmin:()=>true,onClose:()=>{if(state===s)void load(s);},request:(action,video,signal)=>request(action,{questionId:row.id,question:row.question,figure:String(row.figure||''),video},signal)});
    s.buttons.push(manage);body.append(manage);card.append(cover,body);s.grid.append(card);
   }
   s.more.hidden=rows.length<=s.limit;

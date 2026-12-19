@@ -8,12 +8,16 @@
    return{phone:stored.phone||localStorage.getItem('phone')||'',deviceId:stored.deviceId||localStorage.getItem('deviceId')||'',accessToken:localStorage.getItem('accessToken')||stored.accessToken||''};
   }catch{return{};}
  }
- async function lookupOnce(figure,options,signal,force=false){
+ async function lookupOnce(figure,options,signal,force=false,cutId){
   const auth=credentials(options.allBooks);
   const endpoint=(options.allBooks?'/api/quiz':location.pathname.includes('quizbank')?'/api/quizbank':'/api/quiz')+languageQuery(options);
   if(!auth.phone||!auth.deviceId||!auth.accessToken)return{available:false};
   const key=endpoint+':'+auth.accessToken+':'+figure,hit=cache.get(key);if(!force&&hit&&hit.expires>Date.now())return hit.value;
-  const response=await fetch(endpoint,{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth.accessToken},body:JSON.stringify({action:'getFigureVideo',phone:auth.phone,deviceId:auth.deviceId,figure})});
+  const response=await fetch(endpoint,{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth.accessToken},body:JSON.stringify({...(cutId ? {action:'playFigureCut',video:{cutId}} : {action:'getFigureVideo'}),phone:auth.phone,deviceId:auth.deviceId,figure})});
+  if(cutId) {
+    if(credentials(options.allBooks).accessToken!==auth.accessToken)throw Error('session_changed');
+    return response;
+  }
   const value=await response.json();if(!response.ok||value.error)throw Error(value.error||'unavailable');
   if(credentials(options.allBooks).accessToken!==auth.accessToken)throw Error('session_changed');
   if(value.accessToken){try{const prefix=options.allBooks?'allBooks.':'';localStorage.setItem(prefix+'accessToken',value.accessToken);localStorage.setItem(prefix+'accessTokenExpiresAt',String(value.accessTokenExpiresAt||''));}catch{}}
@@ -37,7 +41,7 @@
  }
  const removed=new MutationObserver(()=>{for(const binding of inlineBindings)if(!binding.trigger.isConnected)binding.dispose();});removed.observe(document.body,{childList:true,subtree:true});
  function close(fromHistory=false){
-  if(!active)return;const s=active;active=null;s.controller.abort();s.stopPractice?.();s.video.pause();s.video.removeAttribute('src');s.video.load();
+  if(!active)return;const s=active;active=null;s.controller.abort();s.playback?.abort();s.stopPractice?.();s.video.pause();s.video.removeAttribute('src');s.video.load();
   if(s.audioToken)void root.MagicAudioFocus?.completeTransient(s.audioToken,{resume:false});s.unmount();
   if(!fromHistory&&history.state?.figureVideoPlayer===s.key){returning=true;history.back();}
  }
@@ -139,13 +143,44 @@
     if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
   });
   installEndCard(video,options,value.practice,status);
-  exit.onclick=()=>close();video.src=value.url;
+  exit.onclick=()=>close();
+  async function start(result) {
+    s.playback?.abort();
+    const controller=s.playback=new AbortController();
+    const signal=controller.signal;
+    retry.hidden=true;
+    function attach(src) {
+      signal.throwIfAborted();
+      video.src=src;
+      void video.play().catch(()=>{if(active===s&&!signal.aborted&&!video.error)status.textContent='Premi play per avviare il video.';});
+    }
+    if(!result.cutId) { status.textContent='';attach(result.url);return; }
+    status.textContent='Apertura dello spezzone…';
+    try {
+      const [{playClip},response]=await Promise.all([
+        import('/video-cut-playback.mjs?v=1'),
+        lookupOnce(options.figure,options,signal,true,result.cutId)
+      ]);
+      await playClip(response,result.duration,signal,media=>{
+        const url=URL.createObjectURL(media);
+        signal.addEventListener('abort',()=>URL.revokeObjectURL(url),{once:true});
+        status.textContent='';
+        attach(url);
+      });
+    } catch {
+      if(signal.aborted||active!==s)return;
+      controller.abort();
+      video.pause();
+      status.textContent='Spezzone non disponibile. Riprova.';
+      retry.hidden=false;
+    }
+  }
   video.addEventListener('play',()=>{if(s.audioToken&&root.MagicAudioFocus?.isCurrent(s.audioToken))return;document.querySelectorAll('audio,video').forEach(media=>{if(media!==video)media.pause();});root.speechSynthesis?.cancel();s.audioToken=root.MagicAudioFocus?.beginTransient({key:'figure-video',stop:()=>video.pause()});});
   video.onerror=()=>{status.textContent='Il video non si apre. Controlla la connessione e riprova.';retry.hidden=false;};
-  retry.onclick=async()=>{retry.disabled=true;status.textContent='Caricamento…';const timer=setTimeout(()=>s.controller.abort(),20000);try{const result=await lookup(options.figure,options,s.controller.signal,true);if(active!==s)return;if(!result.available){status.textContent='Il video non è più disponibile.';return;}video.src=result.url;status.textContent='';retry.hidden=true;void video.play().catch(()=>{status.textContent='Premi play per avviare il video.';});}catch{if(active===s)status.textContent='Video non disponibile. Riprova.';}finally{clearTimeout(timer);retry.disabled=false;if(active===s&&s.controller.signal.aborted)s.controller=new AbortController();}};
+  retry.onclick=async()=>{retry.disabled=true;status.textContent='Caricamento…';const timer=setTimeout(()=>s.controller.abort(),20000);try{const result=await lookup(options.figure,options,s.controller.signal,true);if(active!==s)return;if(!result.available){status.textContent='Il video non è più disponibile.';return;}void start(result);}catch{if(active===s)status.textContent='Video non disponibile. Riprova.';}finally{clearTimeout(timer);retry.disabled=false;if(active===s&&s.controller.signal.aborted)s.controller=new AbortController();}};
   document.body.append(overlay);s.unmount=root.MagicBookPopup.mount(overlay,{returnFocus:trigger,initialFocus:exit,bodyClass:'fvp-open',onDismiss:()=>close(),focusable:()=>overlay.querySelectorAll('button:not([hidden]),video')});
   history.pushState({...history.state,figureVideoPlayer:s.key},'',location.href);
-  void video.play().catch(()=>{if(active===s)status.textContent='Premi play per avviare il video.';});
+  void start(value);
  }
  function attach(options){
   let controller=new AbortController();const button=document.createElement('button'),note=document.createElement('span');let value,disposed=false;
@@ -159,5 +194,5 @@
  root.MagicBookPopup?.registerHistoryLayer(()=>{if(returning){returning=false;return true;}if(active){close(true);return true;}return false;});
  for(const event of ['pagehide','magicbook:logout','magicbook:quiz-question-change'])root.addEventListener(event,()=>{cache.clear();close(event==='pagehide');});
  root.addEventListener('storage',()=>{cache.clear();close();});
- root.MagicFigureVideo=Object.freeze({attach,observeFigure,close,ownsHistory:()=>Boolean(active||returning)});
+ root.MagicFigureVideo=Object.freeze({attach,observeFigure,close,invalidate:()=>cache.clear(),ownsHistory:()=>Boolean(active||returning)});
 })(window);

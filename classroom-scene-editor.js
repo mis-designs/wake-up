@@ -15,6 +15,35 @@
     return new Blob(chunks,{type:'video/mp4'});
   }
 
+  function clipForm() {
+    const template=document.createElement('template');
+    template.innerHTML=`
+    <form class="topic-clip-editor"><fieldset>
+      <div class="clip-sources">
+        <label class="clip-library">Archivio video<select name="source"></select></label>
+        <label class="clip-device"><img src="/icons/video-upload.png" alt=""> Dal dispositivo
+          <input name="file" type="file" accept="video/mp4,.mp4,video/quicktime,.mov">
+        </label>
+      </div>
+      <p class="source-note" hidden>Archivio temporaneamente non disponibile. Puoi scegliere un file dal dispositivo.</p><button name="refresh" type="button" hidden>Ricarica archivio</button>
+      <video controls playsinline controlslist="nodownload" preload="metadata"></video>
+      <output></output>
+      <div class="clip-timeline" hidden>
+        <div class="clip-timeline-heading"><strong>Spezzone</strong><span class="clip-length"></span><button type="button" name="whole">Tutto il video</button></div>
+        <div class="clip-track"><input type="range" name="inPoint" step="0.01" aria-label="Inizio dello spezzone"><input type="range" name="outPoint" step="0.01" aria-label="Fine dello spezzone"></div>
+      </div>
+      <div class="clip-bounds">
+        <div><label>Inizio (s)<input name="start" type="number" min="0" step="any" required></label><button name="startHere" type="button">Usa posizione</button></div>
+        <div><label>Fine (s)<input name="end" type="number" min="0.001" step="any" required></label><button name="endHere" type="button">Usa posizione</button></div>
+      </div>
+      <label class="clip-sound"><input name="audio" type="checkbox"> Mantieni l’audio</label>
+      <div class="clip-actions"><button type="button" name="preview">Prova spezzone</button><button type="submit" name="save">Salva per gli studenti</button></div>
+      <button type="button" name="retry" hidden>Riprova filmato</button>
+    </fieldset><p role="status"></p><button name="reload" type="button" hidden>Ricarica impostazioni</button></form>
+    `;
+    return template.content.firstElementChild;
+  }
+
   async function edit({api,item,parent,box,signal,onSaved,reopen,saveTopic,linkTopic,savedCut}) {
     const [settings,archive]=await Promise.all([
       saveTopic ? {sources:[],cut:savedCut} : api('getClassroomSceneSettings',{entryId:item.id},signal),
@@ -24,7 +53,7 @@
     const uploaded=[...(archive?.sources || [])].sort((a,b)=>Number(b.id===parent)-Number(a.id===parent) || a.title.localeCompare(b.title,'it',{numeric:true}));
     const sources=[...uploaded,...settings.sources];
     signal.throwIfAborted();
-    const form=document.getElementById(saveTopic ? 'topic-clip-editor' : 'sceneEditor').content.firstElementChild.cloneNode(true);
+    const form=saveTopic ? clipForm() : document.getElementById('sceneEditor').content.firstElementChild.cloneNode(true);
     const field=name=>form.elements.namedItem(name);
     const source=field('source'),start=field('start'),end=field('end'),audio=field('audio');
     const player=form.querySelector('video'),status=form.querySelector('[role=status]');
@@ -43,7 +72,8 @@
     }
     function addUploaded(s){
       const section=s.section || 'theory';
-      const label=sectionNames[section]+' · '+s.title+(s.id===parent?' · Questa lezione':'');
+      const current=s.id===parent ? (section==='figure'?' · Questa figura':' · Questa lezione') : '';
+      const label=sectionNames[section]+' · '+s.title+current;
       groups[section].append(new Option(label,s.id));
     }
     uploaded.forEach(addUploaded);
