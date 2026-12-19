@@ -15,25 +15,16 @@ function cssBlock(source, selector) {
   return source.slice(start, end + 1);
 }
 
-test("question actions follow the question in semantic reading order", () => {
-  const content = page.indexOf('class="quiz-question-content"');
-  const figure = page.indexOf('id="figure-wrap"');
-  const question = page.indexOf('id="question"');
-  const recorder = page.indexOf('id="quiz-audio-recorder"');
-  const actions = page.indexOf('class="quiz-question-actions"');
-  const hint = page.indexOf('class="quiz-click-hint"');
-
-  for (const [name, position] of Object.entries({ content, figure, question, recorder, actions, hint })) {
-    assert.notEqual(position, -1, `${name} must exist`);
+test("the reading region contains the question first, then help, then theory and video",()=>{
+  const selectors=['class="quiz-reading-space"','id="figure-wrap"','id="question"','id="quiz-help-tools"',
+    'id="quiz-help-workspace"','id="quiz-theory-slot"','</main>','<footer class="controls"','id="quiz-recorder-template"'];
+  let previous=-1;
+  for (const item of selectors){
+    const position=page.indexOf(item);
+    assert.ok(position>previous,item);
+    previous=position;
   }
-
-  assert.ok(content < figure, "the scroll region must contain the question content");
-  assert.ok(figure < question, "the figure must precede the question");
-  assert.ok(question < recorder, "the Admin recorder must follow the question");
-  assert.ok(recorder < actions, "question actions must remain after the question content");
-  assert.ok(actions < hint, "the discoverability hint must live inside the action footer");
-  assert.match(page, /class="quiz-click-hint-mark" aria-hidden="true"/u);
-  assert.doesNotMatch(page, /👆/u);
+  assert.doesNotMatch(page,/quiz-click-hint/);
 });
 
 test("question actions and hint stay in flow instead of covering long text", () => {

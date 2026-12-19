@@ -32,7 +32,7 @@ test("translation reader and study questions preserve the same whole-word rule",
 
 test("changed question styles are versioned and included in the new worker cache", () => {
   const worker = read("service-worker.js");
-  for (const [page, file] of [["quiz.html", "mystyle.css"], ["quiz.html", "quiz-help.css"], ["study-quiz.html", "study-quiz.css"]]) {
+  for (const [page, file] of [["quiz.html", "mystyle.css"], ["quiz.html", "quiz-workspace.css"], ["quiz.html", "quiz-live.css"], ["study-quiz.html", "study-quiz.css"]]) {
     const asset = [...read(page).matchAll(/href="([^"]+)"/g)].map(match => match[1]).find(href => href.startsWith(file + "?v="));
     assert.ok(asset, file);
     assert.ok(worker.includes(asset.replaceAll("&amp;", "&")), asset);

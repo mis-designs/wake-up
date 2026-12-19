@@ -159,6 +159,29 @@ test("every All Books row has a topic, unique id, graded answer and Bengali tran
   }
   assert.equal(ids.size,7139);
 });
+test("quiz answer dots use verified admin access and the matching catalog only", async t => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({success:true,Quiz_bank:1}));
+  const index = file => new Map(file.map(row => [row.id, Number(row.correct)]));
+  const all = index(JSON.parse(readFileSync(new URL("../api/_video-gallery-allbooks.json", import.meta.url))));
+  const magic = index(JSON.parse(readFileSync(new URL("../api/_quiz-bank.json", import.meta.url))).quiz);
+  for (const mode of ["allquiz", "allstudy", "exam80", "default"]) {
+    const source = mode.startsWith("all") ? all : magic;
+    for (const [role, master] of [["admin", false], ["admin", true], ["user", false]]) {
+      const {code, data} = await request({action:"getQuiz", mode, chapters:"1", quizLanguage:"en",
+        role:"admin", isAdmin:true, canSeeAnswerHints:true}, token(role, master));
+      assert.equal(code, 200, mode);
+      assert.ok(data.quiz.length);
+      const authorized = role === "admin";
+      assert.equal(data.canSeeAnswerHints === true || data.isAdmin === true, authorized);
+      for (const row of data.quiz) {
+        assert.equal(Object.hasOwn(row,"admin_correct_answer"), authorized);
+        assert.equal(Object.hasOwn(row,"correct"), false);
+        if (authorized) assert.equal(row.admin_correct_answer, source.get(row.id), row.id);
+      }
+    }
+  }
+});
+
 test("English is opt-in and requires a signed, allow-listed admin or master across quiz and study", async t => {
   t.mock.method(globalThis, "fetch", async () => Response.json({success:true,Quiz_bank:1}));
   for (const attrs of [

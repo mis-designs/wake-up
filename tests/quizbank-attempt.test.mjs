@@ -161,6 +161,11 @@ test("API gates both actions before archive, grades transiently and preserves se
   const study = await call("getStudyQuiz");
   assert.deepEqual(buildQuizBankAttempt(study.body.quiz).quiz, data.quiz);
   const answers = answersFor(study.body.quiz), payload = { quizbankRevision: data.quizbankRevision, answers };
+  const check = (item,revision=data.quizbankRevision) => call("checkQuizAnswer",{answers:[item],quizbankRevision:revision});
+  assert.equal((await check(answers[0])).body.correct,true);
+  assert.equal((await check({...answers[0], answer:1-answers[0].answer})).body.correct,false);
+  assert.equal((await check({...answers[0], id:'other-sheet'})).statusCode,400);
+  assert.equal((await check(answers[0],'old-revision')).statusCode,409);
   const graded = await call("checkQuiz", payload, { raw: true });
   assert.equal(graded.statusCode, 200); assert.equal(graded.body.correct, 30); assert.equal(graded.body.passed, true);
   assert.equal(graded.body.results[1].correctAnswer, 0);
@@ -179,6 +184,12 @@ test("API gates both actions before archive, grades transiently and preserves se
   assert.equal((await call("checkQuiz", { answers })).body.error, "quizbank_invalid_revision");
   const admin = await call("getQuiz", {}, { who: adminPhone, role: "admin" });
   assert.equal(admin.body.isAdmin, true); assert.equal(admin.body.canUploadAudio, true);
+  assert.equal(admin.body.quizbankRevision, data.quizbankRevision);
+  assert.deepEqual(admin.body.quiz.map(row => row.admin_correct_answer),
+    Array.from({length:30}, (_, i) => Number(i % 2 === 0)));
+  const nextMember = await call("getQuiz", {role:"admin",isAdmin:true,canSeeAnswerHints:true});
+  assert.equal(nextMember.statusCode, 200);
+  assert.ok(nextMember.body.quiz.every(row => !("admin_correct_answer" in row) && !("correct" in row)));
   for (const action of ["getQuiz", "getStudyQuiz"]) {
     const demo = await call(action, {quizLanguage:"en"}, {who:adminPhone,role:"admin"});
     assert.ok(demo.body.quiz.every(row => Object.hasOwn(row,"question_en")));

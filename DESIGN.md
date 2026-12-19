@@ -52,6 +52,10 @@ design_context:
 
 # Magic Book design context
 
+## Quiz in corso, 19 dicembre 2026
+
+Sul sito e su Android il riferimento è il quiz AllBooks. La traduzione si apre nella pagina, sotto la domanda. Su PC la traduzione e le parole chiave si affiancano, sul telefono si leggono in verticale. I comandi per rispondere restano disponibili. Questa disposizione sostituisce le precedenti varianti per dispositivo del quiz in corso.
+
 For the roundabout pair (figure 971), keep A beside the blue circle and B beside the red warning triangle, on the same side as the other labelled plates. Preserve the drawing and show the full pair above the question on narrow screens.
 
 The Master Admin preview uses the owner's left-hand-drive interior on the home screen and the green car landscape behind the three quiz totals. Keep the horizon and car visible, the light typography clear over the hills, and the transition to the detail rows soft. Do not substitute illustrations or a centered steering wheel.

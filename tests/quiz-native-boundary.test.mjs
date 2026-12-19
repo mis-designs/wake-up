@@ -19,17 +19,14 @@ test('every focused Quiz layout selector requires the installed Android marker',
   assert.match(read('mystyle.css'), /html:not\(\.android-webview\) \.selected,\s*body:not\(\.quiz-focus\) \.selected/);
 });
 
-test('thumb X shares the existing close action, outside the scrollable translation', () => {
-  const html = read('quiz.html'), css = read('quiz-help.css'), js = read('quiz-help.js');
-  const button = html.match(/<button class="quiz-help-close-thumb"[^>]*>[\s\S]*?<\/button>/)?.[0];
-  assert.ok(button);
-  assert.match(button, /type="button" data-help-close aria-label="Chiudi traduzione"/);
-  assert.match(button, /aria-hidden="true" focusable="false"/);
-  assert.equal((html.match(/data-help-close/g) || []).length, 2);
-  assert.match(html, /<\/details>\s*<\/div>\s*<div class="quiz-help-thumb-actions">/);
-  assert.match(css, /\.quiz-help-thumb-actions \{ display: none; \}/);
-  assert.match(css, /html\.android-webview \.quiz-help-workspace\.is-fullscreen \{\s*grid-template-rows: auto minmax\(0, 1fr\) auto;/);
-  assert.match(css, /html\.android-webview \.quiz-help-workspace\.is-fullscreen \.quiz-help-thumb-actions \{[^}]*display: flex;[^}]*safe-area-inset-bottom/);
-  assert.match(css, /\.quiz-help-close-thumb \{[^}]*width: 52px;[^}]*height: 52px;/);
-  assert.match(js, /document.querySelectorAll\("\[data-help-close\]"\).forEach\(button => button.addEventListener\("click", close\)\)/);
+test("both reader headers provide the same accessible close action",()=>{
+  const html=read("quiz.html"), js=read("quiz-help.js");
+  const buttons=html.match(/<button class="translation-card-close"[^>]+>/g);
+  assert.equal(buttons.length,2);
+  for (const button of buttons){
+    assert.match(button,/data-help-close/);
+    assert.match(button,/aria-label="[^"]+"/);
+  }
+  assert.match(js,/querySelectorAll\("\[data-help-close\]"\)[^]*?stopAllAudio\(\);[^]*?close\(\);/);
+  assert.match(js,/addEventListener\("magicbook:quiz-help-close", close\)/);
 });

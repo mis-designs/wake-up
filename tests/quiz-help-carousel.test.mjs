@@ -6,7 +6,7 @@ const page = readFileSync(new URL("../quiz.html", import.meta.url), "utf8");
 const helpScript = readFileSync(new URL("../quiz-help.js", import.meta.url), "utf8");
 const helpStyles = readFileSync(new URL("../quiz-help.css", import.meta.url), "utf8");
 const quizScript = readFileSync(new URL("../quiz.js", import.meta.url), "utf8");
-const quizStyles = readFileSync(new URL("../mystyle.css", import.meta.url), "utf8");
+const quizStyles = readFileSync(new URL("../quiz-live.css", import.meta.url), "utf8");
 const quizApi = readFileSync(new URL("../api/quiz.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 
@@ -18,31 +18,23 @@ function functionSource(source, name, nextName) {
   return source.slice(start, end);
 }
 
-test("live quiz translation sits below the question in one glass panel with text keyword buttons", () => {
+test("translation and keywords share a single inline reader after the question",()=>{
   const question = page.indexOf('id="question"');
   const help = page.indexOf('id="quiz-help-workspace"');
-  const recorder = page.indexOf('id="quiz-audio-recorder"');
-  assert.ok(question < help && help < recorder);
-  assert.match(page, /class="quiz-help-workspace magic-glass-panel hidden"/u);
-  assert.match(page, /id="question"[^>]*aria-expanded="false"[^>]*aria-controls="quiz-help-workspace"/u);
-  assert.match(page, /id="quiz-help-words"[^>]*role="group"/u);
-  assert.doesNotMatch(page, /quiz-help-shell|data-help-slide|data-help-tab|data-help-swipe-zone/u);
-  assert.match(helpStyles, /\.quiz-help-workspace\s*\{[^}]*position:\s*relative;[^}]*flex:\s*0 0 auto;/u);
-  assert.match(helpStyles, /\.quiz-help-workspace\.is-fullscreen\s*\{[^}]*position:\s*fixed/u);
-  assert.match(helpScript, /button.className = "quiz-help-word magic-glass-chip"/u);
-  assert.match(helpScript, /button.append\(italian\)/u);
+  const terms = page.indexOf('id="quiz-help-words"');
+  const footer = page.indexOf('<footer class="controls"');
+  assert.ok(question > 0 && question < help && help < terms && terms < footer);
+  assert.match(page,/id="quiz-help-translation-text"[^>]+lang="bn"/);
+  assert.match(helpScript,/button.className = "keyword-word-button"/);
+  assert.match(helpScript,/keyword-italian/);
+  assert.match(helpScript,/keyword-bangla/);
 });
 
-test("inline help keeps the quiz usable and exposes native disclosure controls", () => {
-  const open = functionSource(helpScript, "open", "close");
-  assert.match(open, /setAttribute\("aria-expanded", "true"\)/u);
-  assert.doesNotMatch(helpScript, /setSlide|helpFocusOrigin|setPointerCapture|event.key !== "Tab"/u);
-  assert.match(helpScript, /workspace\?\.addEventListener\("keydown"[\s\S]*?event.key !== "Escape"/u);
-  assert.match(helpScript, /workspace.contains\(document.activeElement\)/u);
-  assert.match(helpScript, /returnTarget\?\.focus\(\{ preventScroll: true \}\)/u);
-  assert.match(helpScript, /button.setAttribute\("aria-controls", "quiz-help-word-detail"\)/u);
-  assert.match(helpScript, /wordDetail.classList.toggle\("hidden", wasOpen\)/u);
-  assert.doesNotMatch(helpScript, /wordsList.innerHTML =/u);
+test("the reader is a disclosure and leaves the answer buttons active",()=>{
+  assert.match(helpScript,/workspace.setAttribute\("aria-hidden", String\(!active\)\)/);
+  assert.match(helpScript,/button.setAttribute\("aria-expanded", String\(active\)\)/);
+  assert.doesNotMatch(helpScript,/\.inert\s*=|setHelpFullscreen|requestFullscreen/);
+  assert.match(helpScript,/event.key !== "Escape"/);
 });
 
 test("the correct-answer marker is private to signed Admin quiz sessions", () => {
@@ -50,18 +42,20 @@ test("the correct-answer marker is private to signed Admin quiz sessions", () =>
 
   assert.match(quizApi, /const admin = access\.role === "admin";/u);
   assert.match(quizApi, /const quizWithAdminAnswers = admin \? await addAdminCorrectAnswers\(quiz\) : quiz;/u);
-  assert.match(marker, /if \(!isAdmin \|\| correctAnswer === null \|\| optionValue !== correctAnswer\) return;/u);
+  assert.match(quizScript, /canSeeAnswerHints = !TRIAL_MODE && \(isAdmin \|\| data\.canSeeAnswerHints === true\) && quizBankIdentityMatches\(\)/u);
+  assert.match(marker, /canSeeAnswerHints && !quizAccessErrorHandled\s*\? normalizeAnswerValue\(question\?\.admin_correct_answer\)\s*: null/u);
+  assert.match(marker, /if \(correctAnswer === null \|\| optionValue !== correctAnswer\) return;/u);
   assert.match(marker, /slot\.classList\.add\("is-visible"\)/u);
   assert.match(marker, /Risposta corretta per Admin/u);
-  assert.match(quizStyles, /\.admin-correct-dot-slot\s*\{[\s\S]*?margin-top:\s*13px;[\s\S]*?display:\s*none;/u);
-  assert.match(quizStyles, /\.admin-correct-dot-slot\.is-visible\s*\{\s*display:\s*flex;/u);
+  assert.match(quizStyles, /\.admin-correct-dot-slot\s*\{\s*display:\s*none;/u);
+  assert.match(quizStyles, /\.is-admin-quiz \.controls \.admin-correct-dot-slot\.is-visible\s*\{[^}]*top: calc\(100% \+ 6px\);[^}]*display: block;/u);
   assert.match(quizStyles, /\.admin-correct-dot\s*\{[\s\S]*?width:\s*8px;[\s\S]*?height:\s*8px;/u);
   assert.match(quizStyles, /\.admin-correct-dot--true\s*\{[\s\S]*?background:\s*#22c55e;/u);
   assert.match(quizStyles, /\.admin-correct-dot--false\s*\{[\s\S]*?background:\s*#ef4444;/u);
 });
 
 test("the bilingual card and Admin marker ship through fresh PWA assets", () => {
-  for (const name of ["mystyle.css", "quiz.js", "quiz-help.css", "quiz-help.js"]) {
+  for (const name of ["mystyle.css", "quiz.js", "quiz-workspace.css", "quiz-help.js", "quiz-workspace.js", "quiz-live.css", "quiz-illustrations.js"]) {
     const asset = page.match(new RegExp('(?:src|href)="(' + name.replace('.', '\\.') + '\\?v=[^"]+)"'))?.[1];
     assert.ok(asset && worker.includes('"/' + asset + '"'), name);
   }

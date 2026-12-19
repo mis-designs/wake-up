@@ -1,70 +1,7 @@
 (() => {
   "use strict";
-
-  const readerSizes = ["default", "large", "xlarge"];
-  const readerLabels = ["100%", "115%", "130%"];
-  let readerSizeIndex = 0;
-  try {
-    readerSizeIndex = Math.max(0, readerSizes.indexOf(localStorage.getItem("magicph-reader-size")));
-  } catch (_) {}
-
-  const decreaseText = document.getElementById("text-size-decrease");
-  const increaseText = document.getElementById("text-size-increase");
-  const textSizeValue = document.getElementById("text-size-value");
-
-  function applyReaderSize() {
-    const size = readerSizes[readerSizeIndex];
-    if (size === "default") document.documentElement.removeAttribute("data-reader-size");
-    else document.documentElement.dataset.readerSize = size;
-    if (textSizeValue) textSizeValue.textContent = readerLabels[readerSizeIndex];
-    if (decreaseText) decreaseText.disabled = readerSizeIndex === 0;
-    if (increaseText) increaseText.disabled = readerSizeIndex === readerSizes.length - 1;
-    try { localStorage.setItem("magicph-reader-size", size); } catch (_) {}
-  }
-
-  decreaseText?.addEventListener("click", () => {
-    readerSizeIndex = Math.max(0, readerSizeIndex - 1);
-    applyReaderSize();
-  });
-  increaseText?.addEventListener("click", () => {
-    readerSizeIndex = Math.min(readerSizes.length - 1, readerSizeIndex + 1);
-    applyReaderSize();
-  });
-  applyReaderSize();
-
   const HELP_MANIFEST_SOURCE = "https://www.tmmbooks.eu/dist/patente/quiz-help-runtime-manifest.json";
   const LOCAL_HELP_SOURCE = "/data/patente/quiz-help-runtime-v2.json";
-  const questionArea = document.querySelector(".question-area");
-  const questionText = document.getElementById("question");
-  const clickHint = document.querySelector(".quiz-click-hint");
-  const workspace = document.getElementById("quiz-help-workspace");
-  const translationText = document.getElementById("quiz-help-translation-text");
-  const translationStatus = document.getElementById("quiz-help-translation-status");
-  const context = document.getElementById("quiz-help-context");
-  const chapterIt = document.getElementById("quiz-help-chapter-it");
-  const chapterBn = document.getElementById("quiz-help-chapter-bn");
-  const topicIt = document.getElementById("quiz-help-topic-it");
-  const topicBn = document.getElementById("quiz-help-topic-bn");
-  const wordsList = document.getElementById("quiz-help-words");
-  const wordDetail = document.getElementById("quiz-help-word-detail");
-  const helpSource = document.getElementById("quiz-help-source");
-  const helpQuestion = document.getElementById("quiz-help-question");
-  const helpContent = workspace?.querySelector(".quiz-help-content");
-  const quizSurface = document.querySelector(".quiz-container");
-  const questionScroller = document.querySelector(".quiz-question-content");
-  const figureWrap = document.getElementById("figure-wrap");
-  // Only the installed shell takes over the phone screen. Browser phone help stays
-  // in its original reading flow, including on small/landscape phones.
-  const isNativeQuiz = document.documentElement.classList.contains("android-webview");
-  const phoneHelpQuery = window.matchMedia("(max-width: 600px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse)");
-  const workspaceHome = document.createComment("quiz-help-inline-home");
-  const figureHome = document.createComment("quiz-help-figure-home");
-  workspace?.before(workspaceHome);
-  figureWrap?.before(figureHome);
-  let fullscreenHelp = false;
-  let quizWasInert = false;
-  let questionScrollBeforeHelp = 0;
-  let restoreInertAfterOffline = false;
   let libraryPromise = null;
   let quizIdIndex = null;
   let requestId = 0;
@@ -72,32 +9,6 @@
   let wordAudioRequestId = 0;
   const wordAudioCache = new Map();
   const questionHelpCache = new Map();
-  // Named PC-only presentation; the existing data/audio and phone owners stay here.
-  const desktopHelp = !isNativeQuiz ? window.MagicQuizDesktopHelp?.create({
-    workspace, content: helpContent, words: wordsList,
-    detail: wordDetail, context, translation: translationText, status: translationStatus,
-    questionButton: questionText, hasFigure: () => getFigureKey(currentQuestion()),
-    onChange: syncHelpPresentation, onClose: close
-  }) : null;
-
-  // Make the existing click-to-open help discoverable on the first question,
-  // including the free-trial route, without covering or replacing the question.
-  questionArea?.classList.toggle("quiz-help-discoverable", Number(current) === 0);
-
-  // At most three short CSS reminders per quiz; no polling or timer. Once help
-  // has been used, the existing dismissed state suppresses every reminder.
-  const hintedQuestions = new Set();
-  function updateWebHint() {
-    if (isNativeQuiz) return;
-    const index = Number(current);
-    const show = !!currentQuestion() && [0, 5, 10].includes(index)
-      && !hintedQuestions.has(index) && !clickHint?.classList.contains("is-dismissed")
-      && !document.hidden;
-    questionArea?.classList.toggle("quiz-help-discoverable", show);
-    if (show) hintedQuestions.add(index);
-  }
-  updateWebHint();
-
   function currentQuestion() {
     return Array.isArray(quiz) ? quiz[current] : null;
   }
@@ -338,6 +249,10 @@
     playback.audio?.load();
     playback.button.classList.remove("is-playing", "is-loading");
     playback.button.removeAttribute("aria-busy");
+    if (playback.button === allWordsButton) {
+      playback.button.setAttribute("aria-pressed", "false");
+      el("keyword-translation-status").textContent = "";
+    }
     playback.button.disabled = false;
     if (playback.url) URL.revokeObjectURL(playback.url);
   }
@@ -372,7 +287,26 @@
     return URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
   }
 
-  async function playBanglaWord(text, button) {
+  function keywordSpeech(word) {
+    return word.ttsBn || [word.bangla, word.simpleBn].filter(Boolean).join("। ");
+  }
+
+  // Keep each TTS request within the quiz audio limit and preserve word boundaries.
+  function speechParts(text) {
+    const parts = [];
+    while (text.length > 500) {
+      const boundary = text.lastIndexOf(" ", 500);
+      const end = boundary > 0 ? boundary : 500;
+      parts.push(text.slice(0, end));
+      text = text.slice(end).trimStart();
+    }
+    if (text) parts.push(text);
+    return parts;
+  }
+
+  async function playKeyword(word, button) {
+    const group = button === allWordsButton;
+    const text = keywordSpeech(word);
     const cleanText = String(text || "").trim();
     if (!usableBanglaTranslation(cleanText)) {
       showAudioUnavailableToast?.("Audio bangla non disponibile");
@@ -383,7 +317,7 @@
       return;
     }
 
-    const key = hash(cleanText);
+    const key = hash(word.italian + "|" + cleanText);
     if (activeWordPlayback?.key === key) {
       stopWordAudio({ resume: false, reason: "manual" });
       return;
@@ -391,6 +325,8 @@
 
     const controller = new AbortController();
     const playback = { audio: null, url: "", button, key, controller, focusToken: null };
+    const deadline = setTimeout(() => controller.abort(), 15000);
+    controller.signal.addEventListener("abort", () => clearTimeout(deadline), {once:true});
     const focus = window.MagicAudioFocus;
     window.cancelPendingQuizExplanationAudio?.({ preserveStartedPlayback: Boolean(focus) });
     if (focus) {
@@ -405,182 +341,208 @@
     const ownRequest = ++wordAudioRequestId;
     button.classList.add("is-loading");
     button.setAttribute("aria-busy", "true");
+    if (group) {
+      button.setAttribute("aria-pressed", "true");
+      el("keyword-translation-status").textContent = "Preparazione della spiegazione…";
+    }
     try {
-      let data = wordAudioCache.get(key);
-      if (!data) {
-        data = await fetchQuizJson(
-          buildQuizApiUrl("getTTS", { text: cleanText }),
-          { signal: controller.signal }
-        );
-        if (!data?.audio) throw new Error("audio_not_available");
-        wordAudioCache.set(key, data);
-      }
+      const cached = async (cacheKey, url) => {
+        if (wordAudioCache.has(cacheKey)) return wordAudioCache.get(cacheKey);
+        const data = await fetchQuizJson(url, {signal:controller.signal});
+        if (!data?.audio) throw Error("audio_not_available");
+        if (wordAudioCache.size >= 48) wordAudioCache.delete(wordAudioCache.keys().next().value);
+        wordAudioCache.set(cacheKey, data.audio);
+        return data.audio;
+      };
+      const [it, ...clips] = await Promise.all([
+        group || QUIZBANK_MODE ? null : cached("it:"+word.italian, buildQuizApiUrl("getItalianAudio", { text: word.italian })).catch(()=>null),
+        ...speechParts(cleanText).map(part => cached("bn:"+part, buildQuizApiUrl("getTTS", { text: part })).catch(()=>null))
+      ]);
+      clearTimeout(deadline);
       if (ownRequest !== wordAudioRequestId || activeWordPlayback !== playback) return;
-
-      const url = wordAudioUrl(data.audio);
-      const audio = new Audio(url);
-      playback.audio = audio;
-      playback.url = url;
-      audio.addEventListener("play", () => button.classList.add("is-playing"));
-      audio.addEventListener("ended", () => completeWordAudio(playback, { resume: true }), { once: true });
-      audio.addEventListener("error", () => {
-        if (completeWordAudio(playback, { resume: true })) {
-          showAudioUnavailableToast?.("Audio bangla non disponibile");
-        }
-      }, { once: true });
       button.classList.remove("is-loading");
       button.removeAttribute("aria-busy");
-      await audio.play();
+      button.classList.add("is-playing");
+      if (controller.signal.aborted) throw Error("audio_timeout");
+      const play = async base64 => {
+        if (controller.signal.aborted) return;
+        if (!base64) throw Error("audio_not_available");
+        if (playback.url) URL.revokeObjectURL(playback.url);
+        const audio = playback.audio = new Audio(playback.url = wordAudioUrl(base64));
+        // A WebView can stall after play() with neither an error nor an end.
+        // Limit inactivity, not the duration of a spoken example.
+        let stalled, cancel;
+        try {
+          await new Promise((resolve,reject) => {
+            cancel = resolve;
+            controller.signal.addEventListener("abort",cancel,{once:true});
+            audio.onended = resolve;
+            audio.onerror = () => reject(Error("audio_unavailable"));
+            audio.ontimeupdate = () => {
+              clearTimeout(stalled);
+              stalled = setTimeout(() => {
+                audio.pause();
+                reject(Error("audio_stalled"));
+              }, 12000);
+            };
+            audio.ontimeupdate();
+            audio.play().catch(reject);
+          });
+        } finally {
+          clearTimeout(stalled);
+          controller.signal.removeEventListener("abort",cancel);
+          audio.onended = audio.onerror = audio.ontimeupdate = null;
+        }
+      };
+      if (it) await play(it).catch(()=>{});
+      if (controller.signal.aborted || ownRequest !== wordAudioRequestId) return;
+      const example = el("keyword-translation-text");
+      example.textContent = word.simpleBn || word.bangla || "";
+      if (group) el("keyword-translation-status").textContent = "Spiegazione in bangla…";
+      for (const clip of clips) {
+        if (controller.signal.aborted || ownRequest !== wordAudioRequestId) return;
+        await play(clip);
+      }
+      completeWordAudio(playback, {resume:true});
     } catch (error) {
-      if (error?.name === "AbortError" || ownRequest !== wordAudioRequestId || activeWordPlayback !== playback) return;
+      clearTimeout(deadline);
+      if (ownRequest !== wordAudioRequestId || activeWordPlayback !== playback) return;
       if (completeWordAudio(playback, { resume: true })) {
         showAudioUnavailableToast?.("Audio bangla non disponibile");
       }
     }
   }
 
-  function renderContext(help) {
-    const visible = Boolean(help?.chapter?.italian || help?.topic?.italian);
-    context.classList.toggle("hidden", !visible);
-    chapterIt.textContent = window.MagicItalianDisplay.uppercase(help?.chapter?.italian);
-    chapterBn.textContent = help?.chapter?.bangla || "";
-    topicIt.textContent = window.MagicItalianDisplay.uppercase(help?.topic?.italian);
-    topicBn.textContent = help?.topic?.bangla || "";
+
+  const el = id => document.getElementById(id);
+  const questionText = el("question");
+  const workspace = el("quiz-help-workspace");
+  const translationText = el("quiz-help-translation-text");
+  const translationStatus = el("quiz-help-translation-status");
+  const wordsList = el("quiz-help-words");
+  const allWordsButton = el("keyword-help-audio");
+  const listen = el("quiz-question-listen");
+  const audio = el("quiz-italian-audio");
+  const toggles = [el("quiz-help-toggle"), el("quiz-question-keywords")];
+
+  function getShortKeywordBangla(entry) {
+    // Never slice a definition mid-sentence: reviewed glosses are short, other meanings wrap.
+    return window.QuizWordLabels?.meaning(entry) || String(entry?.bangla || "").trim().replace(/\s+/gu, " ");
   }
 
-  function showWordDetail(word, trigger) {
-    stopWordAudio();
-    const wasOpen = trigger.getAttribute("aria-expanded") === "true";
-    wordsList.querySelectorAll("button").forEach(button => button.setAttribute("aria-expanded", "false"));
-    wordDetail.classList.toggle("hidden", wasOpen);
-    if (wasOpen) return;
-    trigger.setAttribute("aria-expanded", "true");
-    wordDetail.replaceChildren();
-    const heading = document.createElement("strong");
-    heading.textContent = `${window.MagicItalianDisplay.initialUppercase(word.italian)} · ${word.bangla}`;
-    const italian = document.createElement("p");
-    italian.textContent = window.MagicItalianDisplay.initialUppercase(word.simpleIt);
-    const bangla = document.createElement("p");
-    bangla.lang = "bn";
-    bangla.textContent = word.simpleBn;
-    const audio = document.createElement("button");
-    audio.type = "button";
-    audio.className = "quiz-help-word-audio magic-loading-control magic-glass-chip";
-    audio.textContent = "Ascolta in Bangla";
-    audio.addEventListener("click", () => playBanglaWord(word.ttsBn || `${word.bangla}। ${word.simpleBn}`, audio));
-    wordDetail.append(heading, italian, bangla, audio);
-    wordDetail.classList.remove("hidden");
-    // Reveal the expanded meaning within the active reading area.
-    wordDetail.scrollIntoView({ block: "nearest", behavior: "instant" });
+  function prepareKeywordEntriesForDisplay(entries) {
+    const byConcept = new Map();
+    const order = [];
+    const entryScore = entry => {
+      const canonical = normalize(
+        entry?.canonicalItalian || entry?.lemma || entry?.italian
+      );
+      const visible = normalize(entry?.italian);
+      return (canonical && canonical === visible ? 8 : 0)
+        + (String(entry?.id || "").startsWith("w_") ? 4 : 0)
+        + (entry?.simpleIt ? 1 : 0);
+    };
+
+    (entries || []).forEach(rawEntry => {
+      if (!rawEntry?.italian) return;
+      const canonical = normalize(
+        rawEntry.canonicalItalian || rawEntry.lemma || rawEntry.italian
+      );
+      const visible = normalize(rawEntry.italian);
+      if (!canonical || !visible) return;
+
+      // Una frase tecnica composta non può essere attivata da una sua singola parola.
+      if (
+        rawEntry.type === "technical_phrase" &&
+        canonical.includes(" ") &&
+        !visible.includes(" ")
+      ) return;
+
+      const next = {
+        ...rawEntry,
+        italian: String(rawEntry.italian).trim(),
+        fullBangla: rawEntry.fullBangla || rawEntry.bangla,
+        bangla: getShortKeywordBangla(rawEntry)
+      };
+      if (!next.bangla) return;
+
+      if (!byConcept.has(canonical)) {
+        order.push(canonical);
+        byConcept.set(canonical, next);
+        return;
+      }
+
+      const current = byConcept.get(canonical);
+      if (entryScore(next) > entryScore(current)) byConcept.set(canonical, next);
+    });
+
+    const byVisible = new Map();
+    const visibleOrder = [];
+    order.map(key => byConcept.get(key)).forEach(entry => {
+      const visible = normalize(entry.italian);
+      if (!byVisible.has(visible)) {
+        visibleOrder.push(visible);
+        byVisible.set(visible, entry);
+        return;
+      }
+      if (entryScore(entry) > entryScore(byVisible.get(visible))) {
+        byVisible.set(visible, entry);
+      }
+    });
+    return visibleOrder.map(key => byVisible.get(key));
   }
 
-  function renderWords(words = []) {
+  function renderWords(words = [], narration = "") {
+    words = prepareKeywordEntriesForDisplay(words);
     wordsList.replaceChildren();
-    wordDetail.classList.add("hidden");
-    if (!words.length) {
-      const empty = document.createElement("p");
-      empty.className = "quiz-help-empty";
-      empty.textContent = "Parole chiave non disponibili per questa domanda.";
-      wordsList.appendChild(empty);
-      return;
-    }
-    words.forEach(word => {
+    allWordsButton.classList.toggle("hidden", !words.length);
+    allWordsButton.setAttribute("aria-pressed", "false");
+    allWordsButton.onclick = words.length ? () => {
+      const ttsBn = usableBanglaTranslation(narration) || words.map(keywordSpeech).filter(Boolean).join(" ");
+      const simpleBn = words.map(word => [word.bangla, word.simpleBn].filter(Boolean).join("। ")).join(" ");
+      void playKeyword({ italian: "", ttsBn, simpleBn }, allWordsButton);
+    } : null;
+    el("keyword-translation-status").textContent = words.length ? "" : "Parole chiave non disponibili per questa domanda.";
+    for (const word of words) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "quiz-help-word magic-glass-chip";
-      button.setAttribute("aria-expanded", "false");
-      button.setAttribute("aria-controls", "quiz-help-word-detail");
-      const italian = document.createElement("strong");
-      italian.textContent = window.MagicItalianDisplay.initialUppercase(word.italian);
-      button.append(italian);
-      desktopHelp?.registerWord(button, word);
-      button.addEventListener("click", () => showWordDetail(word, button));
-      wordsList.appendChild(button);
-    });
-  }
-
-  function hasBlockingQuizLayer() {
-    return ["modal-open", "loading-open", "magic-offline-active"]
-      .some(name => document.body.classList.contains(name));
-  }
-
-  function setHelpFullscreen(enabled) {
-    if (enabled === fullscreenHelp) return;
-    fullscreenHelp = enabled;
-    if (enabled) {
-      questionScrollBeforeHelp = questionScroller.scrollTop;
-      quizWasInert = quizSurface.hasAttribute("inert");
-      const current = currentQuestion();
-      helpQuestion.textContent = current?.question_en || current?.question || questionText.textContent;
-      helpQuestion.lang = current?.question_en ? 'en' : 'it';
-      helpSource.hidden = false;
-      if (getFigureKey(currentQuestion()) && figureWrap) {
-        // Move the existing protected figure, never refetch or clone a stale URL.
-        helpSource.appendChild(figureWrap);
-        helpSource.classList.add("has-figure");
+      button.className = "keyword-word-button";
+      button.classList.add("magic-loading-control");
+      for (const [lang, name, value] of [
+        ["it", "keyword-italian", word.italian],
+        ["bn", "keyword-bangla", word.bangla || word.simpleBn]
+      ]) {
+        const label = document.createElement("span");
+        label.lang = lang;
+        label.className = name;
+        label.textContent = lang === "it" && window.MagicItalianDisplay
+          ? window.MagicItalianDisplay.initialUppercase(value || "") : value || "";
+        button.append(label);
       }
-      document.body.appendChild(workspace);
-      workspace.classList.add("is-fullscreen");
-      workspace.setAttribute("role", "dialog");
-      workspace.setAttribute("aria-modal", "true");
-      workspace.setAttribute("tabindex", "-1");
-      document.body.classList.add("quiz-help-fullscreen-open");
-      quizSurface.setAttribute("inert", "");
-      helpContent.setAttribute("tabindex", "0");
-      helpContent.setAttribute("role", "region");
-      helpContent.setAttribute("aria-label", "Domanda e traduzione");
-      helpContent.scrollTop = 0;
-      workspace.focus({ preventScroll: true });
-      return;
-    }
-    if (figureWrap?.parentNode === helpSource) figureHome.after(figureWrap);
-    workspaceHome.after(workspace);
-    helpSource.hidden = true;
-    helpSource.classList.remove("has-figure");
-    helpQuestion.textContent = "";
-    workspace.classList.remove("is-fullscreen");
-    workspace.removeAttribute("role");
-    workspace.removeAttribute("aria-modal");
-    workspace.removeAttribute("tabindex");
-    helpContent.removeAttribute("tabindex");
-    helpContent.removeAttribute("role");
-    helpContent.removeAttribute("aria-label");
-    document.body.classList.remove("quiz-help-fullscreen-open");
-    if (!quizWasInert) {
-      if (document.body.classList.contains("magic-offline-active")) restoreInertAfterOffline = true;
-      else if (!hasBlockingQuizLayer()) quizSurface.removeAttribute("inert");
-    }
-    questionScroller.scrollTop = questionScrollBeforeHelp;
-  }
-
-  function syncHelpPresentation() {
-    if (workspace.classList.contains("hidden") || hasBlockingQuizLayer()) return;
-    const hadFocus = workspace.contains(document.activeElement);
-    desktopHelp?.sync();
-    setHelpFullscreen(isNativeQuiz && phoneHelpQuery.matches);
-    questionArea.classList.toggle("has-web-help", !isNativeQuiz && !desktopHelp?.active);
-    if (desktopHelp?.active && hadFocus && (!workspace.contains(document.activeElement) || !document.activeElement.getClientRects().length)) {
-      desktopHelp.focusClose();
-    }
-    if (!fullscreenHelp && !desktopHelp?.active && hadFocus) {
-      workspace.querySelector("[data-help-close]").focus({ preventScroll: true });
-      workspace.scrollIntoView({ block: "nearest", behavior: "instant" });
+      button.addEventListener("click", async () => {
+        const ticket = requestId;
+        if (await window.QuizIllustrations?.showWord(word, button)) return;
+        if (ticket === requestId && button.isConnected) {
+          void playKeyword(word, button);
+        }
+      });
+      wordsList.append(button);
     }
   }
-
   async function render() {
     const question = currentQuestion();
     if (!question?.question) return;
     const ownRequest = ++requestId;
     stopWordAudio();
     workspace.setAttribute("aria-busy", "true");
-    wordDetail.classList.add("hidden");
-    context.open = false;
+    el("keyword-translation-status").textContent = "";
+    el("keyword-translation-text").textContent = "";
     translationText.textContent = "";
     translationStatus.classList.add("magic-loading-inline-status", "is-loading");
     translationStatus.textContent = "Caricamento traduzione…";
-    renderContext(null);
     wordsList.replaceChildren();
+    allWordsButton.classList.add("hidden");
+    allWordsButton.onclick = null;
 
     let help = null;
     try {
@@ -603,117 +565,79 @@
     translationStatus.textContent = verifiedTranslation
       ? (help?.translationSource === "automatic" ? "Traduzione automatica di backup." : "")
       : (question.question_en ? "Traduzione in bangla non disponibile al momento." : "Traduzione non disponibile al momento.");
-    renderContext(help);
-    renderWords(help?.words || []);
+    workspace.classList.toggle("is-dense", verifiedTranslation.length > 450);
+    renderWords(help?.words || [], help?.ttsBn);
   }
 
+  function setOpen(active) {
+    workspace.classList.toggle("hidden", !active);
+    workspace.setAttribute("aria-hidden", String(!active));
+    for (const button of [...toggles, questionText]) {
+      button.setAttribute("aria-expanded", String(active));
+    }
+  }
   function open() {
-    if (hasBlockingQuizLayer()) return;
-    workspace.classList.remove("hidden");
-    workspace.setAttribute("aria-hidden", "false");
-    desktopHelp?.sync();
-    setHelpFullscreen(isNativeQuiz && phoneHelpQuery.matches);
-    if (desktopHelp?.active) {
-      desktopHelp.focusClose();
-      revealWebHelp();
-    } else if (!isNativeQuiz) {
-      questionArea.classList.add("has-web-help");
-      workspace.querySelector("[data-help-close]")?.focus({ preventScroll: true });
-      revealWebHelp();
-    }
-    questionText?.setAttribute("aria-expanded", "true");
-    const loading = render();
-    const openedRequest = requestId;
-    const openedScroll = questionScroller.scrollTop;
-    // The loading placeholder may initially fit without scrolling. Reveal the
-    // completed panel only if this request is still current and the reader has
-    // not moved in the meantime; late results never pull them away.
-    void loading.then(() => {
-      if (!isNativeQuiz && requestId === openedRequest
-        && !workspace.classList.contains("hidden")
-        && Math.abs(questionScroller.scrollTop - openedScroll) < 2) revealWebHelp();
-    });
-  }
-
-  function revealWebHelp() {
-    if (desktopHelp?.active) {
-      // Keep short questions on screen. With a tall figure, bring the start of the help into view.
-      const available = questionScroller.getBoundingClientRect();
-      const panel = workspace.getBoundingClientRect();
-      if (panel.top > available.bottom - Math.min(140, available.height / 2)) {
-        questionScroller.scrollTop += panel.top - available.top - Math.min(80, available.height / 3);
-      }
-      return;
-    }
-    // One existing scroller, not a second page or nested mobile scroll area.
-    if (window.matchMedia("(min-width: 768px) and (min-height: 501px), (min-width: 951px)").matches) questionScroller.scrollTop = 0;
-    else {
-      const contextSpace = Math.min(64, Math.max(0, questionScroller.clientHeight - 180));
-      questionScroller.scrollTop += workspace.getBoundingClientRect().top
-        - questionScroller.getBoundingClientRect().top - contextSpace;
+    if (!currentQuestion() || !workspace.classList.contains("hidden")) return;
+    setOpen(true);
+    void render();
+    const area = document.querySelector(".quiz-reading-space");
+    if (matchMedia("(max-height: 580px)").matches && workspace.getBoundingClientRect().top + 80 > area.getBoundingClientRect().bottom) {
+      area.scrollTop += workspace.getBoundingClientRect().top - area.getBoundingClientRect().top;
     }
   }
-
   function close() {
-    const restoreFocus = workspace.contains(document.activeElement);
-    const returnTarget = desktopHelp?.returnTarget || questionText;
-    requestId += 1;
-    workspace.classList.add("hidden");
-    workspace.setAttribute("aria-hidden", "true");
-    workspace.setAttribute("aria-busy", "false");
-    questionText?.setAttribute("aria-expanded", "false");
-    desktopHelp?.close();
-    setHelpFullscreen(false);
-    questionArea.classList.remove("has-web-help");
+    if (workspace.classList.contains("hidden") && !workspace.contains(document.activeElement)) return;
+    const restore = workspace.contains(document.activeElement);
+    ++requestId;
+    setOpen(false);
+    document.querySelector(".quiz-reading-space").scrollTop = 0;
+    workspace.setAttribute("aria-busy","false");
     stopWordAudio();
-    if (restoreFocus && !hasBlockingQuizLayer()) returnTarget?.focus({ preventScroll: true });
+    if (restore) questionText.focus({preventScroll:true});
   }
-
-  questionText?.addEventListener("click", () => {
-    questionArea.classList.remove("quiz-help-discoverable");
-    clickHint?.classList.add("is-dismissed");
-    if (workspace.classList.contains("hidden")) open();
-    else close();
+  questionText.addEventListener("click", event => {
+    if (!event.target.closest(".quiz-image-word")) open();
   });
-  document.querySelectorAll("[data-help-close]").forEach(button => button.addEventListener("click", close));
-  window.addEventListener("magicbook:quiz-question-change", close);
-  if (!isNativeQuiz) {
-    window.addEventListener("magicbook:quiz-question-change", updateWebHint);
-    // Only genuinely empty reading space activates the question. Figure,
-    // keywords, recording tools and every other control retain their owner.
-    questionArea.addEventListener("click", event => {
-      if (![questionArea, questionScroller, document.querySelector(".quiz-question-actions")].includes(event.target)) return;
-      if (window.getSelection()?.toString()) return;
-      questionText?.click();
-    });
-    const hideWebHint = () => questionArea.classList.remove("quiz-help-discoverable");
-    document.addEventListener("visibilitychange", () => { if (document.hidden) hideWebHint(); });
-    window.addEventListener("pagehide", hideWebHint);
-  }
-  window.addEventListener("magicbook:quiz-help-close", close);
-  workspace?.addEventListener("keydown", event => {
-    if (hasBlockingQuizLayer()) return;
-    if (event.key !== "Escape") {
-      if (fullscreenHelp) trapQuizDialogFocus(event, workspace);
-      return;
-    }
+  questionText.addEventListener("keydown", event => {
+    if (event.target !== questionText || !["Enter", " "].includes(event.key)) return;
     event.preventDefault();
-    event.stopPropagation();
+    open();
+  });
+  for (const button of toggles) button.onclick = () => {
+    if (workspace.classList.contains("hidden")) open();
+    else { stopAllAudio(); close(); }
+  };
+  document.querySelectorAll("[data-help-close]").forEach(button => button.onclick = () => {
+    stopAllAudio();
     close();
+    (toggles.find(node=>node.getClientRects().length) || questionText).focus({preventScroll:true});
   });
-  phoneHelpQuery.addEventListener("change", syncHelpPresentation);
-  window.addEventListener("pagehide", close);
-  window.addEventListener("online", () => {
-    if (restoreInertAfterOffline && !fullscreenHelp && !hasBlockingQuizLayer()) {
-      quizSurface.removeAttribute("inert");
-    }
-    restoreInertAfterOffline = false;
-    syncHelpPresentation();
+  listen.onclick = () => audio.click();
+  function syncListen() {
+    for (const state of ["is-playing", "is-loading"]) listen.classList.toggle(state, audio.classList.contains(state));
+    listen.setAttribute("aria-pressed", String(audio.classList.contains("is-playing")));
+    listen.setAttribute("aria-busy", String(audio.classList.contains("is-loading")));
+    listen.setAttribute("aria-label", audio.getAttribute("aria-label"));
+    listen.disabled = audio.disabled;
+  }
+  new MutationObserver(syncListen).observe(audio,{attributes:true,attributeFilter:["class","aria-label","disabled"]});
+  syncListen();
+  window.addEventListener("magicbook:quiz-question-change", () => {
+    ++requestId;
+    stopWordAudio();
+    document.querySelector(".question-area").scrollTop = 0;
+    workspace.scrollTop = 0;
+    workspace.querySelectorAll(".translation-card-body,.translation-carousel,.keyword-source-list").forEach(node => node.scrollTop = 0);
   });
-  new MutationObserver(() => {
-    if ((fullscreenHelp || desktopHelp?.active) && (document.body.classList.contains("modal-open") || document.body.classList.contains("loading-open"))) close();
-  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-  new MutationObserver(() => {
-    if (!workspace.classList.contains("hidden")) close();
-  }).observe(questionText, { childList: true, characterData: true, subtree: true });
+  window.addEventListener("magicbook:quiz-question-ready", () => {
+    if (!workspace.classList.contains("hidden")) void render();
+  });
+  window.addEventListener("magicbook:quiz-help-close", close);
+  window.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || workspace.classList.contains("hidden")
+      || [...document.querySelectorAll("dialog[open], .modal-overlay, [aria-modal=true]")].some(node => node.getClientRects().length)) return;
+    event.preventDefault();
+    workspace.querySelector("[data-help-close]").click();
+  });
+  window.addEventListener("pagehide", () => { close(); wordAudioCache.clear(); questionHelpCache.clear(); });
 })();

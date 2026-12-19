@@ -399,7 +399,7 @@ function getQuizSessionToken() {
 }
 
 function isQuizSessionProtectedAction(action) {
-  return ["getItalianAudio", "getBengaliAudio", "getTTS", "checkQuiz", "getQuizTheory", "getQuizTheoryAudio", "getQuizVideo", "createQuizVideoUpload", "uploadQuizVideoChunk", "confirmQuizVideoUpload", "deleteQuizVideo", "cleanupQuizVideo"].includes(String(action || ""));
+  return ["getItalianAudio", "getBengaliAudio", "getTTS", "checkQuiz", "checkQuizAnswer", "getQuizTheory", "getQuizTheoryAudio", "getQuizVideo", "createQuizVideoUpload", "uploadQuizVideoChunk", "confirmQuizVideoUpload", "deleteQuizVideo", "cleanupQuizVideo"].includes(String(action || ""));
 }
 
 function quizApiAction(url) {
@@ -582,9 +582,16 @@ function createQuizTheoryButton(question, kind, isCurrent) {
   return button;
 }
 window.addEventListener("pagehide", resetQuizTheory);
-window.addEventListener("storage", () => { if (!TRIAL_MODE && !quizBankIdentityMatches()) resetQuizTheory(); });
+function clearPrivateQuizToolsOnSwitch() {
+  if (TRIAL_MODE || quizBankIdentityMatches()) return;
+  resetQuizTheory();
+  canSeeAnswerHints = false;
+  updateAdminCorrectDots();
+}
+window.addEventListener("storage", clearPrivateQuizToolsOnSwitch);
+window.addEventListener("pageshow", clearPrivateQuizToolsOnSwitch);
 document.addEventListener("visibilitychange", () => {
-  if (!TRIAL_MODE && !document.hidden && !quizBankIdentityMatches()) resetQuizTheory();
+  if (!document.hidden) clearPrivateQuizToolsOnSwitch();
 });
 
 function getQuizAccessErrorMessage(error) {
@@ -642,8 +649,11 @@ async function handleQuizAccessError(error) {
   resetQuizTheory(); clearQuizTheoryButtons();
   if (quizAccessErrorHandled) return;
   quizAccessErrorHandled = true;
-  if (QUIZBANK_MODE || ALL_QUIZ_MODE) {
-    setQuizTitle(ALL_QUIZ_MODE ? "Accesso riservato | All Quiz" : "Accesso riservato | QuizBank");
+  canSeeAnswerHints = false;
+  updateAdminCorrectDots();
+  window.QuizWorkspace?.dismiss();
+  if (!TRIAL_MODE) {
+    setQuizTitle(ALL_QUIZ_MODE ? "Accesso riservato | All Quiz" : QUIZBANK_MODE ? "Accesso riservato | QuizBank" : "Accesso riservato | Magic Book");
     for (const controller of quizbankRequests) controller.abort();
     clearInterval(timerInterval); stopAllAudio(); closeInlineAudioRecorder();
     resetSharedAudioPlayer(); resetReviewAudioPlayer();
@@ -651,7 +661,7 @@ async function handleQuizAccessError(error) {
     quiz = []; answers = []; lastQuizSet = null; quizbankRevision = "";
     document.getElementById("question").textContent = "";
     document.getElementById("figure")?.removeAttribute("src");
-    document.getElementById("quiz-help-question").textContent = "";
+    document.getElementById("quiz-help-translation-text").textContent = "";
     document.getElementById("progress").replaceChildren();
     modalReviewList?.replaceChildren();
     window.dispatchEvent(new Event("magicbook:quiz-help-close"));
@@ -744,6 +754,7 @@ let learningQuestionWasHidden = false;
 let isFinishing = false;
 let lastQuizSet = null;
 let isAdmin = false;
+let canSeeAnswerHints = false;
 let driveRequest, driveQuiz, driveResult;
 
 function prepareMasterDrive(grant) {
@@ -868,14 +879,6 @@ const prevButton = document.getElementById("prev-btn");
 const nextButton = document.getElementById("next-btn");
 const nextIconWrap = document.getElementById("next-icon-wrap");
 const nextLabel = document.getElementById("next-label");
-if (externalAndroidQuiz) {
-  const progress = document.getElementById("progress");
-  const navigation = document.createElement("nav");
-  navigation.className = "quiz-browser-navigation";
-  navigation.setAttribute("aria-label", "Navigazione domande");
-  progress.before(navigation);
-  navigation.append(prevButton, progress, nextButton);
-}
 const explanationButton = document.getElementById("explanation-btn");
 const explanationModal = document.getElementById("explanation-modal");
 const explanationClose = document.getElementById("explanation-close");
@@ -911,7 +914,7 @@ const reviewAudio = new Audio();
 reviewAudio.preload = "metadata";
 const SHARED_AUDIO_AVAILABILITY_DELAY_MS = 350;
 const QUIZ_IMAGE_REQUEST_DELAY_MS = 140;
-const SHARED_AUDIO_SPEED_STEPS = [1, 0.8, 1, 1.25, 1.5, 2];
+const SHARED_AUDIO_SPEED_STEPS = [1, 1.25, 1.5, 2];
 let sharedAudioQuestion = "";
 let sharedAudioLoading = null;
 let sharedAudioFrame = 0;
@@ -1006,6 +1009,7 @@ function setSharedAudioVisualState(state) {
 
 function setSharedAudioVisibility(isVisible) {
   sharedAudioShell?.classList.toggle("hidden", !isVisible);
+  sharedAudioPlayer?.classList.toggle("hidden", !isVisible);
   sharedAudioShell?.setAttribute("aria-hidden", isVisible ? "false" : "true");
   sharedAudioPlayer?.setAttribute("aria-hidden", isVisible ? "false" : "true");
 }
@@ -2371,12 +2375,14 @@ function openExplanation() {
   loadExplanationCandidate(sources, 0, loadId);
 }
 
+document.getElementById("figure-retry")?.addEventListener("click", () => loadQuizImage(quiz[current]));
 function loadQuizImage(q) {
   const img        = document.getElementById("figure");
   const figureWrap = document.getElementById("figure-wrap");
   const skeleton   = document.getElementById("img-skeleton");
   if (!img || !figureWrap) return;
   figureWrap.querySelectorAll(".quizbank-figure-note").forEach(note => note.remove());
+  img.alt = "Figura della domanda";
   img.hidden = false;
   if (QUIZBANK_MODE) img.style.transform = "";
 
@@ -2394,8 +2400,10 @@ function loadQuizImage(q) {
   const figVal   = String(q.figure ?? "").trim().toLowerCase();
   const noFigure = figVal === "" || figVal === "0" || figVal === "false" ||
                    figVal === "null" || figVal === "undefined";
+  figureWrap.classList.toggle("figure-pair", getNormalizedFigureKey(q) === "fig971");
 
-  if (noFigure && document.documentElement.classList.contains("android-webview")) {
+  document.getElementById("figure-error")?.classList.add("hidden");
+  if (noFigure) {
     figureWrap.classList.add("hidden");
     skeleton?.classList.add("hidden");
     return;
@@ -2412,30 +2420,25 @@ function loadQuizImage(q) {
     return;
   }
 
-  const requestedSource = noFigure ? "icons/wearetmm.svg" : buildFigureImageUrl(q.figure);
-  let showingFallback = false;
-  const reveal = () => {
+  const requestedSource = buildFigureImageUrl(q.figure);
+  img.onload = () => {
     if (requestId !== quizImageRequestId) return;
-    if (!noFigure && !showingFallback) loadedQuizFigures.add(requestedSource);
+    loadedQuizFigures.add(requestedSource);
     skeleton?.classList.add("hidden");
     img.classList.add("img-ready");
   };
-
-  img.onerror = function () {
+  img.onerror = () => {
     if (requestId !== quizImageRequestId) return;
-    showingFallback = true;
-    this.onerror = null;
-    this.onload  = reveal;
-    this.src     = "icons/wearetmm.svg";
+    skeleton?.classList.add("hidden");
+    img.hidden = true;
+    document.getElementById("figure-error")?.classList.remove("hidden");
   };
-
-  img.onload = reveal;
   const startRequest = () => {
     if (requestId !== quizImageRequestId) return;
     quizImageRequestTimer = 0;
     img.src = requestedSource;
   };
-  if (noFigure || loadedQuizFigures.has(requestedSource)) startRequest();
+  if (loadedQuizFigures.has(requestedSource)) startRequest();
   else quizImageRequestTimer = window.setTimeout(startRequest, QUIZ_IMAGE_REQUEST_DELAY_MS);
 }
 
@@ -2479,13 +2482,26 @@ function rifaiScheda() {
   stopAllAudio();
   quiz    = lastQuizSet.slice();
   answers = quiz.map(q => ({ id: q.id, answer: null }));
-  beginLearningQuizSession();
   current = 0;
   isFinishing = false;
 
+  promptCorrectionMode();
+}
+
+function promptCorrectionMode() {
+  current = 0;
+  clearInterval(timerInterval);
+  window.dispatchEvent(new Event("magicbook:quiz-help-close"));
   buildProgressBar();
-  showQuestion();
-  startTimer();
+  window.QuizWorkspace.choose({
+    count: quiz.length,
+    canCheck: !TRIAL_MODE && Boolean(quizSessionToken),
+    start() {
+      beginLearningQuizSession();
+      showQuestion();
+      startTimer();
+    }
+  });
 }
 
 // LOAD QUIZ
@@ -2515,6 +2531,8 @@ async function loadQuiz() {
     }
 
     isAdmin = QUIZBANK_MODE ? data.canUploadAudio === true : data.isAdmin === true;
+    // The server can allow hints without granting audio editing or changing the timer.
+    canSeeAnswerHints = !TRIAL_MODE && (isAdmin || data.canSeeAnswerHints === true) && quizBankIdentityMatches();
     prepareMasterDrive(data.masterDrive);
     console.log("[quiz] admin mode", isAdmin ? "enabled" : "disabled");
     quizSessionToken = data.quizSessionToken || "";
@@ -2552,11 +2570,7 @@ async function loadQuiz() {
 
     // inizializza risposte
     answers = quiz.map(q => ({ id: q.id, answer: null }));
-    beginLearningQuizSession();
-
-    buildProgressBar();
-    showQuestion();
-    startTimer();
+    promptCorrectionMode();
   } catch (err) {
     if (quizAccessErrorHandled) return;
     console.error("[quiz] loadQuiz failed:", err.message);
@@ -3592,15 +3606,24 @@ function updateProgressBar() {
     const answered = answers[i]?.answer === 0 || answers[i]?.answer === 1;
     dot.classList.add(answered ? "progress-dot--answered" : "progress-dot--unanswered");
     dot.classList.toggle("progress-dot--current", i === current);
+    dot.toggleAttribute("data-answered", answered);
+    window.QuizWorkspace.paintDot(dot, i);
     if (i === current) dot.setAttribute("aria-current", "step");
     else dot.removeAttribute("aria-current");
-    dot.setAttribute("aria-label", `Domanda ${i + 1}, ${answered ? "risposta data" : "non risposta"}`);
+    dot.setAttribute("aria-label", `Domanda ${i + 1}, ${answered ? "già risposta" : "da rispondere"}${i === current ? ", attuale" : ""}`);
   });
 
-  // Scroll current dot into view
   const currentDot = dots[current];
-  if (currentDot) {
-    currentDot.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest", inline: "center" });
+  const progressBar = document.getElementById("progress");
+  if (currentDot && progressBar) {
+    const strip = progressBar.getBoundingClientRect();
+    const active = currentDot.getBoundingClientRect();
+    if (active.left < strip.left + 4 || active.right > strip.right - 4) {
+      progressBar.scrollTo({
+        left: Math.max(0, progressBar.scrollLeft + active.left - strip.left - ((progressBar.clientWidth - active.width) / 2)),
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+      });
+    }
   }
 }
 
@@ -3662,6 +3685,14 @@ function installQuizBackGuard() {
       closeExplanation();
       return;
     }
+    if (document.getElementById("quiz-media-dialog")?.open) {
+      document.getElementById("quiz-media-close").click();
+      return;
+    }
+    if (document.getElementById("correction-mode-modal")?.getAttribute("aria-hidden") === "false") {
+      returnToBook();
+      return;
+    }
     if (document.getElementById("quiz-help-workspace")?.getAttribute("aria-hidden") === "false") {
       window.dispatchEvent(new Event("magicbook:quiz-help-close"));
       return;
@@ -3674,7 +3705,9 @@ installQuizBackGuard();
 // MOSTRA DOMANDA
 function updateAdminCorrectDots(question) {
   const wrappers = document.querySelectorAll(".answer-wrapper[data-answer-value]");
-  const correctAnswer = getQuestionCorrectAnswer(question);
+  const correctAnswer = canSeeAnswerHints && !quizAccessErrorHandled
+    ? normalizeAnswerValue(question?.admin_correct_answer)
+    : null;
 
   wrappers.forEach(wrapper => {
     const slot = wrapper.querySelector(".admin-correct-dot-slot");
@@ -3685,7 +3718,7 @@ function updateAdminCorrectDots(question) {
     slot.removeAttribute("aria-label");
 
     const optionValue = normalizeAnswerValue(wrapper.dataset.answerValue);
-    if (!isAdmin || correctAnswer === null || optionValue !== correctAnswer) return;
+    if (correctAnswer === null || optionValue !== correctAnswer) return;
 
     const dot = document.createElement("span");
     dot.className = "admin-correct-dot";
@@ -3713,11 +3746,6 @@ function showQuestion() {
   if (!TRIAL_MODE && window.MagicQuizEnglish && (q.question_en !== undefined || document.documentElement.classList.contains("quiz-english-mode"))) {
     window.MagicQuizEnglish.present(q,italianAudioBtn);
   } else document.getElementById("question").innerText = q.question;
-  const position = document.getElementById("atlas-question-position");
-  if (position && document.documentElement.classList.contains("android-webview")) {
-    position.hidden = false;
-    position.textContent = "Domanda " + (current + 1) + " di " + quiz.length;
-  }
   updateProgressBar();
   updateTrialAudioButtons(q);
 
@@ -3749,16 +3777,20 @@ function showQuestion() {
 
   updateFinishButtonState();
   updateAdminCorrectDots(q);
+  window.QuizWorkspace.show(q, current, quiz.length, canSeeAnswerHints);
+  window.dispatchEvent(new Event("magicbook:quiz-question-ready"));
 }
 
 // RISPOSTA
 function answer(val) {
+  if (isFinishing || !window.QuizWorkspace.canAnswer() || (val !== 0 && val !== 1)) return;
   const veroBtn = document.getElementById("vero");
   const falsoBtn = document.getElementById("falso");
   const selectedBtn = document.getElementById(val === 1 ? "vero" : "falso");
   const otherBtn = val === 1 ? falsoBtn : veroBtn;
 
   answers[current].answer = val;
+  window.QuizWorkspace.answered(val);
   if (driveQuiz) {
     driveQuiz.answer(QUIZBANK_MODE ? 'bank' : ALL_QUIZ_MODE ? 'all' : 'magic', QUIZBANK_SHEET,
       quiz[current], studyPractice ? studySelectionParams.get('topic') : '', answers, current);
@@ -3816,7 +3848,7 @@ function paintQuizTimer() {
   const timer = document.getElementById("timer");
   if (!timer) return;
   const presentation = getQuizTimerPresentation(time, isAdmin);
-  timer.innerText = presentation.text;
+  timer.innerText = presentation.text.replace(/^(\+?)(\d+):/, (_, sign, minutes) => sign + minutes.padStart(2, "0") + " : ");
   timer.setAttribute("aria-label", presentation.ariaLabel);
   timer.classList.toggle("is-overtime", presentation.isOvertime);
 }
@@ -3933,6 +3965,7 @@ async function finishQuiz(forceFinish = false) {
   }
 
   isFinishing = true;
+  window.dispatchEvent(new Event("magicbook:quiz-help-close"));
   const localReviewOwner = { userId: getQuizPhone(), deviceId: getQuizDeviceId(), sessionId: learningSessionId };
   const elapsedSeconds = getElapsedQuizSeconds();
   showLoading("Controllo risultato...");

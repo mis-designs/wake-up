@@ -69,7 +69,7 @@ test("quiz, study and explanation operations reuse the same busy-control contrac
   assert.match(quiz, /"Risultato non disponibile"[\s\S]*?"Non siamo riusciti a controllare il risultato\. Verifica la connessione e riprova\."/u);
   assert.match(quiz, /modal-review-translation-loading magic-loading-indicator[\s\S]*?icons\/loading_headlight\.gif/u);
   assert.match(quiz, /modal-review-audio-button magic-loading-control/u);
-  assert.match(quizHelp, /quiz-help-word-audio magic-loading-control/u);
+  assert.match(quizHelp, /button\.className = "keyword-word-button";\s*button\.classList\.add\("magic-loading-control"\)/u);
   assert.match(quizHelp, /magic-loading-inline-status", "is-loading/u);
   assert.match(study, /study-action magic-loading-control/u);
   assert.match(study, /study-explanation-player magic-loading-host/u);

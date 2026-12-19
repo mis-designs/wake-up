@@ -1,0 +1,12 @@
+/* Ekush Regular, provided by the owner through Bangla Web Fonts. */
+@font-face {
+  font-family: "Ekush";
+  src: url("./ekush-regular.woff2?v=1") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+:root {
+  --font-bengali-reading: "Ekush", "Hind Siliguri", "Anek Bangla", serif;
+}

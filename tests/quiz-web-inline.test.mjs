@@ -3,68 +3,135 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
-const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const source = read('quiz-help.js');
+const code = readFileSync(new URL("../quiz-workspace.js", import.meta.url), "utf8");
 
-test('browser reminders are bounded, do not repeat on revisits and stop after help is used', () => {
-  let dismissed = false, shown = false;
-  const env = vm.createContext({
-    isNativeQuiz: false, current: 0, document: { hidden: false },
-    currentQuestion: () => ({ id: 1 }),
-    clickHint: { classList: { contains: () => dismissed } },
-    questionArea: { classList: { toggle: (_name, value) => { shown = value; } } }
-  });
-  const start = source.indexOf('  function updateWebHint()');
-  const end = source.indexOf('  updateWebHint();', start);
-  vm.runInContext('const hintedQuestions = new Set();\n' + source.slice(start, end), env);
-  env.updateWebHint(); assert.equal(shown, true);
-  env.updateWebHint(); assert.equal(shown, false);
-  env.current = 1; env.updateWebHint(); assert.equal(shown, false);
-  env.current = 5; env.updateWebHint(); assert.equal(shown, true);
-  env.document.hidden = true;
-  env.current = 10; env.updateWebHint(); assert.equal(shown, false);
-  env.document.hidden = false; env.updateWebHint(); assert.equal(shown, true);
-  env.current = 15; env.updateWebHint(); assert.equal(shown, false);
-  dismissed = true;
-  vm.runInContext('hintedQuestions.clear()', env);
-  env.current = 0; env.updateWebHint(); assert.equal(shown, false);
-  assert.doesNotMatch(source.slice(start, end), /fetch\(|setInterval|setTimeout/);
-});
-
-test('only installed phones can select fullscreen, and web empty-space activation excludes child controls', () => {
-  assert.equal((source.match(/setHelpFullscreen\(isNativeQuiz && phoneHelpQuery.matches\)/g) || []).length, 2);
-  assert.doesNotMatch(source, /setHelpFullscreen\(phoneHelpQuery.matches\)/);
-  assert.match(source, /if \(!isNativeQuiz\) \{[\s\S]*questionArea.addEventListener\("click"/);
-  assert.match(source, /\[questionArea, questionScroller, document.querySelector\("\.quiz-question-actions"\)\].includes\(event.target\)/);
-  assert.match(source, /window.getSelection\(\)\?\.toString\(\)/);
-});
-
-test('web help uses the emerald owner and only roomy viewports split into columns', () => {
-  const css = read('quiz-help.css');
-  assert.match(css, /background: color-mix\(in srgb, var\(--audio-player-emerald\) 8%, transparent\)/);
-  assert.match(css, /@media \(min-width: 768px\) and \(min-height: 501px\), \(min-width: 951px\)/);
-  assert.match(css, /html:not\(\.android-webview\) \.quiz-page \.has-web-help \.quiz-question-content/);
-  assert.match(css, /quizWebHintReminder 8s ease-out both/);
-  assert.match(css, /quizClickHintTap 1s ease-in-out 2/);
-  assert.match(css, /prefers-reduced-motion: reduce/);
-});
-
-test('web figure keeps its full-width row while question and translation share the next row', () => {
-  const css = read('quiz-help.css');
-  assert.match(css, /html:not\(\.android-webview\) \.quiz-page \.has-web-help #figure-wrap \{ grid-column: 1 \/ -1; grid-row: 1;/);
-  assert.match(css, /\.has-web-help #question \{ grid-column: 1; grid-row: 2;/);
-  assert.match(css, /\.has-web-help \.quiz-help-workspace \{ grid-column: 2; grid-row: 2 \/ 4;/);
-});
-
-test('web navigation is wider without reducing the language targets or adding disclosure handlers', () => {
-  const styles = read('mystyle.css');
-  assert.match(styles, /--quiz-web-nav-width: clamp\(64px, 18vw, 80px\)/);
-  for (const id of ['prev', 'next']) {
-    assert.match(styles, new RegExp('html:not\\(\\.android-webview\\) \\.quiz-page #' + id + '-btn \\{[^}]*width: var\\(--quiz-web-nav-width\\)'));
+function workspace(){
+  const nodes=new Map(), stored=new Map(), calls=[], pending=[], events={};
+  function el(id) {
+    if (nodes.has(id)) return nodes.get(id);
+    const classes = new Set(), attrs={};
+    const node={id,dataset:{},children:[],style:{setProperty:(name,value)=>attrs[name]=value},
+      classList:{contains:s=>classes.has(s),add:s=>classes.add(s),remove:s=>classes.delete(s),
+        toggle:(s,v)=>v?classes.add(s):classes.delete(s)},
+      setAttribute:(name,value)=>attrs[name]=value,getAttribute:name=>attrs[name],focus(){},
+      querySelector:sel=>el(id+sel),querySelectorAll:()=>[],addEventListener(){}};
+    nodes.set(id,node);
+    return node;
   }
-  const css = read('quiz-help.css');
-  assert.match(css, /\.quiz-help-context summary \{\s*display: flex;/);
-  assert.match(css, /\.quiz-help-context summary::-webkit-details-marker \{ display: none;/);
-  assert.match(css, /\.quiz-help-context\[open\] summary::after \{ transform: rotate\(225deg\)/);
-  assert.match(read('quiz.html'), /<details id="quiz-help-context"[^>]*>\s*<summary>Capitolo e argomento<\/summary>/);
+  const doc={body:el("body"),getElementById:el,querySelector:el};
+  const context=vm.createContext({
+    document:doc,window:{addEventListener:(type,fn)=>events[type]=fn}, MutationObserver:class{observe(){}},
+    matchMedia:()=>({matches:false,addEventListener(){}}),
+    localStorage:{getItem:key=>stored.get(key),setItem:(k,v)=>stored.set(k,v)},
+    AbortController, setTimeout, clearTimeout, getQuestionCorrectAnswer:q=>q.solution??null,
+    QUIZBANK_MODE:false, QUIZ_API:"/api/quiz", getQuizPhone:()=>"test",getQuizDeviceId:()=>"fixture",
+    fetchQuizJson:(url,opts)=>{
+      calls.push({url,body:JSON.parse(opts.body)});
+      return new Promise((resolve,reject)=>pending.push({resolve,reject,signal:opts.signal}));
+    }
+  });
+  vm.runInContext(code,context);
+  const api=context.window.QuizWorkspace;
+  let started=0;
+  const choose=(canCheck=true,count=30)=>api.choose({canCheck,count,start(){started++;api.show({id:"first"},0,count,false);}});
+  choose();
+  return {el,api,calls,pending,choose,stored,started:()=>started};
+}
+
+test("the clock and quiz stay idle until exactly one mode is chosen",()=>{
+  const {el,started,api,choose}=workspace();
+  assert.equal(started(),0);
+  assert.equal(el("quiz-start-count").textContent,"30 domande");
+  assert.equal(api.canAnswer(),false);
+  assert.equal(el(".quiz-container").inert,true);
+  el("mode-final-btn").onclick();
+  el("mode-immediate-btn").onclick();
+  assert.equal(started(),1);
+  assert.equal(el(".quiz-container").inert,false);
+  choose(false,1);
+  assert.equal(el("quiz-start-count").textContent,"1 domanda");
+  assert.match(el("quiz-immediate-hint").textContent,/solo alla fine/);
+  assert.equal(el("mode-immediate-btn").disabled,true);
+  el("mode-immediate-btn").onclick();
+  assert.equal(started(),1);
+});
+
+test("revoking access closes the chooser without starting a quiz and cancels outstanding checks",()=>{
+  const {el,api,pending,started,choose}=workspace();
+  api.dismiss();
+  el("mode-final-btn").onclick();
+  assert.equal(started(),0);
+  assert.equal(el("correction-mode-modal").getAttribute("aria-hidden"),"true");
+  choose();
+  el("mode-immediate-btn").onclick();
+  api.answered(0);
+  api.dismiss();
+  assert.equal(pending[0].signal.aborted,true);
+  assert.equal(api.canAnswer(),false);
+});
+
+test("final marking permits changes without contacting the server per answer",()=>{
+  const {el,api,calls}=workspace();
+  el("mode-final-btn").onclick();
+  api.answered(0);
+  assert.equal(api.canAnswer(),true);
+  api.answered(1);
+  assert.equal(calls.length,0);
+  assert.ok(el("answer-feedback").classList.contains("hidden"));
+});
+
+test("late immediate marks stay attached to their own question, including false",async()=>{
+  const {el,api,calls,pending}=workspace();
+  el("mode-immediate-btn").onclick();
+  api.answered(0);
+  assert.equal(api.canAnswer(),false);
+  assert.deepEqual(calls[0].body.answers,[{id:"first",answer:0}]);
+  api.show({id:"second"},1,30,false);
+  assert.equal(api.canAnswer(),true);
+  pending[0].resolve({correct:false});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(el("answer-feedback").classList.contains("hidden"));
+  api.show({id:"first"},0,30,false);
+  assert.equal(el("answer-feedback-text").textContent,"VERO");
+  assert.ok(el("falso").classList.contains("is-wrong-answer"));
+  assert.equal(el("vero").disabled,true);
+  assert.equal(calls.length,1);
+});
+
+test("failed marking is retryable and a restart cancels in-flight checks",async()=>{
+  const {el,api,pending,choose}=workspace();
+  el("mode-immediate-btn").onclick();
+  api.answered(1);
+  pending[0].reject(Error("offline"));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(el("retry-answer").hidden,false);
+  el("retry-answer").onclick();
+  assert.equal(pending.length,2);
+  choose();
+  assert.equal(pending[1].signal.aborted,true);
+  el("mode-final-btn").onclick();
+  pending[1].resolve({correct:false});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(el("answer-feedback").classList.contains("hidden"));
+  assert.equal(el("vero").disabled,false);
+});
+
+test("A− and A+ scale reading only, respect the limits and survive navigation",()=>{
+  const {el,api,stored}=workspace();
+  el("mode-final-btn").onclick();
+  el("text-size-increase").onclick();
+  assert.equal(stored.get("magicbook.quizTextScale"),"1.1");
+  for(let n=0;n<10;n++) el("text-size-increase").onclick();
+  assert.equal(el("body").getAttribute("--quiz-text-scale"),1.6);
+  assert.equal(el("text-size-increase").disabled,true);
+  el("bookmark-btn").onclick();
+  api.show({id:"second"},1,80,false);
+  assert.equal(el("bookmark-btn").getAttribute("aria-pressed"),"false");
+  assert.equal(el("body").getAttribute("--quiz-text-scale"),1.6);
+  api.show({id:"first"},0,80,false);
+  assert.equal(el("bookmark-btn").getAttribute("aria-pressed"),"true");
+  for(let n=0;n<10;n++) el("text-size-decrease").onclick();
+  assert.equal(el("body").getAttribute("--quiz-text-scale"),.85);
+  assert.equal(el("text-size-decrease").disabled,true);
+  assert.equal(stored.get("magicbook.quizTextScale"),"0.85");
 });

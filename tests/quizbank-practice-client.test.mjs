@@ -68,6 +68,9 @@ function fixture(path = "/quiz?source=quizbank&scheda=25") {
       return structuredClone(context.response);
     }
   });
+  context.Event = Event;
+  context.window.dispatchEvent = noop;
+  context.window.QuizWorkspace = { choose: ({ start }) => start(), cancelChecks: noop };
   const theory = installTheoryFixture(context);
   context.response = { quiz: rows(Number(url.searchParams.get("scheda")) || 25), quizbankRevision: revision,
     canUploadAudio: false, isAdmin: false, timerMinutes: 20, quizSessionToken: "qb-token", quizSessionTokenExpiresAt: 123456 };
@@ -77,7 +80,7 @@ function fixture(path = "/quiz?source=quizbank&scheda=25") {
   assert.ok(api); vm.runInContext(api[0], context);
   for (const name of ["getQuizRouteInfo", "getRequestedQuizMode", "getQuizModeConfig", "isExamQuizMode",
     "getQuizLoadErrorMessage", "buildQuizApiUrl", "returnToBook", "getLearningQuizMode",
-    "beginLearningQuizSession", "queueLearningAnswer", "allAnswered", "prepareMasterDrive", "loadQuiz", "finishQuiz"]) {
+    "beginLearningQuizSession", "queueLearningAnswer", "allAnswered", "prepareMasterDrive", "promptCorrectionMode", "loadQuiz", "finishQuiz"]) {
     vm.runInContext(functionSource(name), context);
   }
   return { context, calls, events, reviews, results, errors, dialogs, theory };
@@ -349,6 +352,8 @@ test("identity mismatch makes no request, aborts existing media and clears priva
   };
   Object.assign(h.context, {
     quizBankIdentityMatches: () => false, quizAccessErrorHandled: false,
+    canSeeAnswerHints: true,
+    updateAdminCorrectDots: () => node("hint").replaceChildren(),
     TRIAL_MODE: false, ALL_QUIZ_MODE: false, HOME_ROUTE: "/quizbank?scheda=25", timerInterval: 123,
     clearInterval: id => cleanup.push(["timer", id]), stopAllAudio: () => cleanup.push("audio"),
     closeInlineAudioRecorder: () => cleanup.push("recorder"), resetSharedAudioPlayer: () => cleanup.push("shared"),
@@ -372,8 +377,10 @@ test("identity mismatch makes no request, aborts existing media and clears priva
   assert.deepEqual(cleanup, [["timer", 123], "audio", "recorder", "shared", "review", "magicbook:quiz-help-close"]);
   assert.equal(h.context.quiz.length, 0); assert.equal(h.context.answers.length, 0);
   assert.equal(h.context.lastQuizSet, null); assert.equal(h.context.quizbankRevision, "");
+  assert.equal(h.context.canSeeAnswerHints, false);
+  assert.equal(node("hint").textContent, "");
   for (const key of ["italianAudioCache", "bengaliAudioCache", "sharedAudioAvailabilityCache"]) assert.equal(h.context[key].size, 0);
-  for (const id of ["question", "quiz-help-question", "progress", "review"]) assert.equal(node(id).textContent, "");
+  for (const id of ["question", "quiz-help-translation-text", "progress", "review"]) assert.equal(node(id).textContent, "");
   assert.equal(node("figure").src, undefined); assert.equal(h.context.window.location.href, "/quizbank?scheda=25");
   assert.equal(h.context.document.title, "Accesso riservato | QuizBank");
 });

@@ -36,7 +36,8 @@ test("keywords precede chapter and topic context across help surfaces", () => {
   const reviewPanel = section(quizScript, "function renderReviewTranslationPanel", "function fallbackReviewTranslationHelp");
   const studyHelp = section(studyScript, "function renderHelp", "function renderWordDetail");
 
-  assert.ok(quizPage.indexOf('id="quiz-help-words"') < quizPage.indexOf('id="quiz-help-context"'));
+  const wordsIndex = quizPage.indexOf('id="quiz-help-words"');
+  assert.ok(wordsIndex > 0 && wordsIndex < quizPage.indexOf('id="keyword-translation-text"'));
   assert.ok(reviewPanel.indexOf("panel.appendChild(wordsGroup)") < reviewPanel.indexOf("panel.appendChild(context)"));
   assert.equal((reviewPanel.match(/panel\.appendChild\(context\)/gu) || []).length, 1);
   assert.ok(studyHelp.indexOf("wordsSection.appendChild(words)") < studyHelp.indexOf("wordsSection.appendChild(detail)"));
@@ -49,13 +50,14 @@ test("keywords precede chapter and topic context across help surfaces", () => {
 test("quiz and study renderers use the shared Italian case owner", () => {
   for (const source of [quizScript, helpScript, studyScript]) {
     assert.match(source, /MagicItalianDisplay\.initialUppercase/u);
-    if (source !== studyScript) assert.match(source, /MagicItalianDisplay\.uppercase/u);
+    if (source === quizScript) assert.match(source, /MagicItalianDisplay\.uppercase/u);
+    if (source === helpScript) assert.match(source, /lang === "it" && window\.MagicItalianDisplay/);
   }
 
   for (const [page, file] of [[quizPage, "quiz.js"], [studyPage, "study-quiz.js"]]) {
     const script = page.match(new RegExp('src="(' + file.replace(".", "\\.") + '\\?[^"]+)"'))?.[1];
     assert.ok(script && page.indexOf("italian-display.js?v=1") < page.indexOf(script));
-    assert.ok(worker.includes("/" + script));
+    assert.ok(worker.includes("/" + script.replaceAll("&amp;", "&")));
   }
   assert.match(worker, /\/italian-display\.js\?v=1/u);
 });

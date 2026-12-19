@@ -96,7 +96,7 @@ test("Bengali audio prefers synchronized text and securely falls back to automat
   assert.match(trialApi, /!payload\.audioIds\?\.includes\(questionId\)/);
   assert.match(trialApi, /action === "getTTS" && !BENGALI_TEXT_PATTERN\.test/);
   assert.match(trialApi, /quiz\.flatMap\(q => \[q\.question, q\.question_bd\]/);
-  assert.match(helpSource, /buildQuizApiUrl\("getTTS", \{ text: cleanText \}\)/);
+  assert.match(helpSource, /speechParts\(cleanText\)\.map\(part => cached\("bn:"\+part, buildQuizApiUrl\("getTTS", \{ text: part \}\)/);
   assert.doesNotMatch(studySource, /speechSynthesis|SpeechSynthesisUtterance/);
   assert.doesNotMatch(helpSource, /speechSynthesis|SpeechSynthesisUtterance/);
 });

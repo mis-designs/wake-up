@@ -3,13 +3,13 @@ import { loadQuizBank, quizBankStorageIdentity, quizBankContentToken, matchesQui
 import { isQuizTheoryAction } from "../lib/quiz-theory-response.mjs";
 import videoArchive from "../lib/video-archive.cjs";
 import { decodeQuizAudioUpload } from "../lib/quiz-audio-upload.mjs";
-import { buildQuizBankAttempt, gradeQuizBankAttempt, normalizeQuizBankSheet } from "../lib/quizbank-attempt.mjs";
+import { buildQuizBankAttempt, gradeQuizBankAttempt, quizBankRevision, normalizeQuizBankSheet } from "../lib/quizbank-attempt.mjs";
 
 import english from "../lib/quiz-english.cjs";
 
 const actions = {
   GET: new Set(["catalog", "getStudyQuiz", "getQuiz", "getItalianAudio", "getBengaliAudio", "getTTS"]),
-  POST: new Set(["getFigureVideo","playFigureCut","getQuizVideo", "createQuizVideoUpload", "uploadQuizVideoChunk", "confirmQuizVideoUpload", "deleteQuizVideo", "cleanupQuizVideo", "saveQuizVideoThumbnail", "deleteQuizVideoThumbnail", "getQuizTheory", "getQuizTheoryAudio", "refreshQuizSession", "checkQuiz", "getQuizAudioStatus", "getQuizAudioBlob", "getQuizAudioPlayback", "saveQuizAudio"])
+  POST: new Set(["getFigureVideo","playFigureCut","getQuizVideo", "createQuizVideoUpload", "uploadQuizVideoChunk", "confirmQuizVideoUpload", "deleteQuizVideo", "cleanupQuizVideo", "saveQuizVideoThumbnail", "deleteQuizVideoThumbnail", "getQuizTheory", "getQuizTheoryAudio", "refreshQuizSession", "checkQuiz", "checkQuizAnswer", "getQuizAudioStatus", "getQuizAudioBlob", "getQuizAudioPlayback", "saveQuizAudio"])
 };
 
 const withContentTokens = rows => rows.map(row => ({ ...row, audioIdentityToken: quizBankContentToken(row) }));
@@ -40,12 +40,21 @@ export default async function handler(req, res) {
     // Standalone word TTS has no archive identity; question TTS must pass the row guard.
     if (data.action === "getTTS" && !data.questionId) return await serveQuizBankMedia({ action: data.action, text: data.text }, res);
     const upload = data.action === "saveQuizAudio" ? decodeQuizAudioUpload(data) : null;
-    const isAttempt = data.action === "getQuiz" || data.action === "checkQuiz";
+    const isAttempt = data.action === "checkQuizAnswer" || data.action === "getQuiz" || data.action === "checkQuiz";
     const sheet = isAttempt ? normalizeQuizBankSheet(data.chapters) : Number(data.chapters);
     if (data.action === "getStudyQuiz" && (!Number.isInteger(sheet) || sheet < 1 || sheet > 50)) {
       return res.status(400).json({ error: "quizbank_invalid_sheet" });
     }
     const bank = await loadQuizBank();
+    if (data.action === "checkQuizAnswer") {
+      const rows = bank.sheets[sheet-1];
+      const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+      if (body?.quizbankRevision !== quizBankRevision(rows)) return contentChanged(res);
+      const item = Array.isArray(data.answers) && data.answers.length === 1 && data.answers[0];
+      const row = item && rows.find(q => q.id === item.id);
+      if (!row || ![0,1].includes(item.answer)) return res.status(400).json({error:"quizbank_invalid_answers"});
+      return res.status(200).json({correct:item.answer === Number(row.correct), ...renewed});
+    }
     let audioIndex, missingVideos;
     if (req.query?.mediaIndex === "1" && ["getQuiz", "getStudyQuiz"].includes(data.action)) {
       const controller = new AbortController();
@@ -66,7 +75,7 @@ export default async function handler(req, res) {
       }
     }
     if (data.action === "getQuiz") {
-      const attempt = buildQuizBankAttempt(withContentTokens(bank.sheets[sheet - 1]));
+      const attempt = buildQuizBankAttempt(withContentTokens(bank.sheets[sheet - 1]), role);
       return res.status(200).json({ ok: true, sheet, role, canUploadAudio, isAdmin: canUploadAudio,
         ...(canUploadVideo ? {masterDrive:true} : {}),
         source: "quizbank", mode: "default", title: `QuizBank · Scheda ${sheet}`, timerMinutes: 20,

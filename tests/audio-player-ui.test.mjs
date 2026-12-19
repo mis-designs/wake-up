@@ -50,8 +50,8 @@ test("legacy black states cannot replace the transparent player surface", () => 
   assert.match(styles, /\.quiz-audio-explanation\.is-error,\s*\.study-explanation-player\.is-error\s*\{[\s\S]*?background:\s*transparent;/u);
 });
 
-test("the speed selector slows to 0.8x first and then advances to 2x", () => {
-  assert.match(quizScript, /const SHARED_AUDIO_SPEED_STEPS = \[1, 0\.8, 1, 1\.25, 1\.5, 2\];/u);
+test("live Quiz uses the AllBooks sequence while Study retains slow playback", () => {
+  assert.match(quizScript, /const SHARED_AUDIO_SPEED_STEPS = \[1, 1\.25, 1\.5, 2\];/u);
   assert.match(quizScript, /let sharedAudioSpeedStep = 0;[\s\S]*?function cycleSharedAudioSpeed\(\)[\s\S]*?sharedAudioSpeedStep = \(sharedAudioSpeedStep \+ 1\) % SHARED_AUDIO_SPEED_STEPS\.length;[\s\S]*?formatSharedAudioSpeed\(sharedAudioSpeedValue\)/u);
   assert.match(studyScript, /const EXPLANATION_AUDIO_SPEED_STEPS = \[1, 0\.8, 1, 1\.25, 1\.5, 2\];/u);
   assert.match(studyScript, /speedStep: 0,[\s\S]*?function changeExplanationSpeed\(controls\)[\s\S]*?controls\.speedStep = \(controls\.speedStep \+ 1\) % EXPLANATION_AUDIO_SPEED_STEPS\.length;/u);
@@ -70,7 +70,7 @@ test("Quiz speed clicks update real playback rate and localized labels through t
   const format = quizScript.match(/function formatSharedAudioSpeed\([^]*?\n\}/u)[0];
   const cycle = quizScript.match(/function cycleSharedAudioSpeed\([^]*?\n\}/u)[0];
   vm.runInNewContext([steps,format,cycle].join('\n'),context);
-  for (const expected of speedClicks) {
+  for (const expected of [1.25,1.5,2,1,1.25,1.5,2,1]) {
     context.cycleSharedAudioSpeed();
     assert.equal(context.sharedAudio.playbackRate,expected);
     assert.equal(context.sharedAudioSpeed.textContent,`${String(expected).replace('.',',')}×`);
@@ -78,7 +78,7 @@ test("Quiz speed clicks update real playback rate and localized labels through t
   }
   context.sharedAudioSpeed = null;
   context.cycleSharedAudioSpeed();
-  assert.equal(context.sharedAudio.playbackRate,0.8);
+  assert.equal(context.sharedAudio.playbackRate,1.25);
 });
 
 test("Study speed clicks stay synchronized and never alter a different question's audio", () => {

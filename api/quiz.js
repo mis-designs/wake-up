@@ -1,7 +1,7 @@
 import { studyWordCounts } from "../lib/study-word-counts.mjs";
-import { topicImages, serveTopicPhoto } from "../lib/study-topic-images.mjs";
+import { topicImages, serveTopicPhoto, quizDictionaryPhotos } from "../lib/study-topic-images.mjs";
 import { studyChapters, studyPage, studySelection, studyTopicVideoRow, allAudioIdentity } from "../lib/all-study.mjs";
-import { figureVideoPractice, drawAllQuiz, allQuizClaims, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
+import { figureVideoPractice, drawAllQuiz, allQuizClaims, allQuizWithHints, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
 import figureVideos from '../lib/figure-video.cjs';
 import crypto from "crypto";
 import { gallerySnapshot, resolveGalleryRow, invalidateGallery } from '../lib/video-gallery.mjs';
@@ -1364,6 +1364,20 @@ export default async function handler(req, res) {
     }
 
 
+    if (req.method === "POST" && (action === "quizPhotoIndex" || action === "quizPhoto")) {
+      const session = verifySignedToken(quizSessionToken, {phone, deviceId, purpose:"quiz"});
+      if (!session.ok && !verifySignedToken(quizSessionToken, {phone, deviceId, purpose:"quizbank"}).ok)
+        return res.status(401).json({error:"quiz_session_expired"});
+      res.setHeader("Cache-Control", "private, no-store");
+      const photos = await quizDictionaryPhotos();
+      if (action === "quizPhotoIndex") {
+        return res.status(200).json({images:photos.map(({id,italian,bangla}) => ({id,italian,bangla}))});
+      }
+      const photo = photos.find(item => item.id === questionId);
+      if (!photo) return res.status(404).json({error:"photo_unavailable"});
+      return await serveTopicPhoto(photo,res);
+    }
+
     if (action === "getStudyTopicImages" || action === "getStudyTopicPhoto") {
       if (req.method !== "POST") return res.status(405).json({error: "method_not_allowed"});
       const proof = verifySignedToken(accessToken, {phone, deviceId, purpose: "access"});
@@ -1465,7 +1479,8 @@ export default async function handler(req, res) {
           .map(({id, question, figure, chapter}) => ({id, question, figure, chapter, hasSharedAudioSource: true}))
       };
       const session = createSignedToken({phone, deviceId, purpose:"quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(result.quiz)});
-      return res.status(200).json({...result, quiz:englishRows(result.quiz,access.role,req.query?.quizLanguage),
+      const visibleQuiz = englishRows(result.quiz, access.role, req.query?.quizLanguage);
+      return res.status(200).json({...result, ...(action === "getQuiz" ? allQuizWithHints(visibleQuiz, access.role) : {quiz:visibleQuiz}),
         canUploadAudio, ...(canUploadAudio ? {masterDrive:true} : {}),
         ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
     }
@@ -1592,7 +1607,8 @@ export default async function handler(req, res) {
         phone,
         deviceId,
         purpose: "quiz",
-        claims: allQuiz ? { catalog: "all", drawIds: previous.payload.drawIds, revision: previous.payload.revision } : {},
+        claims: allQuiz ? { catalog: "all", drawIds: previous.payload.drawIds, revision: previous.payload.revision } :
+          ((previous.ok || previous.signatureValid) && previous.payload?.drawIds ? {drawIds: previous.payload.drawIds} : {}),
         ttlMs: modeConfig?.sessionTtlMs || QUIZ_SESSION_TOKEN_TTL_MS,
         role: access.role === "admin" ? "admin" : "user"
       });
@@ -1645,7 +1661,8 @@ export default async function handler(req, res) {
         const quiz = drawAllQuiz(chapters, shuffleQuestions);
         const session = createSignedToken({ phone, deviceId, purpose: "quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(quiz) });
         const title = !chapters ? "All Quiz · Mix" : String(chapters).includes(",") ? "All Quiz · Multi" : "All Quiz · Cap. " + chapters;
-        return res.status(200).json({ quiz: englishRows(quiz, access.role, req.query?.quizLanguage), title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
+        const visibleQuiz = englishRows(quiz, access.role, req.query?.quizLanguage);
+        return res.status(200).json({ ...allQuizWithHints(visibleQuiz, access.role), title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
           ...masterDriveAccess(access,phone,deviceId,accessToken),
           ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
       }
@@ -1669,6 +1686,7 @@ export default async function handler(req, res) {
         phone,
         deviceId,
         purpose: "quiz",
+        claims: {drawIds: quizForClient.map(row => String(row.id))},
         ttlMs: sessionTtlMs,
         role: admin ? "admin" : "user"
       });
@@ -2101,6 +2119,24 @@ export default async function handler(req, res) {
         ...data,
         translationSource: "automatic"
       } : data);
+    }
+
+    if (req.method === "POST" && action === "checkQuizAnswer") {
+      const session = verifySignedToken(quizSessionToken, { phone, deviceId, purpose:"quiz" });
+      if (!session.ok) return res.status(401).json({error:"quiz_session_expired"});
+      res.setHeader("Cache-Control", "private, no-store");
+      const item = Array.isArray(answers) && answers.length === 1 && answers[0];
+      if (!item || ![0,1].includes(item.answer) || !["number","string"].includes(typeof item.id) ||
+        !session.payload.drawIds?.some(id => String(id) === String(item.id))) {
+        return res.status(400).json({error:"invalid_draw_answers"});
+      }
+      const row = session.payload.catalog === "all" ? issuedAllQuizRow(session.payload,item.id) :
+        LOCAL_MAGIC_BOOK_ROWS.find(q => String(q.id) === String(item.id)) ||
+        LOCAL_EXAM_ROWS.find(q => String(q.id) === String(item.id));
+      if (!row) return res.status(409).json({error:"all_quiz_updated"});
+      const correct = session.payload.catalog === "all" ? Number(row.correct) === item.answer :
+        gradeLocalQuiz(answers).results[0].correct;
+      return res.status(200).json({correct});
     }
 
     if (req.method === "POST" && action === "checkQuiz") {

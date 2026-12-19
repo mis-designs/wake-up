@@ -11,7 +11,8 @@ test("Android WebView is detected before the responsive stylesheet paints", () =
 
   for (const page of [index, quiz]) {
     assert.match(page, /android-webview-mode\.js\?v=7-native-only/u);
-    assert.match(page, /mobile-experience\.css\?v=4-admin-scroll/u);
+    if (page === index) assert.match(page, /mobile-experience\.css\?v=4-admin-scroll/u);
+    else assert.match(page, /quiz-surface\.css\?v=2-start[\s\S]+quiz-workspace\.css\?v=1-allbooks/u);
   }
 
   assert.match(marker, /classList\.add\("android-webview"\)/u);

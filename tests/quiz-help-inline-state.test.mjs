@@ -29,27 +29,63 @@ function element() {
 function renderer() {
   let question = { id: "first", question: "Prima domanda" };
   const pending = new Map();
-  const nodes = Object.fromEntries(["workspace", "wordDetail", "wordsList", "translationText", "translationStatus", "questionText", "questionArea", "questionScroller"].map(key => [key, element()]));
+  const nodes = Object.fromEntries(["workspace", "wordDetail", "wordsList", "allWordsButton", "translationText", "translationStatus", "questionText", "questionArea", "questionScroller"].map(key => [key, element()]));
   nodes.questionScroller.scrollTop = 0;
   nodes.questionScroller.clientHeight = 400;
   nodes.questionScroller.getBoundingClientRect = () => ({ top: 100 });
   nodes.workspace.getBoundingClientRect = () => ({ top: 200 });
   nodes.workspace.querySelector = () => ({ focus() {} });
   const context = vm.createContext({
-    ...nodes, context: {}, document: { activeElement: null },
-    isNativeQuiz: false, phoneHelpQuery: { matches: true }, desktopHelp: null,
+    ...nodes, el:element, toggles:[element(),element()], matchMedia:()=>({matches:false}), document: { activeElement: null,createElement:element,querySelector:()=>nodes.questionScroller },
+
     window: { matchMedia: () => ({ matches: false }) },
-    currentQuestion: () => question,
+    normalize: s => s.toLowerCase(), currentQuestion: () => question,
     getQuestionHelp: row => new Promise((resolve, reject) => pending.set(row.id, { resolve, reject })),
     usableBanglaTranslation: value => value || "",
-    setHelpFullscreen() {}, hasBlockingQuizLayer: () => false,
-    stopWordAudio() {}, renderContext() {}, renderWords() {}, console: { warn() {} }
+
+    stopWordAudio() {}, console: { warn() {} }
   });
-  const start = source.indexOf("  async function render()");
-  const end = source.indexOf('  questionText?.addEventListener("click"', start);
-  vm.runInContext("let requestId = 0;\n" + source.slice(start, end), context);
+  const start = source.indexOf("  function getShortKeywordBangla(");
+  const end = source.indexOf('  questionText.addEventListener("click"', start);
+  const speech = source.slice(source.indexOf("  function keywordSpeech("), source.indexOf("  async function playKeyword("));
+  vm.runInContext("let requestId = 0;\n" + speech + source.slice(start, end), context);
   return { context, nodes, pending, select(id) { question = { id, question: id }; } };
 }
+
+test("the group player reads the displayed keywords and clears on question change", async () => {
+  const { context, nodes, pending, select } = renderer();
+  const group = nodes.allWordsButton;
+  const spoken = [];
+  context.playKeyword = (word, button) => {
+    assert.equal(button, group);
+    spoken.push(word.ttsBn);
+  };
+  const first = context.render();
+  const words = [{italian:"non", bangla:"না"}, {italian:"strada", bangla:"রাস্তা"}];
+  pending.get("first").resolve({ words });
+  await first;
+  assert.equal(group.classList.contains("hidden"), false);
+  group.onclick();
+  context.renderWords(words, "রেকর্ড");
+  group.onclick();
+  assert.deepEqual(spoken, ["না রাস্তা", "রেকর্ড"]);
+  select("second");
+  const next = context.render();
+  assert.equal(group.onclick, null);
+  assert.equal(group.classList.contains("hidden"), true);
+  pending.get("second").resolve({ words: [] });
+  await next;
+  assert.equal(group.classList.contains("hidden"), true);
+  assert.equal(group.onclick, null);
+});
+
+test("long keyword audio fits the TTS limit without losing words", () => {
+  const { context } = renderer();
+  const text = "রাস্তা ".repeat(170).trim();
+  const parts = context.speechParts(text);
+  assert.ok(parts.length > 1 && parts.every(part => part.length <= 500));
+  assert.equal(parts.join(" "), text);
+});
 
 test("changing question clears old content and late translations cannot replace the current one", async () => {
   const { context, nodes, pending, select } = renderer();
@@ -98,66 +134,30 @@ test("failed help can be retried and does not strand the inline panel in loading
   assert.equal(nodes.translationText.textContent, "Available translation");
 });
 
-test("browser phones open inline, reveal resolved content and never request fullscreen", async () => {
-  const { context, nodes, pending } = renderer();
-  const fullscreen = [];
-  context.setHelpFullscreen = value => fullscreen.push(value);
+test("opening twice doesn't close the reader or start another request", async () => {
+  const {context,nodes,pending} = renderer();
+  nodes.workspace.classList.add("hidden");
   context.open();
-  assert.deepEqual(fullscreen, [false]);
-  assert.equal(nodes.questionArea.classList.contains("has-web-help"), true);
-  assert.equal(nodes.questionText.attributes["aria-expanded"], "true");
-  const before = nodes.questionScroller.scrollTop;
-  pending.get("first").resolve({ translation: "Resolved" });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.ok(nodes.questionScroller.scrollTop > before);
+  const first = pending.get("first");
+  context.open();
+  assert.ok(first);
+  assert.equal(first,pending.get("first"));
+  assert.equal(nodes.workspace.attributes["aria-hidden"],"false");
+  assert.ok(context.toggles.every(t=>t.attributes["aria-expanded"]==="true"));
+  first.resolve({translation:"ভাষা",words:[{italian:"strada",bangla:"রাস্তা"}]});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(nodes.translationText.textContent,"ভাষা");
+  assert.equal(nodes.wordsList.children.length,1);
+  assert.equal(nodes.wordsList.children[0].children[1].textContent,"রাস্তা");
+});
+
+test("in short windows the reading pane scrolls without moving the answer bar", () => {
+  const {context,nodes}=renderer();
+  context.matchMedia=()=>({matches:true});
+  nodes.questionScroller.getBoundingClientRect=()=>({top:100,bottom:245});
+  nodes.workspace.classList.add("hidden");
+  context.open();
+  assert.equal(nodes.questionScroller.scrollTop,100);
   context.close();
-  assert.equal(nodes.questionArea.classList.contains("has-web-help"), false);
-});
-
-test("late help does not scroll after closing or after a manual scroll", async () => {
-  for (const close of [true, false]) {
-    const { context, nodes, pending } = renderer();
-    context.open();
-    if (close) context.close();
-    else nodes.questionScroller.scrollTop += 50;
-    const before = nodes.questionScroller.scrollTop;
-    pending.get("first").resolve({ translation: "Resolved" });
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(nodes.questionScroller.scrollTop, before);
-  }
-});
-
-test("installed Android phone keeps its fullscreen owner and no browser layout", async () => {
-  const { context, nodes, pending } = renderer();
-  context.isNativeQuiz = true;
-  const fullscreen = [];
-  context.setHelpFullscreen = value => fullscreen.push(value);
-  context.open();
-  pending.get("first").resolve({ translation: "Resolved" });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(fullscreen, [true]);
-  assert.equal(nodes.questionArea.classList.contains("has-web-help"), false);
-  assert.equal(nodes.questionScroller.scrollTop, 0);
-});
-
-test("real keyword text opens and closes its meaning in the same panel", () => {
-  const wordsList = element(), wordDetail = element();
-  const context = vm.createContext({
-    wordsList, wordDetail, desktopHelp: null, stopWordAudio() {}, playBanglaWord() {},
-    document: { createElement: element },
-    window: { MagicItalianDisplay: { initialUppercase: text => text || "" } }
-  });
-  vm.runInContext(source.slice(source.indexOf("  function showWordDetail("), source.indexOf("  async function render()")), context);
-  context.renderWords([{ italian: "Carreggiata", bangla: "রাস্তা", simpleIt: "Parte della strada", simpleBn: "রাস্তার অংশ" }]);
-  const chip = wordsList.children[0];
-  assert.equal(chip.children[0].textContent, "Carreggiata");
-  assert.equal(chip.children.length, 1);
-  chip.click();
-  assert.equal(chip.attributes["aria-expanded"], "true");
-  assert.equal(wordDetail.classList.contains("hidden"), false);
-  assert.equal(wordDetail.scrollOptions.block, "nearest");
-  assert.equal(wordDetail.children[2].textContent, "রাস্তার অংশ");
-  chip.click();
-  assert.equal(chip.attributes["aria-expanded"], "false");
-  assert.equal(wordDetail.classList.contains("hidden"), true);
+  assert.equal(nodes.questionScroller.scrollTop,0);
 });

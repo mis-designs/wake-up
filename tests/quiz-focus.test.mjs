@@ -11,35 +11,29 @@ function classes(...initial) {
 }
 function source(name, end) { return script.slice(script.indexOf(`function ${name}`), script.indexOf(end, script.indexOf(`function ${name}`))); }
 
-test('live Quiz retains web artwork with native-only text answers and shared help semantics', () => {
-  assert.match(html,/class="quiz-page quiz-focus"/);
-  for(const id of ['vero','falso']) {
-    const button = html.match(new RegExp(`<button id="${id}"[^>]*>[\\s\\S]*?</button>`))[0];
-    assert.match(button,/<img class="quiz-web-only"/);
-    assert.match(button,/aria-pressed="false"/);
+test('the same quiz, help and actions are served on web and Android',()=>{
+  assert.match(html, /<body class="quiz-workspace"/);
+  assert.match(html, /id="question" role="button" tabindex="0" aria-controls="quiz-help-workspace"/);
+  for (const id of ["vero","falso","quiz-help-toggle","text-size-decrease","text-size-increase"]) {
+    assert.equal(html.split('id="'+id+'"').length,2);
   }
-  assert.match(html,/id="quiz-audio-artwork" class="quiz-audio-artwork quiz-web-only"/);
-  assert.match(read('mystyle.css'),/html\.android-webview \.quiz-page \.quiz-web-only \{ display: none; \}/);
-  assert.match(html,/data-help-close aria-label="Chiudi traduzione">\s*<svg/);
-  assert.ok(html.indexOf('id="quiz-help-translation-text"') < html.indexOf('id="quiz-help-word-detail"'));
-  assert.ok(html.indexOf('id="quiz-help-word-detail"') < html.indexOf('id="quiz-help-words"'));
-  assert.match(help,/addEventListener\("magicbook:quiz-question-change", close\)/);
-  assert.match(help,/new MutationObserver\(\(\) => \{\s*if \(!workspace.classList.contains\("hidden"\)\) close\(\)/);
-  assert.match(script,/function showQuestion\(\) \{[\s\S]*?dispatchEvent\(new Event\("magicbook:quiz-question-change"\)\)/);
+  assert.match(script,/function showQuestion\(\)[^]*?magicbook:quiz-question-change[^]*?QuizWorkspace\.show[^]*?magicbook:quiz-question-ready/);
+  assert.match(help,/magicbook:quiz-question-ready[^]*?void render\(\)/);
+  assert.doesNotMatch(help,/setHelpFullscreen|MagicQuizDesktopHelp/);
 });
 
 test('answered status and current question remain independent, with semantic state', () => {
-  const dots = Array.from({length:4},()=>({classList:classes(),attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},scrollIntoView(o){this.scroll=o;}}));
-  const ctx = vm.createContext({current:0, answers:[{answer:0},{answer:1},{answer:null}], document:{querySelectorAll:()=>dots},window:{matchMedia:()=>({matches:true})}});
+  const dots = Array.from({length:4},()=>({classList:classes(),attrs:{},getBoundingClientRect:()=>({left:210,right:244,width:34}),toggleAttribute(k,on){if(on)this.attrs[k]='';else delete this.attrs[k];},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},scrollIntoView(o){this.scroll=o;}}));
+  const ctx = vm.createContext({current:0, answers:[{answer:0},{answer:1},{answer:null}], document:{querySelectorAll:()=>dots,getElementById:()=>({clientWidth:190,scrollLeft:0,getBoundingClientRect:()=>({left:0,right:190}),scrollTo:o=>dots[0].scroll=o})},window:{QuizWorkspace:{paintDot(){}},matchMedia:()=>({matches:true})}});
   vm.runInContext(source('updateProgressBar','function updateFinishButtonState'),ctx);
   ctx.updateProgressBar();
   assert.ok(dots[0].classList.contains('progress-dot--answered'));
   assert.ok(dots[0].classList.contains('progress-dot--current'));
   assert.equal(dots[0].attrs['aria-current'],'step');
-  assert.match(dots[0].attrs['aria-label'],/risposta data/);
+  assert.match(dots[0].attrs['aria-label'],/già risposta, attuale/);
   assert.ok(dots[2].classList.contains('progress-dot--unanswered'));
   assert.ok(dots[3].classList.contains('progress-dot--unanswered'));
-  assert.equal(dots[0].scroll.behavior,'instant');
+  assert.equal(dots[0].scroll.behavior,'auto');
   ctx.current=2; ctx.updateProgressBar();
   assert.equal(dots[0].attrs['aria-current'],undefined);
   assert.ok(dots[0].classList.contains('progress-dot--answered'));
@@ -53,7 +47,7 @@ function backFixture(native) {
   let helpOpen = false, exits = 0, focus = 0, pushes = 0;
   const history = {state:null,pushState(state){this.state=state;pushes++;}};
   const ctx=vm.createContext({history,location:{href:'https://fixture.invalid/quiz'},Event,
-    document:{documentElement:{classList:root},body:{classList:body},getElementById:()=>({getAttribute:()=>String(!helpOpen)})},
+    document:{documentElement:{classList:root},body:{classList:body},getElementById:id=>id==="quiz-help-workspace"?{getAttribute:()=>String(!helpOpen)}:null},
     window:{addEventListener:(n,fn)=>listeners[n]=fn,dispatchEvent:e=>events.push(e.type)},
     modal,modalCancel:{style:{display:'block'}},modalConfirm:{focus(){focus++;}},explanationModal:{classList:classes('hidden')},
     closeModal:r=>closes.push(r),closeExplanation(){},exitQuiz:()=>{exits++;}
