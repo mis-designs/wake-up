@@ -88,7 +88,7 @@ test("API traffic bypasses the worker and HTML remains network-first", async () 
 
 test("Cache Storage failures never break an online versioned resource", async () => {
   const h = harness({ cacheBroken: true });
-  const response = await h.dispatch("/learning-sync.js?v=6-local-review");
+  const response = await h.dispatch("/learning-sync.js?v=7-queue-pause");
   assert.equal(response.status, 200);
   assert.equal(h.requests.length, 1);
 });

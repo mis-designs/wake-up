@@ -48,8 +48,25 @@ const require = createRequire(import.meta.url);
 const classroom = require('../lib/classroom.cjs');
 const classroomTopics = createWorkCache({maxEntries:128,ttlMs:5*60*1000});
 const quizVideo = require('../lib/quiz-video.cjs');
+const videoArchive = require('../lib/video-archive.cjs');
 const {englishRows} = require('../lib/quiz-english.cjs');
 const masterAdmin = require('../lib/master-admin.cjs');
+// Only an authenticated learner's issued rows can receive negative hints.
+// The shared folder lookup has its own deadline. Never hold a quiz for it.
+async function learnerVideoIndex(req, access, rows, claims) {
+  if (req.aborted || req.query?.mediaIndex !== "1" || access.role !== "user" || !rows.length) return {};
+  try {
+    const source = claims ? rows.map(row => issuedAllQuizRow(claims, row.id)) : rows;
+    const missingVideos = await withOperationalTimeout(videoArchive.missingQuizVideos(source), {
+      service: "quiz_video_index", timeoutMs: 350
+    });
+    return missingVideos?.ids.length && !req.aborted ? { missingVideos } : {};
+  } catch {
+    // Unknown availability: the normal per-question lookup stays enabled.
+    return {};
+  }
+}
+
 function masterDriveAccess(access, phone, deviceId, accessToken) {
   return access.role === 'admin' && isQuizVideoMaster({phone,deviceId,accessToken:access.accessToken || accessToken})
     ? {masterDrive:true} : {};
@@ -1478,9 +1495,11 @@ export default async function handler(req, res) {
         quiz: (draw || shuffleQuestions(selection.rows).slice(0, 30))
           .map(({id, question, figure, chapter}) => ({id, question, figure, chapter, hasSharedAudioSource: true}))
       };
-      const session = createSignedToken({phone, deviceId, purpose:"quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(result.quiz)});
+      const claims = allQuizClaims(result.quiz);
+      const session = createSignedToken({phone, deviceId, purpose:"quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims});
       const visibleQuiz = englishRows(result.quiz, access.role, req.query?.quizLanguage);
       return res.status(200).json({...result, ...(action === "getQuiz" ? allQuizWithHints(visibleQuiz, access.role) : {quiz:visibleQuiz}),
+        ...await learnerVideoIndex(req, access, result.quiz, claims),
         canUploadAudio, ...(canUploadAudio ? {masterDrive:true} : {}),
         ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
     }
@@ -1659,10 +1678,12 @@ export default async function handler(req, res) {
 
       if (allQuiz) {
         const quiz = drawAllQuiz(chapters, shuffleQuestions);
-        const session = createSignedToken({ phone, deviceId, purpose: "quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims: allQuizClaims(quiz) });
+        const claims = allQuizClaims(quiz);
+        const session = createSignedToken({ phone, deviceId, purpose: "quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims });
         const title = !chapters ? "All Quiz · Mix" : String(chapters).includes(",") ? "All Quiz · Multi" : "All Quiz · Cap. " + chapters;
         const visibleQuiz = englishRows(quiz, access.role, req.query?.quizLanguage);
         return res.status(200).json({ ...allQuizWithHints(visibleQuiz, access.role), title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
+          ...await learnerVideoIndex(req, access, quiz, claims),
           ...masterDriveAccess(access,phone,deviceId,accessToken),
           ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
       }
@@ -1693,6 +1714,7 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
+        ...await learnerVideoIndex(req, access, quiz),
         isAdmin: admin,
         ...masterDriveAccess(access,phone,deviceId,accessToken),
         mode: modeConfig?.mode || "default",
@@ -1775,6 +1797,7 @@ export default async function handler(req, res) {
         chapter,
         count: quiz.length,
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
+        ...await learnerVideoIndex(req, access, quiz),
         canPracticeStudyChapter: true,
         ...masterDriveAccess(access,phone,deviceId,accessToken),
         quizSessionToken: quizSession.token,

@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v452-quiz-workspace";
+const CACHE_NAME = "magicbook-pwa-v453-sync-video";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/android-home-compact.css?v=8",
@@ -146,7 +146,7 @@ const STATIC_ASSETS = [
   "/screen-protection.css?v=1.1.0",
   "/offline-notice.css?v=1.0.0",
   "/offline-notice.js?v=1.1.0",
-  "/learning-sync.js?v=6-local-review&media=2",
+  "/learning-sync.js?v=7-queue-pause&media=2",
   "/italian-display.js?v=1",
   "/audio-focus.js?v=1-resumable-tts",
   "/app-popup.js?v=2",
@@ -174,14 +174,14 @@ const STATIC_ASSETS = [
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=3",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=105-master-panorama&art=2e0d6787e201&media=2&scene=1",
+  "/study-quiz.js?v=105-master-panorama&art=2e0d6787e201&media=2&scene=1&index=1",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight-paths1",
   "/figure-study-catalog.mjs?v=2",
   "/figure-study-data.mjs?v=2",
   "/figure-study-notes.mjs?v=1",
   "/quiz-audio-identity.js?v=2-live-catalog-reconcile",
-  "/quiz.js?v=20261219-admin-dot",
+  "/quiz.js?v=20261219-admin-dot&index=1",
   "/icons/help-ascolta.webp",
   "/icons/help-ascolta-still.webp",
   "/icons/help-bangla-flag.webp",

@@ -6,6 +6,8 @@ import { getFigureDetail } from "../figure-catalog.mjs";
 import { createHash, createHmac } from "node:crypto";
 import master from "../lib/master-admin.cjs";
 import topicVideoService from "../lib/quiz-video.cjs";
+import videoArchive from "../lib/video-archive.cjs";
+import { S3Client } from "@aws-sdk/client-s3";
 import videoFixture from "./fixtures/video-r2.cjs";
 import { studyWordCounts } from "../lib/study-word-counts.mjs";
 import { allAudioIdentity, studyChapters, studyPage } from "../lib/all-study.mjs";
@@ -25,6 +27,93 @@ async function request(attrs, accessToken, method = "GET", quizSessionToken = ""
     [method==="GET"?"query":"body"]:{phone,deviceId,...attrs}},res);
   return res;
 }
+test("one complete video index covers repeated learner draws and study, never anonymous or admin requests", async t => {
+  for (const suffix of ["ACCOUNT_ID", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY"]) {
+    const key = "QUIZ_VIDEO_R2_" + suffix, old = process.env[key];
+    process.env[key] = "fixture";
+    t.after(() => old === undefined ? delete process.env[key] : process.env[key] = old);
+  }
+  videoArchive.invalidate("quiz");
+  t.after(() => videoArchive.invalidate("quiz"));
+  const reads = [];
+  t.mock.method(S3Client.prototype, "send", async command => {
+    reads.push(command.input.Prefix);
+    return { IsTruncated: false, CommonPrefixes: [] };
+  });
+  t.mock.method(globalThis, "fetch", async () => Response.json({success: true, Quiz_bank: 1}));
+  const base = { action: "getStudyQuiz", chapters: "1", mediaIndex: "1" };
+  const user = token("user");
+  assert.equal((await request({ ...base, action: "getAllStudyPage" }, "")).code, 401);
+  assert.equal((await request(base, token("admin", true))).data.missingVideos, undefined);
+  assert.equal((await request({ ...base, mediaIndex: undefined }, user)).data.missingVideos, undefined);
+  assert.deepEqual(reads, []);
+  for (const options of [{}, { action: "getAllStudyPage" }, ...["", "exam80", "allquiz", "allstudy"].map(mode => ({ action: "getQuiz", mode }))]) {
+    const res = await request({ ...base, ...options }, user);
+    assert.equal(res.code, 200, JSON.stringify(options));
+    assert.ok(res.data.quiz.length > 0);
+    assert.deepEqual(res.data.missingVideos?.ids, res.data.quiz.map(q => q.id), JSON.stringify(options));
+    assert.ok(res.data.missingVideos.ttlMs > 0 && res.data.missingVideos.ttlMs <= 60000);
+    assert.deepEqual(Object.keys(res.data.missingVideos).sort(), ["ids", "ttlMs"]);
+    if (options.action === "getQuiz") assert.ok(res.data.quiz.every(q => q.correct === undefined));
+  }
+  assert.deepEqual(reads, ["xyz3d/quiz-v1/"]);
+  videoArchive.invalidate("quiz");
+  t.mock.method(videoArchive, "missingQuizVideos", async () => { throw Error("index unavailable"); });
+  const fallback = await request(base, user);
+  assert.equal(fallback.code, 200);
+  assert.equal(fallback.data.missingVideos, undefined);
+});
+
+test("a slow media list cannot hold the learner's quiz open", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let release;
+  const started = Promise.withResolvers();
+  t.mock.method(videoArchive, "missingQuizVideos", () => new Promise(resolve => {
+    release = resolve;
+    started.resolve();
+  }));
+  const pending = request({ action: "getStudyQuiz", chapters: "1", mediaIndex: "1" }, token("user"));
+  await started.promise;
+  t.mock.timers.tick(350);
+  const result = await pending;
+  assert.equal(result.code, 200);
+  assert.equal(result.data.missingVideos, undefined);
+  release({ ids: [result.data.quiz[0].id], ttlMs: 60000 });
+  await new Promise(setImmediate);
+  assert.equal(result.data.missingVideos, undefined);
+});
+
+test("visible questions skip only confirmed absences, including repeated mounts, until expiry", async () => {
+  let now = 0;
+  const calls = [];
+  const window = { addEventListener() {} };
+  const document = { createElement: () => ({ isConnected: true, setAttribute() {}, addEventListener() {}, removeEventListener() {} }) };
+  class IntersectionObserver {
+    constructor(callback) { this.callback = callback; }
+    observe() { this.callback([{ isIntersecting: true }]); }
+    disconnect() {}
+  }
+  runInNewContext(readFileSync(new URL("../quiz-video.js", import.meta.url), "utf8"), {
+    window, document, IntersectionObserver, AbortController, setTimeout, clearTimeout, queueMicrotask,
+    Date: { now: () => now }
+  });
+  const video = window.MagicQuizVideo;
+  const rows = Array.from({length: 30}, (_, id) => ({ id, question: "Test " + id }));
+  video.applySheetIndex(rows, { ids: rows.slice(1).map(q => q.id), ttlMs: 2000 });
+  const mount = question => video.createButton({ question, isCurrent: () => true,
+    request: async () => { calls.push(question.id); return { available: true }; } });
+  rows.forEach(mount);
+  await new Promise(setImmediate);
+  rows.forEach(mount);
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, [0]);
+  now += 2001;
+  mount(rows[1]);
+  mount({ ...rows[2] });
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, [0, 1, 2]);
+});
+
 test("study vocabulary opens inside Magic Book and only a verified master can request a page", async t => {
   const html = readFileSync(new URL("../study-quiz.html", import.meta.url), "utf8");
   assert.match(html, /<button[^>]+data-open-study-words="capitoli"/);

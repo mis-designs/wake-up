@@ -1,6 +1,6 @@
 import { buildLearningInsights } from "./learning-analytics.mjs";
 import { validateLearningEvent, verifyLearningAccessToken } from "./learning-sync.mjs";
-import { fetchUpstream } from "./upstream-fetch.mjs";
+import { fetchUpstreamJson } from "./upstream-fetch.mjs";
 
 export const LEARNING_INSIGHTS_SERVER_CONFIG = Object.freeze({
   maxRequestBytes: 384 * 1024,
@@ -83,7 +83,7 @@ export default async function handler(req, res) {
   const localEvents = validLocalAnswerEvents(localValues, auth.userId);
 
   try {
-    const upstream = await fetchUpstream(learningDatabaseUrl, {
+    const { response: upstream, data: upstreamData } = await fetchUpstreamJson(learningDatabaseUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -100,7 +100,6 @@ export default async function handler(req, res) {
       res.setHeader("Retry-After", "5");
       return res.status(503).json({ error: "learning_database_unavailable" });
     }
-    const upstreamData = await upstream.json().catch(() => null);
     if (!upstreamData || upstreamData.success !== true || !Array.isArray(upstreamData.events)) {
       res.setHeader("Retry-After", String(Math.max(1, Number(upstreamData?.retryAfterSeconds) || 5)));
       return res.status(503).json({ error: "learning_database_unavailable" });

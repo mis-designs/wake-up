@@ -816,7 +816,7 @@
         if (studyTopic) query.set("topic", studyTopic);
         if (window.MagicStudyTopic) query.set("layout", "reader");
       }
-      if (QUIZBANK_MODE) query.set("mediaIndex", "1");
+      if (!TRIAL_MODE) query.set("mediaIndex", "1");
       if (!TRIAL_MODE) window.MagicQuizEnglish?.ask(query);
       const data = await fetchStudyJson(`${API}?${query}`, {
         headers: authHeaders(),
@@ -831,9 +831,9 @@
       questions = Array.isArray(data.quiz) ? data.quiz : [];
       if (!TRIAL_MODE) window.MagicQuizEnglish?.bind(questions);
       quizBankContentNoticeShown = false;
+      if (!TRIAL_MODE) window.MagicQuizVideo?.applySheetIndex?.(questions, data.missingVideos);
       if (QUIZBANK_MODE) {
         setQuizBankCapabilities(data);
-        window.MagicQuizVideo?.applySheetIndex?.(questions, data.missingVideos);
         for (const question of questions) {
           const status = data.audioIndex?.[question.id];
           // Admins verify a registered object before offering recording/repair controls.

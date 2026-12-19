@@ -36,6 +36,7 @@ function installTheoryFixture(context) {
 function fixture(path = "/quiz?source=quizbank&scheda=25") {
   const url = new URL(path, "https://practice.invalid"), calls = [], events = [], reviews = [], results = [], errors = [], dialogs = [];
   const context = vm.createContext({ URLSearchParams, URL, console: { log: noop, warn: noop, error: (...args) => errors.push(args) },
+    location: url,
     window: { location: { pathname: url.pathname, search: url.search, href: url.href }, MagicBookLearningSync: {
       generateEventId: () => "session-fixture", enqueueAnswer: async value => events.push(plain(value)),
       saveLocalReview: value => reviews.push(plain(value)) } },
@@ -172,9 +173,16 @@ test("revision conflict preserves answers and produces no result or persistence"
 test("MagicBook route, learning enqueue and graded local review remain active", async () => {
   const h = fixture("/quiz/capitolo-3");
   h.context.response.quiz = [{ id: "cap3_q1", question: "MagicBook fixture", figure: "" }];
+  const indexes = [];
+  h.context.response.missingVideos = { ids: ["cap3_q1"], ttlMs: 2000 };
+  h.context.window.MagicQuizVideo = { reset: noop, applySheetIndex: (rows, index) => indexes.push({ rows, index }) };
   await h.context.loadQuiz(); assert.deepEqual(h.errors, []);
   const url = new URL(h.calls[0].url, "https://practice.invalid");
   assert.equal(url.pathname, "/api/quiz"); assert.equal(url.searchParams.get("chapters"), "3");
+  assert.equal(url.searchParams.get("mediaIndex"), "1");
+  assert.equal(indexes.length, 1);
+  assert.equal(indexes[0].rows, h.context.quiz);
+  assert.deepEqual(indexes[0].index, h.context.response.missingVideos);
   assert.equal(h.context.learningSessionId, "session-fixture");
   h.context.answers[0].answer = 1; h.context.queueLearningAnswer(1);
   await h.context.finishQuiz(true); assert.deepEqual(h.errors, []);
@@ -204,7 +212,8 @@ function audioFixture(quizbank = true) {
   const context = vm.createContext({ Blob, FileReader: Reader, DOMException,
     QUIZBANK_MODE: quizbank, TRIAL_MODE: false, QUIZ_API: quizbank ? "/api/quizbank" : "/api/quiz",
     quiz: [question], current: 0, isAdmin: true, inlineAudioQuestion: question, inlineAudioRecorder: null,
-    quizAudioRecorder: element(), quizAudioAdminTools: element(), quizAudioAdd: element(),
+    quizRecorderTemplate: { content: { firstElementChild: { cloneNode: () => element() } }, after: noop },
+    quizAudioAdminTools: element(), quizAudioAdd: element(),
     quizAudioAddPlus: element(), quizAudioAddEditIcon: element(), quizAudioEditMenu: element(),
     sharedAudioRequestId: 1, sharedAudio: { pause: noop }, audioFocus: { cancelAll: noop },
     setSharedAudioVisibility: noop, setSharedAudioVisualState: noop,
