@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v453-sync-video";
+const CACHE_NAME = "magicbook-pwa-v454-reader-retry";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/android-home-compact.css?v=8",
@@ -58,7 +58,7 @@ const STATIC_ASSETS = [
   "/assets/daisyui.css?v=2-learning-shell",
   "/loading-ui.css?v=4-context",
   "/loading-ui.js?v=2-context",
-  "/style.css?v=77-admin-editor",
+  "/style.css?v=78-reader-retry",
   "/admin-user-editor.css?v=1",
   "/admin-panel.css?v=2-spacing",
   "/web-study-actions.css?v=16-balanced-home",
@@ -160,7 +160,7 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder",
   "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261214-admin-english-paths1&insights=2&masthead=1",
+  "/script.js?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2",
   "/study-quiz.html",
   "/study-word-reader.js?v=1",
   "/study-word-reader.css?v=1",

@@ -815,7 +815,8 @@ async function ensureAccessToken(options = {}) {
   if (!phone || !deviceId) return false;
 
   try {
-    const data = await validateLoginAccess(phone, deviceId);
+    const data = await validateLoginAccess(phone, deviceId, { signal: options.signal });
+    if (options.signal?.aborted) return false;
     const error = data?.error || data?.status;
 
     if (isRevokedSessionError(error)) {
@@ -889,6 +890,7 @@ async function validateLoginAccess(phone, deviceId, options = {}) {
   const accessToken = getCurrentAccessToken();
   const response = await fetch("/api/getPages", {
     method: "POST",
+    signal: options.signal,
     headers: {
       "Content-Type": "application/json",
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
@@ -4200,14 +4202,16 @@ function startViewerLoadingAnimation(loader) {
   img.src = "icons/loading_headlight.gif";
 }
 
-async function fetchMagicBookPage({ type, chapter, page }) {
+async function fetchMagicBookPage({ type, chapter, page, signal }) {
+  let response;
   if (isTrialBookViewer) {
-    if (!isFreeTrialChapter(chapter) || type !== "chapter") return null;
+    if (!isFreeTrialChapter(chapter) || type !== "chapter") throw new Error("trial_book_forbidden");
     const guest = getTrialGuestCredentials();
-    const response = await fetch("/api/trialBook", {
+    response = await fetch("/api/trialBook", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       cache: "no-store",
+      signal,
       body: JSON.stringify({
         chapter: String(Number(chapter)),
         page: String(Number(page)),
@@ -4215,26 +4219,16 @@ async function fetchMagicBookPage({ type, chapter, page }) {
         guestKey: guest.guestKey
       })
     });
-    if (response.status === 404) return null;
-    if (!response.ok || !(response.headers.get("Content-Type") || "").toLowerCase().includes("image/jpeg")) return null;
-    const blob = await response.blob();
-    return blob?.size ? blob : null;
-  }
-  const body = {
-    book: "magic",
-    type,
-    page,
-    phone: getCurrentSessionPhone(),
-    deviceId: getCurrentSessionDeviceId()
-  };
-
-  if (type === "chapter") body.chapter = chapter;
-
-  let response = null;
-
-  try {
+  } else {
+    const body = {
+      book: "magic", type, page,
+      phone: getCurrentSessionPhone(),
+      deviceId: getCurrentSessionDeviceId()
+    };
+    if (type === "chapter") body.chapter = chapter;
     response = await fetch(MAGIC_BOOK_API, {
       method: "POST",
+      signal,
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${getCurrentAccessToken()}`
@@ -4242,72 +4236,29 @@ async function fetchMagicBookPage({ type, chapter, page }) {
       cache: "no-store",
       body: JSON.stringify(body)
     });
-  } catch (err) {
-    console.warn("Magic Book API non raggiungibile", err);
-    return null;
   }
-
-  const contentType = response.headers.get("Content-Type") || "";
 
   if (response.status === 401 || response.status === 403) {
-    let authError = "unauthorized";
-    try {
-      const data = await response.json();
-      authError = data?.error || authError;
-    } catch (err) {
-      console.warn("Risposta autorizzazione non leggibile", err);
-    }
-
-    const error = new Error(authError);
-    error.code = authError;
-    throw error;
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.error || "unauthorized");
   }
-
-  if (response.status === 404) {
-    if (page === 1) {
-      console.error("Failed to load page", {
-        status: response.status,
-        endpoint: MAGIC_BOOK_API,
-        type,
-        chapter,
-        page
-      });
-    }
-    return null;
+  // An absent object after a rendered page is the reader's end marker.
+  // Never treat a network failure or a malformed response as a completed book.
+  if (response.status === 404 && page > 1) {
+    const data = await response.json().catch(() => null);
+    if (data?.error === "not_found") return null;
   }
-
-  if (response.status !== 200) {
-    console.error("Failed to load page", {
-      status: response.status,
-      endpoint: MAGIC_BOOK_API,
-      type,
-      chapter,
-      page
-    });
-    return null;
+  if (response.status !== 200 || !/^image\/jpeg(?:;|$)/i.test(response.headers.get("Content-Type") || "")) {
+    throw new Error("page_unavailable");
   }
-
-  if (!contentType.toLowerCase().includes("image/jpeg")) {
-    const text = await response.text();
-    console.warn(`Invalid Magic Book response type: ${contentType || "empty"} ${text.slice(0, 120)}`);
-    return null;
-  }
-
   const blob = await response.blob();
-
-  if (!blob || blob.size === 0) {
-    return null;
-  }
-
-  if (blob.type && blob.type !== "image/jpeg") {
-    return null;
-  }
-
+  if (!blob?.size) throw new Error("empty_page");
   return blob;
 }
 
 function cleanupMagicBookViewer({ resetState = true } = {}) {
   magicBookViewerRequestId++;
+  currentBookViewer.controller?.abort();
   magicBookLoadObserver?.disconnect();
   magicBookLoadObserver = null;
 
@@ -4334,16 +4285,39 @@ function cleanupMagicBookViewer({ resetState = true } = {}) {
   }
 }
 
-function showMagicBookError(message) {
-  const pages = document.getElementById("pages");
-  if (!pages) return;
+function showMagicBookRetry(pages, page, requestId) {
+  currentBookViewer.hasNext = false;
+  setMagicBookLoading(pages, false);
+  const panel = document.createElement("div");
+  panel.className = "viewer-retry";
+  const message = document.createElement("span");
+  message.setAttribute("role", "status");
+  message.textContent = `Pagina ${page} non caricata`;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "viewer-retry-button";
+  button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 6"/></svg>Riprova <span lang="bn">আবার চেষ্টা করুন</span>';
+  button.addEventListener("click", () => {
+    if (requestId !== magicBookViewerRequestId || currentBookViewer.isLoading) return;
+    button.disabled = true;
+    panel.remove();
+    currentBookViewer.hasNext = true;
+    void loadNextMagicBookPage();
+  }, { once: true });
+  panel.append(message, button);
+  pages.appendChild(panel);
+}
 
-  pages.innerHTML = "";
-  const box = document.createElement("div");
-  box.className = "page";
-  box.style.cssText = "color:#252943;text-align:center;padding:40px 16px;font-weight:700;";
-  box.textContent = message;
-  pages.appendChild(box);
+async function bookRequest(viewer, timeoutMs, run) {
+  const controller = new AbortController();
+  viewer.controller = controller;
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await run(controller.signal);
+  } finally {
+    window.clearTimeout(timer);
+    if (viewer.controller === controller) viewer.controller = null;
+  }
 }
 
 function getMagicBookAccessErrorMessage(error) {
@@ -4529,13 +4503,29 @@ async function loadNextMagicBookPage() {
   setMagicBookLoading(pages, true, { active: true });
 
   try {
-    const blob = await fetchMagicBookPage({ type, chapter, page: nextPage });
+    const viewer = currentBookViewer;
+    const readPage = () => bookRequest(viewer, 25000, signal =>
+      fetchMagicBookPage({ type, chapter, page: nextPage, signal }));
+    const checkAccess = force => bookRequest(viewer, 14000, signal => ensureAccessToken({ force, signal }));
+    if (!isTrialBookViewer && nextPage === 1) {
+      // Reuse a valid session. The normal periodic validation remains active.
+      if (!await checkAccess(false)) throw new Error("access_unavailable");
+      if (requestId !== magicBookViewerRequestId) return;
+    }
+    let blob;
+    try {
+      blob = await readPage();
+    } catch (error) {
+      if (requestId !== magicBookViewerRequestId) return;
+      if (isTrialBookViewer || error.message !== "token_expired" || !await checkAccess(true)) throw error;
+      if (requestId !== magicBookViewerRequestId) return;
+      blob = await readPage();
+    }
     if (requestId !== magicBookViewerRequestId) return;
 
     if (!blob) {
       currentBookViewer.hasNext = false;
       setMagicBookLoading(pages, false);
-      if (nextPage === 1) showMagicBookError("Nessuna pagina trovata.");
       return;
     }
 
@@ -4556,29 +4546,16 @@ async function loadNextMagicBookPage() {
   } catch (err) {
     if (requestId !== magicBookViewerRequestId) return;
 
-    console.error("Image load error", err);
     if (isRevokedSessionError(err.code || err.message)) {
       logout(true, err.code || err.message);
       return;
     }
 
-    if ((err.code || err.message) === "token_expired") {
-      currentBookViewer.isLoading = false;
-      const ok = await ensureAccessToken({ force: true });
-      if (ok && requestId === magicBookViewerRequestId) {
-        await loadNextMagicBookPage();
-      } else {
-        setMagicBookLoading(pages, false);
-      }
-      return;
-    }
-
-    setMagicBookLoading(pages, false);
-    if (nextPage === 1) showMagicBookError("Errore caricamento pagina.");
+    showMagicBookRetry(pages, nextPage, requestId);
   } finally {
     if (requestId === magicBookViewerRequestId) {
       currentBookViewer.isLoading = false;
-      window.setTimeout(checkMagicBookScrollLoad, 0);
+      if (currentBookViewer.hasNext) window.setTimeout(checkMagicBookScrollLoad, 0);
     }
   }
 }
@@ -4620,14 +4597,6 @@ async function openMagicBookPages({ type, chapter = null }) {
 
   pages.innerHTML = "";
   setMagicBookLoading(pages, true);
-
-  const accessReady = isTrialBookViewer || await ensureAccessToken({ force: true });
-  if (!accessReady) {
-    currentBookViewer.hasNext = false;
-    setMagicBookLoading(pages, false);
-    showMagicBookError("Accesso non disponibile. Riprova tra poco.");
-    return;
-  }
 
   loadNextMagicBookPage();
 }

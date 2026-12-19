@@ -5728,6 +5728,41 @@ html[data-native-motion-paused] #home .home-start-tap-cue {
     box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
 }
 
+.viewer-retry {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 14px;
+    margin: 20px auto;
+    min-height: min(52dvh, 360px);
+    color: #233d36;
+    font-size: 16px;
+    font-weight: 650;
+    text-align: center;
+}
+.page + .viewer-retry { min-height: 160px; }
+.viewer-retry-button {
+    display: inline-flex;
+    width: fit-content;
+    max-width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 10px 17px;
+    min-height: 48px;
+    border: 0;
+    border-radius: 14px;
+    background: #123f33;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.viewer-retry-button svg { width: 20px; height: 20px; flex: none; }
+.viewer-retry-button [lang="bn"] { padding-left: 9px; border-left: 1px solid #ffffff59; color: #e6f4ab; }
+.viewer-retry-button:focus-visible { outline: 3px solid #217762; outline-offset: 4px; }
+.viewer-retry-button:active { background: #0a3026; }
+
 .viewer-loading {
     width: min(100%, 360px);
     min-height: min(64dvh, 560px);

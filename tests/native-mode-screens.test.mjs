@@ -83,7 +83,7 @@ test("native presentation does not weaken guest chapter or Multi guards", () => 
   h.startCapQuiz(); h.startMultiQuiz();
   assert.ok(calls.every(c=>c.paywall));
   assert.equal(h.window.location.href,"");
-  h.qmsCapSelected=3; h.startCapQuiz(); assert.equal(h.window.location.href,"/quiz/prova-gratis?chapter=3");
+  h.qmsCapSelected=3; h.startCapQuiz(); assert.equal(h.window.location.href,"/quiz/prova-gratis/capitolo-3");
 });
 
 test("native styles preserve the bounded grid, fallback, motion and ARIA contracts", () => {
