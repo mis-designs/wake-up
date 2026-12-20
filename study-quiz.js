@@ -345,27 +345,27 @@
       deniedWordToken = accessToken();
       syncWordEntries();
       showToast(status === 401 ? "Sessione scaduta. Accedi di nuovo per aprire le parole."
-        : "Impara parole è riservato al Master Admin.");
+        : "Impara parole è riservato agli amministratori.");
     });
-  function studyMaster() {
+  function studyAdmin() {
     const current = getSession();
     const sameAccount = current && current.phone === session.phone && current.deviceId === session.deviceId;
     const token = sameAccount && (localStorage.getItem("accessToken") || current.accessToken);
     const role = !TRIAL_MODE && !QUIZBANK_MODE && token && token !== deniedWordToken
       ? window.AccountRole?.status(token) : null;
-    return role?.master ? role : null;
+    return role?.studyPrincipal ? role : null;
   }
   function syncWordEntries() {
     clearTimeout(wordAccessTimer);
-    const role = studyMaster();
-    const allowed = Boolean(wordReader && role?.master);
-    if (wordPrincipal && wordPrincipal !== role?.principal) {
+    const role = studyAdmin();
+    const allowed = Boolean(wordReader && role);
+    if (wordPrincipal && wordPrincipal !== role?.studyPrincipal) {
       stopChapterVideos?.();
       setWordSection?.(null);
       buildChapterPicker();
     }
-    if (!allowed || (wordPrincipal && wordPrincipal !== role.principal)) wordReader?.close();
-    wordPrincipal = allowed ? role.principal : '';
+    if (!allowed || (wordPrincipal && wordPrincipal !== role.studyPrincipal)) wordReader?.close();
+    wordPrincipal = allowed ? role.studyPrincipal : '';
     for (const slot of document.querySelectorAll("[data-study-word-entry]")) {
       slot.hidden = !allowed;
       if (!allowed) {
@@ -393,7 +393,7 @@
         slot.append(button);
       }
     }
-    if (role?.master) wordAccessTimer = setTimeout(syncWordEntries, Math.min(2147483647, Math.max(1, role.expires - Date.now() + 10)));
+    if (role) wordAccessTimer = setTimeout(syncWordEntries, Math.min(2147483647, Math.max(1, role.expires - Date.now() + 10)));
     return allowed;
   }
   function wordSlot(chapter) {
@@ -403,7 +403,7 @@
       const control = event.target.closest("[data-open-study-words]");
       if (!control) return;
       if (!syncWordEntries() || !control.isConnected) {
-        showToast("Verifica l’accesso come Master Admin per aprire le parole.");
+        showToast("Accedi come amministratore per aprire le parole.");
         return;
       }
       wordReader.open(control.dataset.openStudyWords);
@@ -691,7 +691,7 @@
   }
 
   function buildChapterPicker() {
-    const preview = Boolean(studyMaster());
+    const preview = Boolean(studyAdmin());
     document.body.classList.toggle("master-study-tools",preview);
     const fragment = document.createDocumentFragment();
     if (!QUIZBANK_MODE && !TRIAL_MODE) {
@@ -827,10 +827,10 @@
     elements.error.classList.add("hidden");
     elements.reader.classList.add("hidden");
     elements.chapters.classList.remove("hidden");
-    elements.title.textContent = FIGURE_STUDY_ENABLED ? "Studia" : studyMaster() ? "Magic Book" : "Studia quiz";
+    elements.title.textContent = FIGURE_STUDY_ENABLED ? "Studia" : studyAdmin() ? "Magic Book" : "Studia quiz";
     elements.subtitle.textContent = TRIAL_MODE
       ? "Capitoli 1 e 3 gratuiti per sette giorni, con una selezione di audio."
-      : studyMaster() ? "Scegli un capitolo e studia le domande selezionate." : "Scegli un capitolo e studia tutte le domande.";
+      : studyAdmin() ? "Scegli un capitolo e studia le domande selezionate." : "Scegli un capitolo e studia tutte le domande.";
     renderStudyIntro();
     document.title = FIGURE_STUDY_ENABLED ? "MagicBook | Studia" : "MagicBook | Studia quiz";
     if (updateHistory) routePush({ screen: "study" }, "", QUIZBANK_MODE ? "/quizbank" : TRIAL_MODE ? "/studia-quiz/prova-gratis" : magicLibraryPicker);
@@ -2864,7 +2864,7 @@
   }
 
   function chapterVideos(chapter) {
-    const identity = studyMaster()?.principal;
+    const identity = studyAdmin()?.studyPrincipal;
     const box = document.createElement('details');
     box.className = 'chapter-films';
     const summary = document.createElement('summary');
@@ -2930,7 +2930,7 @@
     }
     async function show() {
       clear();
-      if (!box.open || !identity || identity !== studyMaster()?.principal || document.hidden) return;
+      if (!box.open || !identity || identity !== studyAdmin()?.studyPrincipal || document.hidden) return;
       if (cache?.until > Date.now()) return paint(cache.items);
       const controller = request = new AbortController();
       const timeout = setTimeout(() => controller.abort(),20000);
@@ -2939,7 +2939,7 @@
         const response = await fetchStudyJson(API, {method:'POST', cache:'no-store', signal:controller.signal,
           headers:authHeaders({json:true}), body:JSON.stringify({action:'getStudyChapterVideos',chapters:chapter.id,
             phone:session.phone,deviceId:session.deviceId})});
-        if (controller !== request || !box.open || identity !== studyMaster()?.principal || !box.isConnected) return;
+        if (controller !== request || !box.open || identity !== studyAdmin()?.studyPrincipal || !box.isConnected) return;
         if (!Array.isArray(response.videos)) throw Error('missing_index');
         saveAccessToken(response.accessToken,response.accessTokenExpiresAt);
         paint(response.videos);
@@ -3131,7 +3131,7 @@
       root.replaceChildren(grid);
       if (chapter) {
         showChapterWords(chapter.id);
-        if (data.canManageTopicVideos === true && studyMaster()) root.prepend(chapterVideos(chapter));
+        if (data.canViewChapterVideos === true && studyAdmin()) root.prepend(chapterVideos(chapter));
       }
       if (chapter && chapter.topics.length) enableTopicQuiz(root, grid, chapter, data.canManageTopicVideos === true);
       root.classList.remove("hidden");

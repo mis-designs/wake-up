@@ -706,15 +706,15 @@ Sopra le domande resta «Fai il quiz». In fondo alla pagina le frecce TMM sono 
 
 L’icona del dizionario di Magic Book apre «শব্দার্থ» a destra della lampadina. Le due icone accennano un movimento a turno, senza muovere i pulsanti. Con movimento ridotto restano ferme. Nell’indice di Success Book il titolo è centrato sulla griglia, a metà fra il bordo superiore e la prima riga di capitoli. I due comandi laterali condividono lo stesso asse verticale del titolo.
 
-## Magic Reels, preview for Master admin
+## Magic Reels for Admin and Master Admin
 
-The web and Android Home keep Pial Sir Class and its existing destination on the left. The right half opens Magic Reels with the red stacked artwork, scalloped play mark and Anek Bangla subtitle. Only show this pair during a Master admin session. Keep all other Home variants intact.
+The web and Android Home keep Pial Sir Class and its existing destination on the left. The right half opens Magic Reels with the red stacked artwork, scalloped play mark and Anek Bangla subtitle. Show this pair during Admin and Master Admin sessions. Keep all other Home variants intact.
 
 The light library uses a desktop chapter rail or a mobile chapter sheet, a bilingual search field, four content filters and a grid. Use the actual R2 sign unchanged, a relevant topic photo when available, or chapter artwork for theory. Keep time away from the sign. Show Riprendi only for an unfinished video with a known duration. The player respects the original aspect ratio with a floating title and controls outside the picture. Use minutes and seconds for all durations.
 
 ## Magic Book, capitoli e primo accesso
 
-La nuova pagina pubblica con accesso telefonico, guida e pacchetti è visibile a tutti, anche nella vista Android. La presentazione dei capitoli, le traduzioni della lampadina, il nuovo lettore di parole, i video per capitolo e il player personalizzato sono in prova solo per il Master Admin. Studenti e Admin ordinari mantengono le schermate di studio precedenti.
+La nuova pagina pubblica con accesso telefonico, guida e pacchetti è visibile a tutti, anche nella vista Android. La presentazione dei capitoli, le traduzioni della lampadina, il nuovo lettore di parole, i video per capitolo e il player personalizzato sono disponibili per Admin e Master Admin. Gli studenti mantengono le schermate di studio precedenti. Solo il Master Admin può gestire i video.
 
 Le 25 schede dei quiz selezionati usano immagini e nomi bilingui dei capitoli di All Quiz. Ogni scheda conta le proprie domande e le apre direttamente. Il titolo commerciale rimane «786 quiz». La lampadina accosta ogni termine italiano al significato in Anek Bangla e tiene i conteggi Vero e Falso sotto la coppia. In «শব্দার্থ» l’occhio degli highlight comanda una sola traduzione. Le foto riempiono la miniatura arrotondata e si aprono intere con lo zoom.
 

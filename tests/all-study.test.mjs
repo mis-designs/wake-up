@@ -127,7 +127,7 @@ test("a refusal from the vocabulary service is retriable and cannot return priva
   }
 });
 
-test("study vocabulary opens inside Magic Book and only a verified master can request a page", async t => {
+test("study vocabulary opens inside Magic Book and only verified administrators can request a page", async t => {
   const html = readFileSync(new URL("../study-quiz.html", import.meta.url), "utf8");
   assert.match(html, /<button[^>]+data-open-study-words="capitoli"/);
   assert.match(html, /<dialog id="wordLessons"/);
@@ -146,12 +146,15 @@ test("study vocabulary opens inside Magic Book and only a verified master can re
     return Response.json({section:{id:body.section}, page:body.page});
   });
   assert.equal((await request(query, "", "POST")).code, 401);
-  for (const role of ["user", "admin"]) assert.equal((await request(query, token(role), "POST")).code, 403);
+  assert.equal((await request(query, token("user"), "POST")).code, 403);
+  assert.equal((await request(query, token("admin")+"bad", "POST")).code, 401);
   assert.equal(reads.length, 0);
-  const result = await request(query, token("admin", true), "POST");
-  assert.equal(result.code, 200);
-  assert.equal(result.data.page, 2);
-  assert.deepEqual(reads, ["ch02"]);
+  for (const auth of [token("admin"),token("admin",true)]) {
+    const result = await request(query, auth, "POST");
+    assert.equal(result.code, 200);
+    assert.equal(result.data.page, 2);
+  }
+  assert.deepEqual(reads, ["ch02","ch02"]);
 });
 test("topic photos use one signed catalogue, load only on demand and stay within the selected topic", async t => {
   const member = token("user");
@@ -386,7 +389,9 @@ test("topic videos belong to the selected card; only the verified master edits o
   assert.equal((await post("getQuizVideo", "")).code, 401);
   for (const role of ["user", "admin"]) {
     const auth = token(role);
-    assert.equal((await request({action:"getAllStudyCatalog"},auth)).data.canManageTopicVideos, false);
+    const catalog = (await request({action:"getAllStudyCatalog"},auth)).data;
+    assert.equal(catalog.canViewChapterVideos, role === "admin");
+    assert.equal(catalog.canManageTopicVideos, false);
     for (const action of [...topicVideoService.ACTIONS, "getStudyTopicVideoSources", "saveStudyTopicCut"].filter(a=>a !== "getQuizVideo")) {
       assert.equal((await post(action,auth)).code,403,action);
     }
@@ -521,7 +526,7 @@ test("word clues require membership and use the entire selected section independ
   assert.deepEqual(chapter.words.find(r=>r.word==="strada"), {word:"strada",vero:55,falso:41});
 });
 
-test("Magic Reels · master only, one read per source and no file metadata in the list", async t => {
+test("Magic Reels · administrators only, one read per source and no file metadata in the list", async t => {
   const sources = (await import('../lib/classroom-video-record.cjs')).default;
   const bridge = (await import('../lib/classroom-bridge.cjs')).default;
   const dictionary = t.mock.method(bridge,'forward',async ()=>({images:[{wordKey:'road-key',italian:'Banchina',bangla:'ধার'}]}));
@@ -538,11 +543,11 @@ test("Magic Reels · master only, one read per source and no file metadata in th
     {id:'tv_1_banchina',title:'La banchina',duration:90,version:'private-version'}
   ]);
   const get = auth=>request({action:'getMagicReels'},auth,'POST');
-  for (const auth of ['',token('user'),token('admin'),token('admin',true)+'bad']) {
+  for (const auth of ['',token('user'),token('admin')+'bad',token('admin',true)+'bad']) {
     assert.ok([401,403].includes((await get(auth)).code));
   }
   assert.equal(snapshots.mock.callCount()+lessons.mock.callCount()+dictionary.mock.callCount(),0);
-  const {code,data} = await get(token('admin',true));
+  const {code,data} = await get(token('admin'));
   assert.equal(code,200);
   assert.deepEqual(data.missing,[]);
   assert.equal(data.items.length,4);
@@ -583,19 +588,18 @@ test("each frequent word has a Bengali label, including scoped meanings, without
   for(const scope of Object.values(labels.specific))for(const bn of Object.values(scope))assert.match(bn,/[\u0980-\u09ff]/u);
   for(const [chapter,topic,word,bn] of [["1","","strada","রাস্তা"],["2","tp0051_strada-dissestata","velocità","গতি"]]){
     const query={action:"getAllStudyWords",chapters:chapter,topic};
-    for (const role of ["user","admin"]) {
-      const regular=await request(query,token(role));
-      assert.equal(regular.code,200);
-      assert.equal(regular.data.meanings,undefined);
-    }
-    const res=await request(query,token("admin",true));
+    const regular=await request(query,token("user"));
+    assert.equal(regular.code,200);
+    assert.equal(regular.data.meanings,undefined);
+    const res=await request(query,token("admin"));
+    assert.deepEqual(res.data,(await request(query,token("admin",true))).data);
     assert.equal(res.code,200);
     assert.equal(res.data.meanings[word],bn);
     assert.deepEqual(Object.keys(res.data.meanings).sort(),res.data.words.map(r=>r.word).sort());
   }
 });
 
-test("video list checks master access, shares indexes and exposes only topic/figure references",async t=>{
+test("video list checks administrator access, shares indexes and exposes only topic/figure references",async t=>{
   const calls=[];
   const attrs={action:"getStudyChapterVideos", chapters:"2"};
   const [a,b]=studyChapters()[1].topics;
@@ -608,13 +612,13 @@ test("video list checks master access, shares indexes and exposes only topic/fig
   });
   assert.equal((await request(attrs,"","POST")).code,401);
   assert.equal((await request(attrs,token("user"))).code,405);
-  for (const auth of [token("user"),token("admin"),token("admin",true)+"bad"]) {
+  for (const auth of [token("user"),token("admin")+"bad",token("admin",true)+"bad"]) {
     assert.ok([401,403].includes((await request(attrs,auth,"POST")).code));
   }
   const masterToken=token("admin",true);
   assert.equal((await request({...attrs,chapters:"2,1"},masterToken,"POST")).code,400);
   assert.deepEqual(calls,[]);
-  const res=await request(attrs,masterToken,"POST");
+  const res=await request(attrs,token("admin"),"POST");
   assert.equal(res.code,200);
   assert.deepEqual(res.data.videos,[{topic:a.id},{topic:a.id,figure:"fig1"}]);
   assert.deepEqual(calls,["studyTopic","figure"]);
@@ -630,4 +634,40 @@ test('word clues keep decimal units and compound words intact', () => {
   const {general} = JSON.parse(readFileSync(new URL("../api/_study-labels.json",import.meta.url),"utf8"));
   assert.equal(general["3,5t"],"৩,৫ টন");
   assert.equal(general["mezz'ora"],"আধা ঘণ্টা");
+});
+
+test('Reels theory playback is read-only and does not grant classroom or archive access',async t=>{
+  const auth=token('admin'), id='tv_1_strada';
+  const post=(action,access=auth,questionId=id,video={})=>request({action,questionId,video},access,'POST');
+  const storage=videoFixture.storageFixture();
+  const record={value:{mediaType:'theory',duration:8,bytes:64,uploadId:'v1',objectKey:'media.mp4',
+    protection:{version:1,plainBytes:48}},etag:'revision'};
+  const reads=[];
+  const service=topicVideoService.makeService({storage:storage.storage,bucket:'fixture',secret:'fixture',
+    theoryRecords:{read:async key=>{reads.push(key.key);return record;}},sign:async()=>'fixture'});
+  t.mock.method(topicVideoService,'configuredService',()=>service);
+  for(const action of ['getReelTheoryVideo','getReelTheoryPart']) {
+    for(const bad of ['',token('user'),auth+'bad'])assert.equal((await post(action,bad)).code,403);
+    for(const other of ['fv_1','topic_1_tp0019_banchina','tv_1_../invalid'])assert.ok([400,404].includes((await post(action,auth,other)).code));
+  }
+  for(const action of ['getVideoGallery','getFigureVideoGallery','getClassroom','getTheorySources',
+    'getTheoryVideoPart','getQuizVideo','createQuizVideoUpload','deleteQuizVideo','getTheorySourceInfo']) {
+    assert.equal((await post(action)).code,403,action);
+  }
+  await assert.rejects(service({row:{id,mediaType:'theory'},action:'deleteQuizVideo',allowTheoryRead:true}),/master_admin_required/);
+  assert.deepEqual(reads,[]);
+  for(const caller of [auth,token('admin',true)]){
+    const res=await post('getReelTheoryVideo',caller);
+    assert.equal(res.code,200);
+    assert.deepEqual(Object.keys(res.data).sort(),['available','bytes','canUpload','duration','protection','revision','url']);
+    assert.equal(res.data.canUpload,false);
+  }
+  assert.equal((await post('getReelTheoryPart',auth,id,{index:0,revision:'old'})).code,409);
+  storage.objects.set('media.mp4',{body:Buffer.from('fixture')});
+  const part=await post('getReelTheoryPart',auth,id,{index:0,revision:'revision'});
+  assert.equal(part.code,200);
+  assert.deepEqual(part.data,{base64:Buffer.from('fixture').toString('base64')});
+  record.value.deleted=true;
+  assert.equal((await post('getReelTheoryVideo')).data.available,false);
+  assert.equal(storage.calls.length,1);
 });

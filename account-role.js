@@ -14,7 +14,10 @@
       const master = (data.masterAdmin === true || (Number.isSafeInteger(data.masterAdminUntil) && data.masterAdminUntil > 0))
         && /^[a-f0-9]{64}$/.test(data.masterAdminRevision || '');
       const principal=master ? JSON.stringify([data.phone,data.deviceId,data.masterAdminRevision,data.credentialRevision]) : '';
-      return { label: master ? 'Master admin' : 'Admin', master, expires: expiry, principal };
+      // Separate read identity for the study tools. Keep principal exclusive to master features.
+      const studyPrincipal = principal || (data.phone && data.deviceId
+        ? JSON.stringify([data.phone,data.deviceId,'admin',data.credentialRevision]) : '');
+      return { label: master ? 'Master admin' : 'Admin', master, expires: expiry, principal, studyPrincipal };
     } catch (_) { return { label: '' }; }
   }
   function render(element, token) {

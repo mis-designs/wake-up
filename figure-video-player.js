@@ -8,8 +8,8 @@
    return{phone:stored.phone||localStorage.getItem('phone')||'',deviceId:stored.deviceId||localStorage.getItem('deviceId')||'',accessToken:localStorage.getItem('accessToken')||stored.accessToken||''};
   }catch{return{};}
  }
- function hasMasterPlayer() {
-  return root.AccountRole?.status(credentials(false).accessToken)?.master === true;
+ function hasStudyPlayer() {
+  return Boolean(root.AccountRole?.status(credentials(false).accessToken)?.studyPrincipal);
  }
  async function lookupOnce(figure,options,signal,force=false,cutId){
   const auth=credentials(options.allBooks);
@@ -145,7 +145,7 @@
     if (document.fullscreenElement === video) void document.exitFullscreen().catch(() => {});
     if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
   });
-  const enhanced = !options.allBooks && hasMasterPlayer();
+  const enhanced = !options.allBooks && hasStudyPlayer();
   if (!enhanced) {
     video.setAttribute('controlslist','nodownload');
     video.removeAttribute('disablepictureinpicture');
@@ -228,5 +228,5 @@
  for(const event of ['pagehide','magicbook:logout','magicbook:quiz-question-change'])root.addEventListener(event,()=>{cache.clear();close(event==='pagehide');});
  root.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden && active?.media)close();});
  root.addEventListener('storage',()=>{cache.clear();close();});
- root.MagicFigureVideo=Object.freeze({hasMasterPlayer,attach,observeFigure,close,invalidate:()=>cache.clear(),ownsHistory:()=>Boolean(active||returning)});
+ root.MagicFigureVideo=Object.freeze({hasStudyPlayer,attach,observeFigure,close,invalidate:()=>cache.clear(),ownsHistory:()=>Boolean(active||returning)});
 })(window);

@@ -435,7 +435,7 @@ export function open(button,owner,principal) {
         const sign = item.type==='sign';
         const params = sign ? {figure:item.id.replace(/^fv_/,'fig')} : {questionId:item.id};
         const [result] = await Promise.all([
-          post(sign?'getFigureVideo':'getQuizVideo',params,abort),mountPlayer(video,abort)
+          post(sign?'getFigureVideo':item.type==='book'?'getReelTheoryVideo':'getQuizVideo',params,abort),mountPlayer(video,abort)
         ]);
         if (!result.available) throw Error('unavailable');
         if (result.cutId) {
@@ -445,7 +445,7 @@ export function open(button,owner,principal) {
           await playClip(response,result.duration,abort,attach);
         } else if (result.protection) {
           await import('./classroom-video-file.js?v=3');
-          const blob = await window.ClassroomVideoFile.load(result,index=>post('getTheoryVideoPart',
+          const blob = await window.ClassroomVideoFile.load(result,index=>post('getReelTheoryPart',
             {...params,video:{index,revision:result.revision}},abort),abort);
           attach(blob);
         } else if (result.url) attach(result.url);

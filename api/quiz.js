@@ -1415,8 +1415,9 @@ export default async function handler(req, res) {
       if (req.method !== 'POST') return res.status(405).json({error: 'method_not_allowed'});
       const proof = verifySignedToken(accessToken, {phone, deviceId, purpose:'access'});
       if (!proof.ok) return res.status(401).json({error:'unauthorized'});
-      if (!isAdminPhone(phone) || !masterAdmin.isMaster(proof.payload)) {
-        return res.status(403).json({error:'master_admin_required'});
+      res.setHeader("Cache-Control", "private, no-store");
+      if (proof.payload.role !== "admin" || !isAdminPhone(phone)) {
+        return res.status(403).json({error:'admin_forbidden'});
       }
       const {section, page = 1, query = '', illustrated = false} = getRequestData(req).vocabulary || {};
       if ((section !== undefined && (typeof section !== 'string' || !/^(?:ch(?:0[1-9]|1\d|2[0-5])|indizi|simili|illustrate|schede)$/.test(section))) ||
@@ -1454,14 +1455,16 @@ export default async function handler(req, res) {
         return res.status(401).json({error: "unauthorized"});
       }
       const uploading = action === "saveQuizAudio";
-      const masterOnly = uploading || action === "getStudyChapterVideos";
-      if (masterOnly && (!isAdminPhone(phone) || !masterAdmin.isMaster(proof.payload))) {
+      if (action === "getStudyChapterVideos" && (proof.payload?.role !== "admin" || !isAdminPhone(phone))) {
+        return res.status(403).json({error:"admin_forbidden"});
+      }
+      if (uploading && (!isAdminPhone(phone) || !masterAdmin.isMaster(proof.payload))) {
         return res.status(403).json({error: "master_admin_required"});
       }
       const access = await ensureAccess({phone, deviceId, accessToken});
       if (!access.ok) return res.status(access.statusCode || 401).json({error: access.error || "unauthorized"});
       const canUploadAudio = isQuizVideoMaster({phone, deviceId, accessToken: access.accessToken || accessToken});
-      if (masterOnly && !canUploadAudio) return res.status(403).json({error: "master_admin_required"});
+      if (uploading && !canUploadAudio) return res.status(403).json({error: "master_admin_required"});
       const renewal = access.accessToken ? {accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt} : {};
       if (access.accessToken) {
         res.setHeader("X-Access-Token", access.accessToken);
@@ -1469,6 +1472,7 @@ export default async function handler(req, res) {
       }
       if (studyMedia) return await serveQuizBankMedia({action, identity: allAudioIdentity(questionId, question, figure)}, res);
       if (action === "getStudyChapterVideos") {
+        if (access.role !== "admin") return res.status(403).json({error:"admin_forbidden"});
         const controller = new AbortController();
         const close = () => controller.abort();
         res.once?.("close", close);
@@ -1481,7 +1485,7 @@ export default async function handler(req, res) {
         }
       }
       if (action === "getAllStudyCatalog") {
-        return res.status(200).json({ chapters: studyChapters(), canManageTopicVideos: canUploadAudio, ...renewal });
+        return res.status(200).json({ chapters: studyChapters(), canViewChapterVideos: access.role === "admin", canManageTopicVideos: canUploadAudio, ...renewal });
       }
       if (req.method === "POST" && action === "saveQuizAudio") {
         const identity = allAudioIdentity(questionId, question, figure);
@@ -1492,8 +1496,8 @@ export default async function handler(req, res) {
       const topics = req.query?.topics;
       const selection = studySelection(chapters, topic);
       if (action === "getAllStudyWords") {
-        const counts = studyWordCounts(selection.rows, {compound:canUploadAudio});
-        if (!canUploadAudio) return res.status(200).json(counts);
+        const counts = studyWordCounts(selection.rows, {compound:access.role === "admin"});
+        if (access.role !== "admin") return res.status(200).json(counts);
         const {general, specific} = require("./_study-labels.json");
         const local = specific[chapters], part = specific[chapters + "/" + topic];
         const meanings = Object.fromEntries(counts.words.map(({word}) =>
@@ -1547,24 +1551,39 @@ export default async function handler(req, res) {
       if (action==='playFigureCut') return await playFigureCut(figure,getRequestData(req).video,req,res);
       return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
     }
-    if (req.method === 'POST' && ['getVideoGallery','getFigureVideoGallery','getMagicReels'].includes(action)) {
+    if (req.method === 'POST' && ['getMagicReels','getReelTheoryVideo','getReelTheoryPart'].includes(action)) {
+      res.setHeader('Cache-Control','private, no-store');
+      const proof = verifySignedToken(accessToken, {phone, deviceId, purpose:'access'});
+      if (!proof.ok || proof.payload.role !== 'admin' || !isAdminPhone(phone)) {
+        return res.status(403).json({error:'admin_forbidden'});
+      }
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      req.once?.('aborted',abort);
+      res.once?.('close',abort);
+      try {
+        const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(24000)]);
+        if (action === 'getMagicReels') return res.status(200).json(await reelCatalogue(signal));
+        // A Reel can read one current theory lesson. No classroom, source browser or editor access.
+        if (typeof questionId !== 'string' || !questionId.startsWith('tv_')) {
+          return res.status(400).json({error:'invalid_lesson'});
+        }
+        const data = await quizVideo.runRequest({
+          action:action === 'getReelTheoryVideo' ? 'getQuizVideo' : 'getTheoryVideoPart',
+          row:{id:questionId,mediaType:'theory'}, allowTheoryRead:true,
+          data:getRequestData(req).video, signal
+        });
+        return res.status(200).json(data);
+      } finally {
+        req.removeListener?.('aborted',abort);
+        res.removeListener?.('close',abort);
+      }
+    }
+    if (req.method === 'POST' && ['getVideoGallery','getFigureVideoGallery'].includes(action)) {
       if (!isQuizVideoMaster({ phone, deviceId, accessToken })) return res.status(403).json({ error: 'master_admin_required' });
       const { isAdmin, access } = await requireQuizAudioAccess({ phone, deviceId, accessToken, adminOnly: true });
       if (!isAdmin || !isQuizVideoMaster({ phone, deviceId, accessToken: access.accessToken || accessToken })) return res.status(403).json({ error: 'master_admin_required' });
       res.setHeader('Cache-Control', 'private, no-store');
-      if (action === 'getMagicReels') {
-        const controller = new AbortController();
-        const abort = () => controller.abort();
-        req.once?.('aborted',abort);
-        res.once?.('close',abort);
-        try {
-          const data = await reelCatalogue(AbortSignal.any([controller.signal,AbortSignal.timeout(24000)]));
-          return res.status(200).json({...data,...(access.accessToken ? {accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt} : {})});
-        } finally {
-          req.removeListener?.('aborted',abort);
-          res.removeListener?.('close',abort);
-        }
-      }
       return res.status(200).json({ ...(await (action==='getFigureVideoGallery'?figureVideos.figureVideoGallery():gallerySnapshot())), ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
     }
     if (req.method === 'POST' && action === 'playStudyTopicCut') {

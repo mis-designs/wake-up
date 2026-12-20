@@ -16,3 +16,14 @@ for(const format of ['magic','allbooks'])test(format+': display only current sig
  assert.equal(status(token({...master,masterAdminUntil:now+8*3600000+500},format),now).label,'Master admin','small server/client clock skew must not hide verified master status');
  assert.equal(status('malformed',now).label,'');
 });
+
+test('ordinary study identity never grants a master principal, and expires with the session',()=>{
+ const data={phone:'fixture',deviceId:'device',role:'admin',exp:now+100};
+ const admin=status(token(data,'magic'),now);
+ assert.ok(admin.studyPrincipal);
+ assert.equal(admin.master,false);
+ assert.equal(admin.principal,'');
+ assert.notEqual(admin.studyPrincipal,status(token({...data,deviceId:'other'},'magic'),now).studyPrincipal);
+ assert.equal(status(token({...data,role:'user'},'magic'),now).studyPrincipal,undefined);
+ assert.equal(status(token(data,'magic'),now+101).studyPrincipal,undefined);
+});

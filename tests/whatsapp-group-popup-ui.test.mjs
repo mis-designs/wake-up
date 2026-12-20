@@ -51,8 +51,8 @@ test("popup presentation belongs to shared CSS and ships in the current cache", 
   assert.doesNotMatch(script, /injectWhatsAppGroupPopupStyles|whatsappGroupPopupStyles/u);
   assert.doesNotMatch(script, /icon\.textContent\s*=/u);
   assert.match(page, /style\.css\?v=78-reader-retry/u);
-  assert.match(page, /script\.js\?v=20261220-welcome/u);
-  assert.match(worker, /magicbook-pwa-v462-master-study-login/u);
+  assert.match(page, /script\.js\?v=20261220-study-admin/u);
+  assert.match(worker, /magicbook-pwa-v463-admin-study/u);
   assert.match(worker, /style\.css\?v=78-reader-retry/u);
-  assert.match(worker, /script\.js\?v=20261220-welcome/u);
+  assert.match(worker, /script\.js\?v=20261220-study-admin/u);
 });

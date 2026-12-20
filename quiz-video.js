@@ -152,7 +152,7 @@
     const header = node('header'), title = node('h2', binding.options.topicVideo ? 'Video dell’argomento' : binding.options.theoryVideo ? 'Video teoria' : binding.options.figureVideo ? 'Video della figura' : 'Spiegazione video'), exit = node('button', '×', 'quiz-video-close');
     if (binding.options.topicVideo) dialog.classList.add('topic-film-dialog');
     if (binding.options.figureVideo) dialog.classList.add('figure-film-dialog');
-    const enhancedPlayer = (binding.options.topicVideo || binding.options.figureVideo) && root.MagicFigureVideo?.hasMasterPlayer?.() === true;
+    const enhancedPlayer = (binding.options.topicVideo || binding.options.figureVideo) && root.MagicFigureVideo?.hasStudyPlayer?.() === true;
     if (enhancedPlayer && (!admin(binding) || binding.options.isPresenting?.())) {
       dialog.classList.add('mb-film-opening');
     }
