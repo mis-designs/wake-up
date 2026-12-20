@@ -1,0 +1,132 @@
+/* Student playback. Only the image has a silhouette. Title and keys are on the blurred page. */
+:is(.fvp-overlay,.quiz-video-overlay):has(> .mb-film-view) {
+  --room: calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+  place-items:center; box-sizing:border-box;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:linear-gradient(155deg,rgb(237 248 244 / .92),rgb(217 236 231 / .87) 60%,rgb(241 249 246 / .96));
+  -webkit-backdrop-filter:blur(24px) saturate(.75); backdrop-filter:blur(24px) saturate(.75);
+}
+:is(.fvp-card,.quiz-video-dialog).mb-film-view[role=dialog] {
+  --reserved:126px;
+  --picture-height:max(100px,calc(var(--room) - var(--reserved) - var(--film-header,44px)));
+  --picture-width: calc(var(--picture-height) * var(--film-ratio,1.78));
+  width:min(100%,1080px,max(312px,calc((var(--room) - var(--reserved) - 44px) * var(--film-ratio,1.78)))); max-height:var(--room);
+  display:block; min-width:0; margin:0; padding:0; border:0; border-radius:0;
+  background:transparent; color:#102f29; box-shadow:none; overflow:auto; scrollbar-width:thin;
+}
+.mb-film-view[role=dialog] > header {
+  display:flex; align-items:center; gap:12px; min-height:44px;
+  padding:0; margin:0 0 10px; background:none; box-shadow:none; border:none;
+}
+.mb-film-view[role=dialog] > header h2 {
+  flex:1; min-width:0; text-align:left; color:inherit; margin:0; padding:0 0 0 3px;
+  font:700 clamp(18px,2.1vw,24px)/1.24 Inter,var(--font-bn-support),sans-serif;
+  letter-spacing:-.025em; overflow-wrap:anywhere; text-wrap:pretty;
+}
+.mb-film-view[role=dialog] > header h2::first-letter { text-transform:uppercase }
+.mb-film-view[role=dialog] > header :is(.fvp-action,.quiz-video-close) {
+  display:grid; place-items:center; position:relative; flex:0 0 44px; margin:0; padding:0;
+  width:44px; height:44px; color:transparent; border:0; box-shadow:none;
+  background:#ffffffed url('/icons/tmm-close.svg') center/23px no-repeat;
+  mask:url('/icons/native-action-scallop.svg') center/contain no-repeat;
+  -webkit-mask:url('/icons/native-action-scallop.svg') center/contain no-repeat;
+  transform:none; transition:background-color .15s;
+}
+.mb-film-view[role=dialog] > header :is(.fvp-action,.quiz-video-close):is(:focus-visible,:hover) { background-color:#97dfcb }
+.mb-film-view[role=dialog] > header .fvp-action::before,
+.mb-film-view[role=dialog] > header .fvp-action svg,
+.mb-film-view[role=dialog] > .quiz-video-question { display:none }
+.mb-film-view[role=dialog] > [role=status] { text-align:center; font-size:14px; margin:4px 0 }
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr); justify-items:center;
+  min-width:0; max-width:100%; color:#103e36; --track:#abc7bf; --ink:#08765e;
+}
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema:has(video[hidden]),
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema.mb-film-error { display:none }
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema video:not([hidden]) {
+  display:block; width:min(100%,var(--picture-width,100%)); height:auto; aspect-ratio:auto;
+  object-fit:contain; max-height:var(--picture-height,55dvh);
+  border-radius:clamp(12px,3vw,20px); margin:0; background:transparent; cursor:pointer;
+}
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema.mb-film-pending video { display:none }
+.mb-film-view .mb-cinema.mb-film-pending .mb-film-controls { display:none }
+.mb-film-view .mb-cinema.mb-film-pending.mb-film-startable .mb-film-controls { display:grid; justify-items:center }
+.mb-film-pending.mb-film-startable .mb-film-controls .mb-film-keys { display:block }
+.mb-film-pending.mb-film-startable .mb-film-controls .mb-film-time,
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema.mb-film-pending.mb-film-startable button[data-key]:not([data-key=play]) { display:none }
+.mb-film-view:not(:has(> [role=status]:not(:empty))) .mb-cinema.mb-film-pending:not(.mb-film-startable)::after {
+  content:""; width:26px; height:26px; border-radius:50%; margin:30px auto;
+  border:3px solid #136a5238; border-top-color:#106a54; animation:mb-film-load .9s linear infinite;
+}
+@keyframes mb-film-load { to { transform:rotate(1turn) } }
+.mb-cinema .mb-film-controls { padding:6px 3px 4px; min-width:0; width:100%; box-sizing:border-box }
+.mb-cinema .mb-film-time { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px }
+.mb-cinema .mb-film-time time { color:inherit; font:650 13px/1.1 Inter,sans-serif; font-variant-numeric:tabular-nums }
+.mb-cinema .mb-film-time time:last-child { opacity:.82 }
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema input[type=range] {
+  --line:linear-gradient(to right,var(--ink) var(--at,0%),var(--track) var(--at,0%));
+  display:block; width:100%; height:40px; margin:0; padding:0; min-width:0; cursor:pointer;
+  background:transparent; box-shadow:none; border:none; accent-color:var(--ink); appearance:none; -webkit-appearance:none;
+}
+.mb-cinema input::-webkit-slider-runnable-track { height:4px; background:var(--line); border-radius:5px }
+.mb-cinema input::-moz-range-track { height:4px; background:var(--line); border-radius:5px }
+.mb-cinema input::-webkit-slider-thumb { appearance:none; width:15px; height:15px; margin-top:-5.5px; border-radius:50%; background:var(--ink); border:2px solid white; box-shadow:0 1px 5px #254d464d }
+.mb-cinema input::-moz-range-thumb { width:12px; height:12px; background:var(--ink); border:2px solid white; border-radius:50% }
+.mb-cinema .mb-film-keys {
+  display:grid; align-items:center; justify-items:center;
+  grid-template-columns:repeat(2,minmax(44px,1fr)) 60px repeat(2,minmax(44px,1fr));
+  max-width:420px; margin:0 auto;
+}
+.mb-cinema.mb-film-short .mb-film-keys { grid-template-columns:1fr 60px 1fr; max-width:300px }
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key] {
+  display:grid; place-items:center; position:relative; margin:0; padding:0; width:44px; height:44px;
+  min-width:0; min-height:0; color:inherit; border:0; border-radius:50%; cursor:pointer;
+  background:transparent; box-shadow:none; transform:none; transition:background .15s;
+}
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key][hidden] { display:none }
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key]:not([data-key=play]):is(:active,:hover) { background:#7ab9a537 }
+.mb-cinema button svg { width:23px; height:23px; position:relative; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key=play] { width:60px; height:60px; color:white; filter:drop-shadow(0 4px 5px #084e3c2a) }
+.mb-cinema [data-key=play]::before {
+  content:""; position:absolute; inset:0; background:linear-gradient(140deg,#118568,#064a40);
+  mask:url("/icons/native-action-scallop.svg") center/contain no-repeat;
+  -webkit-mask:url("/icons/native-action-scallop.svg") center/contain no-repeat;
+}
+.mb-cinema [data-icon=play] svg { fill:currentColor; width:24px }
+.mb-cinema [data-icon=pause] svg { stroke-width:3.4 }
+.mb-cinema :is([data-key=back],[data-key=skip]) svg { width:34px; height:34px; stroke-width:2 }
+.mb-cinema [data-key=skip] svg path { transform:scaleX(-1); transform-origin:center }
+.mb-cinema button svg text { fill:currentColor; stroke:none; font:750 11.5px Inter,sans-serif; letter-spacing:-.04em }
+.mb-cinema [data-key]:disabled,.mb-cinema input:disabled { opacity:.45; cursor:default }
+.mb-cinema :is(button,input):focus-visible { outline:3px solid var(--ink); outline-offset:0 }
+
+/* Fullscreen uses the whole display. Fade controls during playback, never crop a frame. */
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema:fullscreen {
+  grid-template-rows:minmax(0,1fr); place-items:center; height:100%; width:100%;
+  color:white; --track:#fff6; --ink:#7af6cc; background:#e2eee9;
+}
+.mb-cinema:fullscreen::backdrop { background:#e2eee9 }
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema:fullscreen video:not([hidden]) {
+  width:min(100%,calc(100dvh * var(--film-ratio))); height:auto; max-height:100%; border-radius:0;
+}
+.mb-cinema:fullscreen .mb-film-controls {
+  position:absolute; inset:auto 0 0; background:linear-gradient(transparent,#071914b8 50%,#051811da);
+  padding:40px max(16px,50% - 420px) max(10px,env(safe-area-inset-bottom)); transition:opacity .2s;
+}
+.mb-cinema:fullscreen.mb-film-idle:not(:has(:focus-visible)) .mb-film-controls { opacity:0; pointer-events:none }
+@media (max-height:500px) and (min-width:500px) {
+  :is(.fvp-card,.quiz-video-dialog).mb-film-view[role=dialog] { --reserved:66px; width:min(100%,max(500px,calc((var(--room) - 110px) * var(--film-ratio,1.78)))) }
+  .mb-film-view[role=dialog] > header { margin-bottom:4px }
+  .mb-film-view .mb-cinema:not(.mb-film-pending):not(:fullscreen) .mb-film-controls { display:flex; align-items:center; gap:12px; padding:2px 0 }
+  .mb-film-view .mb-cinema:not(:fullscreen) .mb-film-time { flex:1 }
+  .mb-film-view .mb-cinema:not(:fullscreen) .mb-film-keys { flex:1 }
+  .mb-film-view .mb-cinema:not(:fullscreen) button[data-key=play] { width:52px; height:52px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mb-cinema:fullscreen .mb-film-controls,.mb-film-view .mb-cinema.mb-film-pending::after { animation:none !important; transition:none }
+}
+@media (forced-colors:active) {
+  .mb-cinema [data-key=play]::before { forced-color-adjust:none }
+  :is(.fvp-card,.quiz-video-dialog) .mb-cinema input[type=range] { appearance:auto }
+}

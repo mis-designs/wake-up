@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v460-success-index";
+const CACHE_NAME = "magicbook-pwa-v461-master-reels";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-library.js?v=1",

@@ -705,3 +705,9 @@ Sopra le domande resta «Fai il quiz». In fondo alla pagina le frecce TMM sono 
 ## Strumenti del capitolo e titolo di Success Book
 
 L’icona del dizionario di Magic Book apre «শব্দার্থ» a destra della lampadina. Le due icone accennano un movimento a turno, senza muovere i pulsanti. Con movimento ridotto restano ferme. Nell’indice di Success Book il titolo è centrato sulla griglia, a metà fra il bordo superiore e la prima riga di capitoli. I due comandi laterali condividono lo stesso asse verticale del titolo.
+
+## Magic Reels, preview for Master admin
+
+The web and Android Home keep Pial Sir Class and its existing destination on the left. The right half opens Magic Reels with the red stacked artwork, scalloped play mark and Anek Bangla subtitle. Only show this pair during a Master admin session. Keep all other Home variants intact.
+
+The light library uses a desktop chapter rail or a mobile chapter sheet, a bilingual search field, four content filters and a grid. Use the actual R2 sign unchanged, a relevant topic photo when available, or chapter artwork for theory. Keep time away from the sign. Show Riprendi only for an unfinished video with a known duration. The player respects the original aspect ratio with a floating title and controls outside the picture. Use minutes and seconds for all durations.

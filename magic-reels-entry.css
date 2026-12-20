@@ -1,0 +1,52 @@
+@font-face{font-family:MrBangla;src:url('/assets/fonts/anek-bangla/bengali-600.woff2?v=1') format('woff2');font-weight:600;}
+html body #home :is(.member-links,.member-learning-actions,.mr-native) :is(#webClassButton.mr-half,#magicReelsButton,.mr-native .mr-half) {
+ box-sizing:border-box;grid-column:auto;align-self:stretch;display:flex;
+ align-items:center;justify-content:flex-start;position:relative;isolation:isolate;
+ width:100%;margin:0;padding:0;min-width:0;border:0;border-radius:16px;overflow:hidden;
+ text-decoration:none;text-align:left;color:#fff;cursor:pointer;container-type:inline-size;
+ box-shadow:0 6px 13px -6px #19373652,inset 0 0 0 1px #fff3;
+}
+html body #home .mr-half[data-visual=lesson-cover] {background:#0d352e}
+html body #home #webClassButton.mr-half[data-visual=lesson-cover]::before { display:none }
+html body #home :is(#webClassButton.mr-half,.mr-native .mr-half) > .pial-bg{
+ position:absolute;z-index:-1;inset:0;
+ background:linear-gradient(90deg,#10322cf7,#10332ef7 42%,#10322cd4 55%,#102d2800 76%),
+ url('/assets/video-class/teacher.webp?v=2e0d6787e201') 16% 2% / 121% auto no-repeat;
+}
+html body #home #magicReelsButton{
+ background:radial-gradient(ellipse at 92% -20%,#ffb77070 0%,transparent 49%),linear-gradient(118deg,#781331 0%, #ba143b 55%, #ef4452 100%);
+}
+html body #home #magicReelsButton::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 130% at 92% 102%,#f7967540,transparent 70%);}
+html body #home #magicReelsButton::after, html body #home #webClassButton.mr-half::after{display:none}
+html body #home :is(#webClassButton.mr-half,#magicReelsButton,.mr-native .mr-half) .mr-home-copy {
+ padding-left:6.5cqw;display:grid;align-content:center;justify-items:start;gap:1.55cqw;z-index:1;
+}
+html body #home :is(#webClassButton.mr-half,#magicReelsButton,.mr-native .mr-half) .mr-home-copy strong {
+ display:block;text-transform:uppercase;white-space:nowrap;letter-spacing:0;font:400 clamp(13px,9.7cqw,26px)/1.08 Norwester,"Arial Narrow",sans-serif;
+ color:#fff;text-shadow:0 1px 3px #0001;margin:0;
+}
+html body #home :is(#webClassButton.mr-half,#magicReelsButton,.mr-native .mr-half) .mr-home-copy small{
+ font:600 clamp(9.8px,7.07cqw,20px)/1.25 MrBangla,sans-serif;letter-spacing:0;
+ color:#c2f4d0;white-space:nowrap;margin:0;
+}
+html body #home #magicReelsButton .mr-home-copy small{color:#ffe8df}
+html body #home #magicReelsButton .mr-stack{position:absolute;width:18cqw;height:26cqw;top:calc(50% - 13cqw);right:6.7cqw; transform:rotate(8deg)}
+#magicReelsButton .mr-stack i {position:absolute;inset:0;border-radius:3cqw;border:1px solid #fff9;box-shadow:0 3px 6px #4d081e63}
+#magicReelsButton .mr-stack i:nth-child(1){transform:translate(-28%,1%) rotate(-22deg);background:#ffd085 url('/assets/video-class/study-chapters/chapter-02.webp') 62% center/cover}
+#magicReelsButton .mr-stack i:nth-child(2){transform:translate(-12%,0%) rotate(-11deg);background:#ef9c75 url('/assets/video-class/study-chapters/chapter-03.webp') 64% center/cover}
+#magicReelsButton .mr-stack i:nth-child(3){background:linear-gradient(180deg,#0000 38%,#0627398c),url('/assets/video-class/study-chapters/chapter-01.webp') 57% center/cover}
+#magicReelsButton .mr-stack b{display:grid;place-items:center;position:absolute;inset:0;margin:auto;aspect-ratio:1;width:78%;transform:rotate(-8deg);background:white;mask:url('/icons/native-action-scallop.svg') center/contain no-repeat}
+#magicReelsButton .mr-stack b svg{display:block;width:52%;height:52%;fill:#ac0e34}
+@media(min-width:821px){html body #home .member-links :is(#webClassButton.mr-half,#magicReelsButton,.mr-native .mr-half){min-height:clamp(68px,11svh,110px)}}
+@media(max-width:820px){html body #home .member-learning-actions :is(#webClassButton.mr-half,#magicReelsButton,.mr-native .mr-half){min-height:clamp(44px,7.4dvh,62px)}}
+
+#home #webClassButton.mr-half > :not(.pial-bg,.mr-home-copy){display:none!important}
+#home .mr-native{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin:0 auto}
+html body #home .mr-native :is(.mr-half,#magicReelsButton){min-height:clamp(54px,8dvh,72px);border-radius:16px}
+html body #home .mr-native .mr-home-copy [lang=bn]{font:600 clamp(10px,7cqw,20px)/1.25 MrBangla,sans-serif!important}
+html body #home .mr-native .mr-half{background:#10332e}
+html body #home :is(#magicReelsButton,.mr-half):focus-visible{outline:3px solid #166952;outline-offset:3px}
+#home .mr-native #magicReelsButton:disabled {opacity:.72}
+@media(min-width:556px) and (max-width:820px) {
+  html body #home :is(#webClassButton.mr-half,#magicReelsButton) {min-height:83px}
+}

@@ -63,7 +63,7 @@ test("the app marker precedes styles; only named route variants may follow the t
     assert.ok(themeIndex > firstStylesheetIndex, page);
     const stylesAfterTheme = [...html.slice(themeIndex).matchAll(/rel="stylesheet" href="([^"?]+)(?:\?[^"]+)?"/g)].map(match => match[1]);
     const routeStyles = {
-      "index.html": ["/android-study-shell.css", "/welcome-page.css", "/home-offers.css", "/android-mode-screens.css", "/quizbank-home.css", "/home-library-preview.css", "/success-book.css", "/account-role.css", "/video-gallery.css", "/quiz-video.css", "figure-video-player.css", "/tmm-controls.css", "/android-home-compact.css"],
+      "index.html": ["/android-study-shell.css", "/welcome-page.css", "/home-offers.css", "/android-mode-screens.css", "/quizbank-home.css", "/home-library-preview.css", "/success-book.css", "/account-role.css", "/magic-reels-entry.css", "/video-gallery.css", "/quiz-video.css", "figure-video-player.css", "/tmm-controls.css", "/android-home-compact.css"],
       "quiz.html": ["quiz-theory.css", "/quiz-video.css", "figure-video-player.css", "/tmm-controls.css", "quiz-live.css", "/quiz-english.css"],
       "study-quiz.html": ["/quiz-video.css", "figure-video-player.css", "/tmm-controls.css", "/quiz-english.css"],
       "aggiungi-spiegazioni.html": ["figure-video-player.css", "/tmm-controls.css"]

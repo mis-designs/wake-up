@@ -4,6 +4,7 @@ import { studyChapters, studyPage, studySelection, studyTopicVideoRow, allAudioI
 import { figureVideoPractice, drawAllQuiz, allQuizClaims, allQuizWithHints, gradeAllQuiz, allQuizRecordingId, issuedAllQuizRow } from "../lib/all-quiz.mjs";
 import figureVideos from '../lib/figure-video.cjs';
 import crypto from "crypto";
+import { reelCatalogue } from '../lib/magic-reels.mjs';
 import { gallerySnapshot, resolveGalleryRow, invalidateGallery } from '../lib/video-gallery.mjs';
 import { isQuizTheoryAction, quizTheoryResponse } from "../lib/quiz-theory-response.mjs";
 import { audioLookupKeys, selectAudioRow } from "../lib/quiz-audio-lookup.mjs";
@@ -1526,11 +1527,24 @@ export default async function handler(req, res) {
       if (action==='playFigureCut') return await playFigureCut(figure,getRequestData(req).video,req,res);
       return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
     }
-    if (req.method === 'POST' && ['getVideoGallery','getFigureVideoGallery'].includes(action)) {
+    if (req.method === 'POST' && ['getVideoGallery','getFigureVideoGallery','getMagicReels'].includes(action)) {
       if (!isQuizVideoMaster({ phone, deviceId, accessToken })) return res.status(403).json({ error: 'master_admin_required' });
       const { isAdmin, access } = await requireQuizAudioAccess({ phone, deviceId, accessToken, adminOnly: true });
       if (!isAdmin || !isQuizVideoMaster({ phone, deviceId, accessToken: access.accessToken || accessToken })) return res.status(403).json({ error: 'master_admin_required' });
       res.setHeader('Cache-Control', 'private, no-store');
+      if (action === 'getMagicReels') {
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        req.once?.('aborted',abort);
+        res.once?.('close',abort);
+        try {
+          const data = await reelCatalogue(AbortSignal.any([controller.signal,AbortSignal.timeout(24000)]));
+          return res.status(200).json({...data,...(access.accessToken ? {accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt} : {})});
+        } finally {
+          req.removeListener?.('aborted',abort);
+          res.removeListener?.('close',abort);
+        }
+      }
       return res.status(200).json({ ...(await (action==='getFigureVideoGallery'?figureVideos.figureVideoGallery():gallerySnapshot())), ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
     }
     if (req.method === 'POST' && action === 'playStudyTopicCut') {

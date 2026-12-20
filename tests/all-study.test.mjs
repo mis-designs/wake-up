@@ -520,3 +520,44 @@ test("word clues require membership and use the entire selected section independ
   assert.equal(chapter.total, 531);
   assert.deepEqual(chapter.words.find(r=>r.word==="strada"), {word:"strada",vero:55,falso:41});
 });
+
+test("Magic Reels · master only, one read per source and no file metadata in the list", async t => {
+  const sources = (await import('../lib/classroom-video-record.cjs')).default;
+  const bridge = (await import('../lib/classroom-bridge.cjs')).default;
+  const dictionary = t.mock.method(bridge,'forward',async ()=>({images:[{wordKey:'road-key',italian:'Banchina',bangla:'ধার'}]}));
+  const cut = {source:'tv_1_banchina',sourceVersion:'v001',start:21,end:28,audio:true};
+  const snapshots = t.mock.method(videoArchive,'snapshot',async section=>new Map(section==='figure' ? [
+    ['fv_1',{objectKey:'private.mp4',duration:60,uploadId:'private-id'}],
+    ['fv_2',{cut,cutId:'private-cut'}],['fv_3',{deleted:true}]
+  ] : [
+    ['topic_1_tp0019_banchina',{cut:{...cut,start:20},cutId:'another'}],
+    ['topic_1_tp0014_carreggiata',{cut,cutId:'duplicate'}],
+    ['topic_1_tp0001_strada',{detached:true}]
+  ]));
+  const lessons = t.mock.method(sources,'sources',async ()=>[
+    {id:'tv_1_banchina',title:'La banchina',duration:90,version:'private-version'}
+  ]);
+  const get = auth=>request({action:'getMagicReels'},auth,'POST');
+  for (const auth of ['',token('user'),token('admin'),token('admin',true)+'bad']) {
+    assert.ok([401,403].includes((await get(auth)).code));
+  }
+  assert.equal(snapshots.mock.callCount()+lessons.mock.callCount()+dictionary.mock.callCount(),0);
+  const {code,data} = await get(token('admin',true));
+  assert.equal(code,200);
+  assert.deepEqual(data.missing,[]);
+  assert.equal(data.items.length,4);
+  assert.deepEqual(snapshots.mock.calls.map(c=>c.arguments[0]),['figure','studyTopic']);
+  assert.equal(lessons.mock.callCount(),1);
+  assert.ok(dictionary.mock.callCount()<=1, 'a warm chapter dictionary requires no further reads');
+  assert.equal(data.items.find(i=>i.type==='photo').photo?.length,24);
+  assert.deepEqual(data.items.find(i=>i.duration===7).chapters.sort(),['1','2']);
+  assert.equal(data.items.find(i=>i.type==='photo').duration,8);
+  assert.equal(data.items.find(i=>i.type==='book').title,'La banchina');
+  assert.doesNotMatch(JSON.stringify(data.items),/private|cutId|objectKey|sourceVersion|road-key|https?:/);
+  lessons.mock.mockImplementation(async ()=>{throw Error('offline')});
+  const partial = await get(token('admin',true));
+  assert.deepEqual(partial.data.missing,['Teoria']);
+  assert.equal(partial.data.items.length,3);
+  snapshots.mock.mockImplementation(async ()=>{throw Error('offline')});
+  assert.equal((await get(token('admin',true))).code,503);
+});

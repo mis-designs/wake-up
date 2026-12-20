@@ -679,3 +679,9 @@ Il riepilogo indica la pagina corrente e il totale. Dopo le domande o il messagg
 ## Parole del capitolo
 
 La lampadina apre le frequenze della sezione. Il pulsante bilingue «শব্দার্থ» apre direttamente il glossario del capitolo per il solo Master Admin. La verifica resta sul server. L’apertura avvia una sola lettura senza cache. Chiudere annulla la richiesta. Un problema del servizio esterno consente di riprovare manualmente. Un accesso negato da Magic Book chiude i dati protetti e mostra un messaggio.
+
+## Magic Reels rollout
+
+Only the master gallery loads the entry. POST getMagicReels verifies the signed Master admin before accessing archives. It returns a metadata index without media URLs or storage records. Each opening requests one list unless the same principal has a complete response less than one minute old. Server reads share existing one-minute figure and topic snapshots, one theory metadata query and a shared optional dictionary lookup. Repeated filters, search and pagination need no new list requests. Only load visible topic images and use the shared asset API for signs. Explain a partial failure and allow manual retry.
+
+Opening a tile resolves that video through its existing authenticated player API. A cut uses only its selected stream. Do not fetch a movie on list open, provide a download action or play it in a hidden page. Back closes the player before the library. On teardown stop playback, cancel requests and revoke object URLs. Keep just one unfinished position keyed to the device and master account, without titles, tokens, media or signed links. Recheck access after asynchronous work and discard the list when the session changes.
