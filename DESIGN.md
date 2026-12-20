@@ -721,3 +721,9 @@ Le 25 schede dei quiz selezionati usano immagini e nomi bilingui dei capitoli di
 L’accesso pubblico dà priorità al numero di telefono. L’azione secondaria «Pial Sir WhatsApp» apre i pacchetti in bangla. La durata e il prezzo sono sempre visibili. Una sola azione di contatto resta distinta dalla selezione. Il catalogo degli altri libri si apre su richiesta.
 
 La guida in bangla sotto Continua usa l’illustrazione di Pial Sir e la manina delle copertine. Il pulsante di riproduzione, la chiusura e gli inviti video riprendono la sagoma TMM. Nei filmati di argomenti e figure il titolo e la chiusura fluttuano sopra il video, il tempo e i comandi sotto, sulla pagina sfumata. Solo il fotogramma ha angoli arrotondati. Ai lati della barra, tempo trascorso e durata mostrano sempre minuti e secondi interi. Si rispettano le proporzioni originali senza tagli, fasce o cornici aggiunte. A schermo intero i comandi sfumano durante la visione. I bersagli tattili conservano la posizione anche al passaggio del puntatore.
+
+## Profilo e rinnovo, 20 dicembre 2026
+
+Il profilo usa una pagina chiara con il numero di telefono, il ruolo e la tessera Magic Book con la foto della strada sfumata. La durata in bangla usa Anek Bangla. Sul telefono la tessera precede il rinnovo, sul PC affianca numero e comandi. Il pulsante rosso «Log out» conserva l'icona di uscita e rimane nel piè di pagina sopra il marchio MiskatDesigns, separato dal rinnovo.
+
+La barra color miele riserva spazio sopra la testata e porta allo stesso profilo. All'avvicinarsi della scadenza il tono diventa più caldo. I tre pacchetti riprendono nomi, durate e prezzi della pagina pubblica.

@@ -52,7 +52,7 @@ test("promo users have a dedicated filter tab with their Send message", () => {
 });
 
 test("promo Send opens the dedicated Bangla conversion message", () => {
-  const source = readFunction("getPromoBanglaMessage", "getRenewPopupState");
+  const source = readFunction("getPromoBanglaMessage", "showBanglaRenewPopup");
   const getPromoBanglaMessage = Function(`${source}; return getPromoBanglaMessage;`)();
   const message = getPromoBanglaMessage();
 

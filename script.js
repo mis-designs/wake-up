@@ -286,9 +286,9 @@ function openRouteState(state = getRouteStateFromLocation()) {
   if (nextState.screen === 'home' && window.MagicRoutes) {
     const path = location.pathname;
     if (path === '/profilo') {
-      const panel = document.getElementById('profilePanel');
-      panel?.classList.remove('hidden');
-      document.getElementById('profileBtn')?.setAttribute('aria-expanded','true');
+      window.MagicFeatures.optional("profile", () => {
+        if (location.pathname === "/profilo" && currentScreen === "home") window.MagicMemberProfile?.open(true);
+      });
     }
     window.dispatchEvent(new Event('magicbook:home-route'));
   }
@@ -412,7 +412,8 @@ function readStoredSession() {
 function persistSession(phone, data = {}) {
   if (!phone) return;
 
-  const existing = readStoredSession() || {};
+  const stored = readStoredSession();
+  const existing = stored?.phone === phone ? stored : {};
   const session = {
     ...existing,
     phone,
@@ -425,7 +426,8 @@ function persistSession(phone, data = {}) {
     lastValid: data.lastValid || existing.lastValid || Date.now()
   };
 
-  if (data.expiry || existing.expiry) session.expiry = data.expiry || existing.expiry;
+  // null explicitly means unlimited. An omitted value is not a new subscription.
+  if (data.expiry !== undefined) session.expiry = data.expiry;
 
   Storage.set(KEYS.session, JSON.stringify(session));
   Storage.set(KEYS.loggedIn, "true");
@@ -434,6 +436,8 @@ function persistSession(phone, data = {}) {
   if (session.accessToken) Storage.set(KEYS.accessToken, session.accessToken);
   if (session.accessTokenExpiresAt) Storage.set(KEYS.accessTokenExpiresAt, session.accessTokenExpiresAt);
   if (session.expiry) Storage.set(KEYS.expiry, session.expiry);
+  else Storage.remove(KEYS.expiry);
+  window.MagicMemberProfile?.sync();
   window.AccountRole?.render(document.getElementById("profileRoleBadge"), session.accessToken);
   window.MagicFeatures?.admin();
 }
@@ -949,6 +953,7 @@ window.MagicFeatures = (() => {
   }
 
   function authenticated() {
+    optional("profile");
     admin();
     // The existing vocabulary review is due on login. It must not delay the first paint.
     const phone = getCurrentSessionPhone();
@@ -961,7 +966,7 @@ window.MagicFeatures = (() => {
       });
     }, 0));
   }
-  return { optional, member, admin, authenticated, open, cancel, present };
+  return { optional, member, admin, authenticated, open, cancel, present, load };
 })();
 
 async function startMagicBook() {
@@ -1002,7 +1007,6 @@ async function startMagicBook() {
   void validateRestoredSession(phone, deviceId);
   window.MagicFeatures.authenticated();
   maybeShowWhatsNewPopup();
-  checkRenewReminder();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -1057,7 +1061,7 @@ async function ensureAccessToken(options = {}) {
 
   try {
     const data = await validateLoginAccess(phone, deviceId, { signal: options.signal });
-    if (options.signal?.aborted) return false;
+    if (options.signal?.aborted || phone !== getCurrentSessionPhone() || deviceId !== getCurrentSessionDeviceId()) return false;
     const error = data?.error || data?.status;
 
     if (isRevokedSessionError(error)) {
@@ -1091,6 +1095,7 @@ async function validateRestoredSession(phone, deviceId) {
   accessValidationPromise = (async () => {
     try {
       const data = await validateLoginAccess(phone, deviceId);
+      if (phone !== getCurrentSessionPhone() || deviceId !== getCurrentSessionDeviceId()) return false;
       const error = data?.error || data?.status;
 
       if (isRevokedSessionError(error)) {
@@ -1108,7 +1113,6 @@ async function validateRestoredSession(phone, deviceId) {
           lastValid: Date.now()
         });
         updateAdminEntryVisibility();
-        checkRenewReminder();
         return true;
       }
 
@@ -1250,7 +1254,6 @@ function completeLogin(phone, deviceId, data) {
   maybeShowWhatsNewPopup();
   globalThis.MagicFeatures?.authenticated();
   startAccessValidationTimer();
-  checkRenewReminder(true);
   maybeShowWhatsAppGroupPopup();
 
   window.AccountRole?.announce(data.accessToken, showPromoLoginToast);
@@ -1918,6 +1921,10 @@ function logout(showLogin = true, reason = "revoked") {
 }
 
 function clearSessionData() {
+  window.MagicMemberProfile?.reset();
+  window.dispatchEvent(new Event("magicbook:logout"));
+  Storage.remove(KEYS.quizSessionToken);
+  Storage.remove(KEYS.quizSessionTokenExpiresAt);
   window.AccountRole?.render(document.getElementById("profileRoleBadge"), "");
   [
     KEYS.loggedIn,
@@ -2705,27 +2712,27 @@ function setupProfileUI() {
   const logoutBtn = document.getElementById("logoutBtn");
   if (!profileBtn || !profilePanel || !logoutBtn) return;
 
-  profileBtn.addEventListener("click", event => {
+  profileBtn.setAttribute("aria-haspopup", "dialog");
+  profileBtn.addEventListener("click", async event => {
     event.stopPropagation();
-    if (appActionGate.isBusy()) return;
+    if (appActionGate.isBusy() || profileBtn.getAttribute("aria-busy") === "true") return;
+    if (!window.MagicMemberProfile) {
+      profileBtn.setAttribute("aria-busy","true");
+      try { await window.MagicFeatures.load("profile"); }
+      catch { /* The original account panel still provides logout if offline. */ }
+      finally { profileBtn.removeAttribute("aria-busy"); }
+    }
+    if (currentScreen !== "home" || !getCurrentSessionPhone()) return;
+    if (window.MagicMemberProfile) return window.MagicMemberProfile.open();
     const phone = getCurrentSessionPhone();
     const userPhone = document.getElementById("userPhone");
     if (userPhone) userPhone.textContent = phone || "";
-  window.AccountRole?.render(document.getElementById("profileRoleBadge"), phone ? getCurrentAccessToken() : "");
+    window.AccountRole?.render(document.getElementById("profileRoleBadge"), phone ? getCurrentAccessToken() : "");
     profilePanel.classList.toggle("hidden");
-    if (window.MagicRoutes && currentScreen === "home" && !profilePanel.classList.contains("hidden")) {
-      history.pushState({ screen:"home", panelReturn:location.pathname }, "", "/profilo");
-    }
     profileBtn.setAttribute("aria-expanded", profilePanel.classList.contains("hidden") ? "false" : "true");
   });
 
   profilePanel.addEventListener("click", event => event.stopPropagation());
-  if (window.MagicRoutes) new MutationObserver(() => {
-    if (location.pathname === '/profilo' && profilePanel.classList.contains('hidden')) {
-      const previous = history.state?.panelReturn;
-      history.replaceState({screen:'home'},'', ['/quiz-book','/magic-book/copertina'].includes(previous) ? previous : '/home');
-    }
-  }).observe(profilePanel,{attributes:true,attributeFilter:['class']});
 
   document.addEventListener("click", () => {
     profilePanel.classList.add("hidden");
@@ -2741,25 +2748,6 @@ function setupProfileUI() {
 /***********************
  * POPUP RINNOVO
  ***********************/
-function getDaysToExpiry() {
-  const expiry = Storage.get(KEYS.expiry);
-  if (!expiry) return null;
-
-  const expDate = new Date(expiry);
-  if (isNaN(expDate.getTime())) return null;
-
-  const now = new Date();
-  const diffMs = expDate.getTime() - now.getTime();
-  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-}
-
-function getTodayKey() {
-  const d = new Date();
-  return d.getFullYear() + "-" +
-    String(d.getMonth() + 1).padStart(2, "0") + "-" +
-    String(d.getDate()).padStart(2, "0");
-}
-
 function toBanglaDigits(value) {
   const digits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
   return String(value).replace(/\d/g, digit => digits[Number(digit)] || digit);
@@ -2822,44 +2810,6 @@ function getPromoBanglaMessage() {
     "",
     "TMM Bangla Patente"
   ].join("\n");
-}
-
-function getRenewPopupState() {
-  try {
-    const state = JSON.parse(Storage.get(KEYS.renewPopupDailyState) || "{}");
-    return state && typeof state === "object" ? state : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveRenewPopupState(state) {
-  Storage.set(KEYS.renewPopupDailyState, JSON.stringify(state || {}));
-}
-
-function checkRenewReminder(force = false) {
-  const daysLeft = getDaysToExpiry();
-  if (daysLeft === null) return;
-  if (daysLeft < 0) return;
-  if (daysLeft > ADMIN_EXPIRING_DAYS) return;
-
-  const todayKey = getTodayKey();
-  const state = getRenewPopupState();
-  const sameDay = state.date === todayKey;
-  const count = sameDay ? Number(state.count || 0) : 0;
-  const lastShownAt = sameDay ? Number(state.lastShownAt || 0) : 0;
-  const tooSoon = Date.now() - lastShownAt < 4 * 60 * 60 * 1000;
-
-  if (count >= 2) return;
-  if (!force && count > 0 && tooSoon) return;
-
-  showRenewPopup(daysLeft);
-  saveRenewPopupState({
-    date: todayKey,
-    count: count + 1,
-    lastShownAt: Date.now()
-  });
-  Storage.set(KEYS.renewPopupLastShown, todayKey);
 }
 
 function showBanglaRenewPopup(message, daysLeft = null) {
@@ -2980,231 +2930,6 @@ function showBanglaRenewPopup(message, daysLeft = null) {
   overlay.addEventListener("click", event => {
     if (event.target === overlay) overlay.remove();
   });
-  document.body.appendChild(overlay);
-}
-
-function showRenewPopup(daysLeft) {
-  const old = document.getElementById("renewPopupOverlay");
-  if (old) old.remove();
-
-  showBanglaRenewPopup(getExpiringBanglaMessage(daysLeft), daysLeft);
-  return;
-
-  // Inject styles once
-  if (!document.getElementById("renewPopupStyles")) {
-    const style = document.createElement("style");
-    style.id = "renewPopupStyles";
-    style.textContent = `
-      @keyframes renewSlideUp {
-        from { opacity: 0; transform: translateY(28px) scale(0.96); }
-        to   { opacity: 1; transform: translateY(0) scale(1); }
-      }
-      #renewPopupBox {
-        animation: renewSlideUp 0.38s cubic-bezier(0.22,1,0.36,1) both;
-      }
-      .rpkg-card {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        background: #f8f9ff;
-        border: 1.5px solid #e8eaf6;
-        border-radius: 16px;
-        padding: 14px 16px;
-        margin-bottom: 10px;
-        cursor: pointer;
-        transition: box-shadow 0.2s, border-color 0.2s, transform 0.15s;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .rpkg-card:hover   { box-shadow: 0 6px 24px rgba(99,102,241,0.13); border-color: #6366f1; transform: translateY(-1px); }
-      .rpkg-card:active  { transform: scale(0.985); }
-      .rpkg-card.popular { background: linear-gradient(135deg,#f0f0ff 0%,#f5f3ff 100%); border-color: #8b5cf6; }
-      .rpkg-icon {
-        width: 40px; height: 40px; border-radius: 12px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 18px; flex-shrink: 0;
-      }
-      .rpkg-info { flex: 1; text-align: left; }
-      .rpkg-price {
-        font-size: 20px; font-weight: 800; line-height: 1.1;
-      }
-      .rpkg-duration {
-        font-size: 13px; font-weight: 600; color: #555; margin-top: 1px;
-      }
-      .rpkg-badge {
-        font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
-        padding: 2px 7px; border-radius: 20px;
-        background: #ede9fe; color: #7c3aed;
-        display: inline-block; margin-top: 3px;
-      }
-      .rpkg-btn {
-        border: none; border-radius: 12px;
-        padding: 10px 0; font-size: 13px; font-weight: 700;
-        color: #fff; cursor: pointer; white-space: nowrap;
-        width: 82px; flex: 0 0 82px; text-align: center;
-        transition: opacity 0.15s, transform 0.12s;
-      }
-      .rpkg-btn:hover  { opacity: 0.87; transform: scale(1.05); }
-      .rpkg-btn:active { transform: scale(0.96); }
-      .renew-dismiss {
-        display: block; width: 100%; margin-top: 14px;
-        padding: 12px; background: transparent;
-        border: 1.5px solid #ebebeb; border-radius: 12px;
-        font-size: 14px; color: #aaa; cursor: pointer;
-        font-family: inherit;
-        transition: background 0.15s, color 0.15s;
-      }
-      .renew-dismiss:hover { background: #f7f7f7; color: #666; }
-    `;
-    document.head.appendChild(style);
-  }
-
-  // Overlay
-  const overlay = document.createElement("div");
-  overlay.id = "renewPopupOverlay";
-  overlay.style.cssText = [
-    "position:fixed;inset:0;",
-    "background:rgba(10,10,30,0.62);",
-    "backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);",
-    "z-index:999999;",
-    "display:flex;align-items:center;justify-content:center;",
-    "padding:20px;"
-  ].join("");
-  overlay.addEventListener("click", e => { if (e.target === overlay) overlay.remove(); });
-
-  // Box
-  const box = document.createElement("div");
-  box.id = "renewPopupBox";
-  box.style.cssText = [
-    "background:#ffffff;",
-    "width:100%;max-width:440px;",
-    "border-radius:24px;",
-    "padding:24px 20px 20px;",
-    "box-shadow:0 32px 80px rgba(0,0,0,0.24);",
-    "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;"
-  ].join("");
-
-  // — Header —
-  const header = document.createElement("div");
-  header.style.cssText = "text-align:center;margin-bottom:18px;";
-
-  const alertBadge = document.createElement("div");
-  alertBadge.style.cssText = [
-    "display:inline-flex;align-items:center;gap:5px;",
-    "background:#fff3e0;color:#d84315;",
-    "font-size:11px;font-weight:700;letter-spacing:0.4px;",
-    "padding:5px 13px;border-radius:30px;margin-bottom:14px;"
-  ].join("");
-  const daysText = daysLeft === 0 ? "আজকেই শেষ!" : `${daysLeft} দিন বাকি`;
-  alertBadge.innerHTML = `⏳&nbsp;${daysText}`;
-
-  const titleEl = document.createElement("div");
-  titleEl.style.cssText = "font-size:21px;font-weight:800;color:#0f0f1e;margin-bottom:5px;";
-  titleEl.textContent = "প্ল্যান রিনিউ করুন";
-
-  const subtitleEl = document.createElement("div");
-  subtitleEl.style.cssText = "font-size:13px;color:#888;line-height:1.5;";
-  subtitleEl.textContent = "আপনার পছন্দের প্যাকেজ বেছে নিন এবং WhatsApp-এ সহজেই অ্যাক্টিভ করুন।";
-
-  header.appendChild(alertBadge);
-  header.appendChild(titleEl);
-  header.appendChild(subtitleEl);
-
-  // — Divider —
-  const hr = document.createElement("div");
-  hr.style.cssText = "height:1px;background:#f0f0f0;margin-bottom:16px;";
-
-  // — Package cards —
-  const packages = [
-    {
-      price: "১০€", duration: "৩০ দিন",
-      icon: "📅", iconBg: "#e8f5e9", color: "#16a34a",
-      msgPrice: "১০€", msgDays: "৩০",
-      popular: false
-    },
-    {
-      price: "২০€", duration: "৯০ দিন",
-      icon: "⭐", iconBg: "#ede9fe", color: "#7c3aed",
-      msgPrice: "২০€", msgDays: "৯০",
-      popular: true
-    },
-    {
-      price: "৪০€", duration: "৩৬৫ দিন",
-      icon: "🏆", iconBg: "#fff3e0", color: "#d97706",
-      msgPrice: "৪০€", msgDays: "৩৬৫",
-      popular: false
-    }
-  ];
-
-  const pkgWrap = document.createElement("div");
-
-  packages.forEach(pkg => {
-    const card = document.createElement("div");
-    card.className = "rpkg-card" + (pkg.popular ? " popular" : "");
-
-    // Icon
-    const iconEl = document.createElement("div");
-    iconEl.className = "rpkg-icon";
-    iconEl.style.background = pkg.iconBg;
-    iconEl.textContent = pkg.icon;
-
-    // Info
-    const info = document.createElement("div");
-    info.className = "rpkg-info";
-
-    const priceEl = document.createElement("div");
-    priceEl.className = "rpkg-price";
-    priceEl.style.color = pkg.color;
-    priceEl.textContent = pkg.price;
-
-    const durEl = document.createElement("div");
-    durEl.className = "rpkg-duration";
-    durEl.textContent = pkg.duration;
-
-    info.appendChild(priceEl);
-    info.appendChild(durEl);
-
-    if (pkg.popular) {
-      const badge = document.createElement("div");
-      badge.className = "rpkg-badge";
-      badge.textContent = "★ সবচেয়ে জনপ্রিয়";
-      info.appendChild(badge);
-    }
-
-    // Button
-    const btn = document.createElement("button");
-    btn.className = "rpkg-btn";
-    btn.style.background = `linear-gradient(135deg, ${pkg.color} 0%, ${pkg.color}bb 100%)`;
-    btn.textContent = "Scegli";
-
-    btn.onclick = e => {
-      e.stopPropagation();
-      const phone = Storage.get(KEYS.phone) || "";
-      const msgText = `Ciao, voglio attivare il pacchetto ${pkg.msgPrice} (${pkg.msgDays} giorni)${phone ? `. Numero: ${phone}` : ""}`;
-      const url = `https://wa.me/${RENEW_WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`;
-      openExternalUrl(url);
-      overlay.remove();
-    };
-
-    card.appendChild(iconEl);
-    card.appendChild(info);
-    card.appendChild(btn);
-
-    card.onclick = e => { if (e.target !== btn) btn.click(); };
-
-    pkgWrap.appendChild(card);
-  });
-
-  // — Dismiss —
-  const dismiss = document.createElement("button");
-  dismiss.className = "renew-dismiss";
-  dismiss.textContent = "Adesso no";
-  dismiss.onclick = () => overlay.remove();
-
-  box.appendChild(header);
-  box.appendChild(hr);
-  box.appendChild(pkgWrap);
-  box.appendChild(dismiss);
-  overlay.appendChild(box);
   document.body.appendChild(overlay);
 }
 
@@ -3389,6 +3114,7 @@ function hasVisibleBlockingPopup() {
     document.getElementById("sectionLoading") ||
     document.getElementById("quizBankIntroOverlay") ||
     document.getElementById("offerPopupOverlay") ||
+    window.MagicMemberProfile?.isOpen() ||
     document.getElementById("renewPopupOverlay") ||
     document.getElementById("whatsNewPopupOverlay") ||
     document.getElementById("whatsappGroupPopupOverlay") ||

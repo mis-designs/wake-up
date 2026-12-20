@@ -1,6 +1,7 @@
-const CACHE_NAME = "magicbook-pwa-v463-admin-study";
+const CACHE_NAME = "magicbook-pwa-v464-member-profile";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
+  "/member-profile.js?v=1-renewal",
   "/member-library.js?v=1",
   "/home-library-preview.css?v=16-book-taps",
   "/success-book.css?v=3-centered",
@@ -167,7 +168,7 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder&paint=1",
   "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261220-study-admin",
+  "/script.js?v=20261220-profile",
   "/study-quiz.html",
   "/study-word-reader.js?v=3-recall",
   "/study-word-reader.css?v=2-recall",
