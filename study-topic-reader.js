@@ -128,7 +128,58 @@
     return () => activeRequest.abort();
   }
 
-  function mount({ reader, list, learner, topic, imageUrl, fullSource, summary, requestFigureStudy, requestPhoto, stopAudio, createTopicVideo }) {
+  let animalArtwork;
+  // Only an explicit opening of a question can start a crossing. Scrolling
+  // through a list or listening to a sentence never requests the artwork.
+  function rowAnimals(dock, reduced, lifetime) {
+    const seen = new Set();
+    let current;
+    function stop() {
+      current?.abort();
+      current = null;
+    }
+    lifetime.addEventListener("abort", stop, {once:true});
+    function show(card,preview) {
+      stop();
+      if (!preview || lifetime.aborted || reduced.matches || document.hidden) return;
+      const text = card.dataset.search || "";
+      const kind = /\banimali selvatici\b/.test(text) ? "deer" :
+        /\banimali domestici\b/.test(text) && !/\btrasporto\b/.test(text) ? "cow" : "";
+      if (!kind || seen.has(kind)) return;
+      const owner = current = new AbortController();
+      const {signal} = owner;
+      const cancel = () => owner.abort();
+      // Opening the row can compensate for the previous row losing its bold
+      // type. Its pending scroll event belongs to this click.
+      const initialY = scrollY;
+      window.addEventListener("scroll", () => {
+        if (scrollY !== initialY) cancel();
+      }, {passive:true, signal});
+      for (const event of ["pointerdown","keydown","resize","pagehide","visibilitychange"]) {
+        window.addEventListener(event,cancel,{capture:true, passive:true, signal});
+      }
+      reduced.addEventListener("change",cancel,{signal});
+      const timeout = setTimeout(cancel,1150);
+      const dwell = setTimeout(async () => {
+        try {
+          if (card.getBoundingClientRect().top < dock.getBoundingClientRect().bottom + 56) return cancel();
+          const access = await preview;
+          if (signal.aborted || !access?.active()) return cancel();
+          access.signal.addEventListener("abort",cancel,{once:true,signal});
+          animalArtwork ??= import("./quiz-moments.js?v=1-master");
+          const {playRowAnimal} = await animalArtwork;
+          if (signal.aborted || !access.active()) return cancel();
+          clearTimeout(timeout);
+          if (playRowAnimal(kind,card,dock,signal,cancel)) seen.add(kind);
+          else cancel();
+        } catch { cancel(); }
+      },135);
+      signal.addEventListener("abort", () => {clearTimeout(dwell);clearTimeout(timeout);}, {once:true});
+    }
+    return {show,stop};
+  }
+
+  function mount({ reader, list, learner, topic, imageUrl, fullSource, summary, requestFigureStudy, requestPhoto, stopAudio, createTopicVideo, getPreview }) {
     const life = new AbortController();
     const nav = document.querySelector(".study-header");
     const dock = document.createElement("section");
@@ -145,6 +196,7 @@
     let data, modulePromise, stopVideo;
     const compactHeight = 72;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const animals = rowAnimals(dock, reduced, life.signal);
     const zoom = button("Ingrandisci figura", "zoom", "topic-zoom");
     const theoryLabel = topic.theory?.example ? "Dal listato" : "Teoria";
     const theory = button(theoryLabel, "book", "topic-tool");
@@ -376,6 +428,7 @@
     document.fonts?.ready.then(() => { if (!life.signal.aborted) measure(); });
     measure();
     function collapse() {
+      animals.stop();
       if (!active) return;
       stopAudio();
       active.setTopicOpen(false);
@@ -399,9 +452,11 @@
       const top = card.getBoundingClientRect().top;
       const edge = dock.getBoundingClientRect().bottom + parseFloat(getComputedStyle(dock).getPropertyValue("--topic-nav-gap"));
       if (opening && top < edge) window.scrollBy({top:top-edge, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+      else if (opening) animals.show(card,getPreview?.());
     }, {signal:life.signal});
     return {
       filter(search) {
+        animals.stop();
         reader.classList.toggle("topic-searching", search);
         if (active?.classList.contains("hidden")) collapse();
         if (!focused || focused.classList.contains("hidden")) {

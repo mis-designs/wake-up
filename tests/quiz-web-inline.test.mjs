@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const code = readFileSync(new URL("../quiz-workspace.js", import.meta.url), "utf8");
 
-function workspace(){
+function workspace(sceneRuntime){
   const nodes=new Map(), stored=new Map(), calls=[], pending=[], events={};
   function el(id) {
     if (nodes.has(id)) return nodes.get(id);
@@ -30,13 +30,96 @@ function workspace(){
       return new Promise((resolve,reject)=>pending.push({resolve,reject,signal:opts.signal}));
     }
   });
-  vm.runInContext(code,context);
+  if(sceneRuntime)Object.assign(context,sceneRuntime);
+  vm.runInContext(sceneRuntime ? code.replace(/import\("\.\/quiz-moments\.js[^"]*"\)/,"loadArt()") : code,context);
   const api=context.window.QuizWorkspace;
   let started=0;
   const choose=(canCheck=true,count=30)=>api.choose({canCheck,count,start(){started++;api.show({id:"first"},0,count,false);}});
   choose();
   return {el,api,calls,pending,choose,stored,started:()=>started};
 }
+
+function scenes({reduce=false,loader,preview={active:()=>true,signal:new AbortController().signal}}={}) {
+  const timers=new Map(),plays=[];
+  let requests=0;
+  const art={playScene(kind,signal){ plays.push({kind,signal}); return true; }};
+  const quiz=workspace({
+    matchMedia:query=>({matches:reduce && query.includes("reduced-motion"),addEventListener(){}}),
+    setTimeout(fn,ms){timers.set(ms,fn);return ms;},
+    clearTimeout(ms){timers.delete(ms);},
+    loadArt(){requests++;return loader ? loader(art) : Promise.resolve(art);}
+  });
+  quiz.el("mode-final-btn").onclick();
+  return {...quiz,plays,requests:()=>requests,
+    show:(question,correct=false)=>quiz.api.show({question,correct},1,30,false,preview),
+    fire:(ms=170)=>{const fn=timers.get(ms);timers.delete(ms);return fn?.();}
+  };
+}
+
+test("ordinary Admin hints, missing approval and revoked access do not activate scenes",async()=>{
+  const admin=scenes({preview:null});
+  admin.api.show({question:"Animali selvatici"},0,30,true);
+  await admin.fire();
+  assert.equal(admin.requests(),0);
+  for (const preview of [Promise.resolve(undefined),{active:()=>false}]) {
+    const q=scenes({preview});
+    q.show("Animali selvatici");await q.fire();
+    assert.equal(q.requests(),0);
+  }
+  const grant=new AbortController();
+  const q=scenes({preview:{active:()=>!grant.signal.aborted,signal:grant.signal}});
+  q.show("Forte vento");await q.fire();
+  grant.abort();
+  assert.ok(q.plays[0].signal.aborted);
+  q.show("Animali selvatici");await q.fire();
+  assert.equal(q.plays.length,1);
+});
+
+test("art loads once on demand and a repeated cue waits for a new quiz",async()=>{
+  const q=scenes();
+  for(const sentence of ["Segnale raffigurato", "trasporto di animali domestici", "catene da neve", "strada non innevata"]){
+    q.show(sentence);await q.fire();
+  }
+  q.show("Animali selvatici");
+  q.show("Altra domanda");
+  await q.fire();
+  assert.equal(q.requests(),0);
+  for(const sentence of ["Animali selvatici","animali domestici","forte vento laterale","strade coperte di neve"]){
+    q.show(sentence);await q.fire();
+    q.show(sentence,true);await q.fire();
+  }
+  assert.deepEqual(q.plays.map(x=>x.kind),["deer","pasture","wind","snow"]);
+  assert.ok(q.plays.every(x=>x.signal.aborted));
+  q.choose();q.el("mode-final-btn").onclick();
+  q.show("animali selvatici",true);await q.fire();
+  q.api.answered(0);
+  assert.equal(q.plays.length,5);
+  assert.ok(q.plays[4].signal.aborted);
+  assert.equal(q.requests(),1);
+});
+
+test("motion preferences, abandoned questions and missing artwork never block answers",async()=>{
+  const quiet=scenes({reduce:true});
+  quiet.show("Forte vento");await quiet.fire();
+  assert.equal(quiet.requests(),0);
+  for(const change of [q=>q.show("La strada"),q=>q.api.dismiss(),q=>q.fire(1350)]){
+    let release;
+    const q=scenes({loader:art=>new Promise(resolve=>{release=()=>resolve(art);})});
+    q.show("Forte vento");
+    const waiting=q.fire();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.ok(q.api.canAnswer());
+    change(q);release();await waiting;
+    assert.equal(q.plays.length,0);
+  }
+  const offline=scenes({loader:()=>Promise.reject(Error("offline"))});
+  for(const text of ["Forte vento","animali selvatici"]){
+    offline.show(text);await offline.fire();
+    assert.ok(offline.api.canAnswer());
+  }
+  assert.equal(offline.requests(),1);
+  assert.equal(offline.plays.length,0);
+});
 
 test("the clock and quiz stay idle until exactly one mode is chosen",()=>{
   const {el,started,api,choose}=workspace();

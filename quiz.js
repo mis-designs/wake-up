@@ -753,15 +753,15 @@ let isFinishing = false;
 let lastQuizSet = null;
 let isAdmin = false;
 let canSeeAnswerHints = false;
-let driveRequest, driveQuiz, driveResult;
+let driveRequest, driveQuiz, driveResult, driveReady;
 
 function prepareMasterDrive(grant) {
   driveRequest?.abort();
-  driveResult = driveQuiz = null;
+  driveReady = driveResult = driveQuiz = null;
   if (TRIAL_MODE || grant !== true) return;
   const request = driveRequest = new AbortController();
   const token = getQuizAccessToken();
-  import('/master-drive.mjs?v=1').then(ui => ui.startQuiz({
+  driveReady = import('/master-drive.mjs?v=2-moments').then(ui => ui.startQuiz({
     approval:grant, token, signal:request.signal,
     currentToken:()=>getQuizSession() && getQuizAccessToken(),
     identity:()=>{
@@ -3731,7 +3731,7 @@ function showQuestion() {
 
   updateFinishButtonState();
   updateAdminCorrectDots(q);
-  window.QuizWorkspace.show(q, current, quiz.length, canSeeAnswerHints);
+  window.QuizWorkspace.show(q, current, quiz.length, canSeeAnswerHints, driveReady);
   window.dispatchEvent(new Event("magicbook:quiz-question-ready"));
 }
 

@@ -12,6 +12,54 @@
   const system = matchMedia("(prefers-color-scheme: dark)");
   const saved = new Set();
   const checks = new Map();
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const seenScenes = new Set();
+  let scene, artwork;
+
+  // Echo the words that are already on screen. Never derive a cue from the
+  // solution, or identify an unlabelled sign for the learner.
+  function sceneFor(question) {
+    const text = String(question.question || "").toLowerCase();
+    if (/\banimali selvatici\b/.test(text)) return "deer";
+    if (/\banimali domestici\b/.test(text) && !/\btrasporto\b/.test(text)) return "pasture";
+    if (/\b(?:vento laterale|raffiche di vento|forte vento)\b/.test(text)) return "wind";
+    if (/\b(?:nevica|nevicate?|innevat[aei]|neve)\b/.test(text)
+      && !/\b(?:catene|privi|non innevat[aei])\b/.test(text)) return "snow";
+    return "";
+  }
+  function stopScene() {
+    scene?.abort();
+    scene = null;
+  }
+  function cueScene(question, preview) {
+    stopScene();
+    if (!preview) return;
+    const kind = sceneFor(question);
+    if (!kind || seenScenes.has(kind) || reducedMotion.matches || document.hidden ||
+        typeof AbortController !== "function" || !reducedMotion.addEventListener) return;
+    const owner = scene = new AbortController();
+    const {signal} = owner;
+    const cancel = () => owner.abort();
+    for (const event of ["pointerdown","keydown","wheel","resize","pagehide","visibilitychange"]) {
+      window.addEventListener(event,cancel,{capture:true, passive:true, signal});
+    }
+    reducedMotion.addEventListener("change", cancel, {signal});
+    const expiry = setTimeout(cancel, 1350);
+    const dwell = setTimeout(async () => {
+      try {
+        const access = await preview;
+        if (signal.aborted || !access?.active()) return cancel();
+        access.signal.addEventListener("abort", cancel, {once:true,signal});
+        artwork ??= import("./quiz-moments.js?v=1-master");
+        const {playScene} = await artwork;
+        if (signal.aborted || !access.active()) return cancel();
+        clearTimeout(expiry);
+        if (playScene(kind, signal, cancel)) seenScenes.add(kind);
+        else cancel();
+      } catch { cancel(); }
+    }, 170);
+    signal.addEventListener("abort", () => { clearTimeout(dwell); clearTimeout(expiry); }, {once:true});
+  }
   let theme = "system", scale = 1, mode = "", index = -1;
   let previous, run;
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -48,6 +96,8 @@
   system.addEventListener("change", () => { if (theme === "system") setTheme(theme); });
 
   function reset() {
+    stopScene();
+    seenScenes.clear();
     for (const value of checks.values()) value.controller?.abort();
     checks.clear();
     saved.clear();
@@ -188,12 +238,13 @@
     if (state?.failed && !state.controller) void check(index,state);
   };
   function answered(value) {
+    stopScene();
     if (mode !== "immediate") return;
     const state = {question:previous,value};
     checks.set(index,state);
     void check(index,state);
   }
-  function show(question, position, total, admin) {
+  function show(question, position, total, admin, preview) {
     if (previous !== question) {
       document.querySelector(".question-area").scrollTop = 0;
       document.querySelector(".quiz-reading-space").scrollTop = 0;
@@ -210,8 +261,10 @@
     paintBookmark();
     paintFeedback();
     window.QuizIllustrations?.question(question);
+    cueScene(question,preview);
   }
   function cancelChecks() {
+    stopScene();
     for (const value of checks.values()) value.controller?.abort();
   }
   window.addEventListener("pagehide",cancelChecks);

@@ -57,6 +57,7 @@ test("the correct-answer marker is private to signed Admin quiz sessions", () =>
 test("the bilingual card and Admin marker ship through fresh PWA assets", () => {
   for (const name of ["mystyle.css", "quiz.js", "quiz-workspace.css", "quiz-help.js", "quiz-workspace.js", "quiz-live.css", "quiz-illustrations.js"]) {
     const asset = page.match(new RegExp('(?:src|href)="(' + name.replace('.', '\\.') + '\\?v=[^"]+)"'))?.[1];
-    assert.ok(asset && worker.includes('"/' + asset + '"'), name);
+    // The browser decodes HTML ampersands before requesting the script.
+    assert.ok(asset && worker.includes('"/' + asset.replaceAll("&amp;", "&") + '"'), name);
   }
 });

@@ -480,6 +480,8 @@ async function activate({ approval, token, currentToken, identity, signal, mount
     try { dispose=mount(connect(key),active); } catch { stop(); }
   };
   document.head.append(link);
+  // The drawing code must share this verified account's revocation and expiry.
+  return { active, signal: life.signal };
 }
 
 export function startHome(options) {

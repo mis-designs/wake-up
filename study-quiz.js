@@ -123,11 +123,11 @@
   let sharedTopic = null;
   let questionOffset = 0;
   let topicReader = null;
-  let driveReader;
+  let driveReader, driveReady;
   function leaveSharedTopic() {
     stopChapterVideos?.();
     driveReader?.abort();
-    driveReader = null;
+    driveReader = driveReady = null;
     document.querySelector(".study-header-tools [data-study-word-entry]")?.remove();
     setWordSection?.(null);
     topicReader?.destroy();
@@ -954,6 +954,7 @@
       showChapterWords(chapter);
       if (sharedTopic) {
         topicReader = window.MagicStudyTopic.mount({
+          getPreview: () => driveReady,
           reader: elements.reader, list: elements.list, learner: session.phone, topic: sharedTopic, summary: studyPageSummary,
           imageUrl: sharedTopic.figure ? assetUrl(sharedTopic.figure, "topic-cutout-v1") : window.MagicBookChapterArt.coverUrl(chapter),
           fullSource: sharedTopic.figure ? assetUrl(sharedTopic.figure) : "", requestFigureStudy,
@@ -972,7 +973,7 @@
       if (!TRIAL_MODE && data.masterDrive === true && studyVideoIdentity()) {
         const request = driveReader = new AbortController();
         const token = accessToken();
-        import('/master-drive.mjs?v=1').then(ui=>ui.startReader({
+        driveReady = import('/master-drive.mjs?v=2-moments').then(ui=>ui.startReader({
           approval:data.masterDrive, token, currentToken:accessToken, signal:request.signal,
           identity:()=>ownRequest === loadRequestId ? studyVideoIdentity() : ''
         }, {
