@@ -334,23 +334,32 @@
       if (p === last) return;
       last = p;
       const lerp = (a, b) => a + (b - a) * p;
-      const x = image ? 66 : 14;
+      // Use the space inside the existing dock, keeping the quiz list anchored.
+      const compactSize = width >= 600 ? 56 : 48;
+      const compactAt = .72;
+      const compact = p >= compactAt;
+      let captionLeft = lerp(16,14);
+      let captionRight = lerp(16,52);
       surface.style.height = lerp(expanded, compactHeight) + "px";
       if (thumb) {
-        const remaining = (1-p) ** 2;
+        const remaining = (1-p) ** 3.5;
         const left = 12 + ((width-128)/2 - 12) * remaining;
-        const size = 44 + 84 * remaining;
-        thumb.style.transform = "translate(" + left + "px," + lerp(12,14) + "px) scale(" + size/128 + ")";
+        const size = compactSize + (128 - compactSize) * remaining;
+        const top = lerp(12, (compactHeight - compactSize) / 2);
+        thumb.style.transform = "translate(" + left + "px," + top + "px) scale(" + size/128 + ")";
+        // Make room for the figure before the title reaches it, and for both controls.
+        captionLeft = 16 + (compactSize + 6) * Math.min(1, p / .55);
+        captionRight = 16 + 82 * Math.min(1, p / compactAt);
       }
       caption.style.setProperty("--align", (50*(1-p)) + "%");
-      caption.style.left = lerp(16,x) + "px";
-      caption.style.width = lerp(width-32, width-x-(image ? 94 : 52)) + "px";
+      caption.style.left = captionLeft + "px";
+      caption.style.width = (width - captionLeft - captionRight) + "px";
       const titleStart = image ? 151 : 20;
       const titleProgress = image ? p ** 1.15 : p;
       caption.style.top = (titleStart + (compactHeight/2 - titleStart)*titleProgress) + "px";
       caption.style.transform = "translateY(" + (-50*titleProgress) + "%)";
-      caption.style.setProperty("--title-size", lerp(24,16) + "px");
-      const compact = p > .72;
+      caption.style.setProperty("--title-size", lerp(24, width >= 600 ? 18 : 17) + "px");
+      caption.classList.toggle("topic-condensed", p >= .5);
       dock.classList.toggle("topic-compact", compact);
       smallAll.hidden = !compact;
       // Keep the action row below the shrinking caption while it leaves the viewport.

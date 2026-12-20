@@ -15,8 +15,12 @@
   top: calc(var(--topic-nav-height, 0px) + var(--topic-nav-gap));
 }
 .topic-dock.topic-compact::before {
-  content: ""; position: absolute; inset: calc(0px - var(--topic-nav-gap)) 0;
-  background: var(--topic-canvas); pointer-events: none;
+  --topic-fade: clamp(26px, 4.5vh, 36px);
+  content: ""; position: absolute; pointer-events: none;
+  inset: calc(0px - var(--topic-nav-gap)) 0 calc(0px - var(--topic-fade));
+  /* Full-width paint behind the controls, without widening the scroll area. */
+  border-image: linear-gradient(to bottom, var(--topic-canvas) calc(100% - var(--topic-fade)), transparent)
+    0 fill / 0 / 0 100vmax;
 }
 .topic-surface {
   position: relative; overflow: hidden; border-radius: 20px;
@@ -33,10 +37,6 @@
 @media (min-width: 900px) {
   .topic-surface { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .topic-surface::before { content: none; }
-  .topic-dock.topic-compact::before {
-    box-shadow: 0 0 0 100vmax var(--topic-canvas);
-    clip-path: inset(0 -100vmax);
-  }
 }
 .topic-thumb {
   position: absolute; inset: 0 auto auto 0; width: 128px; height: 128px;
@@ -54,8 +54,8 @@
 .topic-caption p { margin-top: 4px; font-size: .79rem; font-weight: 600; line-height: 1.4; color: #486357; }
 .topic-caption.topic-measure { visibility: hidden; }
 .topic-compact .topic-caption > * { text-align: left; }
-.topic-compact h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.topic-compact .topic-caption p { font-size: .73rem; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topic-caption.topic-condensed h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.topic-caption.topic-condensed p { margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topic-tools { position: absolute; inset-inline: 5px; display: flex; justify-content: center; align-items: center; gap: .4rem; }
 .topic-tools .figure-video-status:empty { display: none; }
 /* Same scalloped mask as the QuizBank figure player. Keep the whole 44px target. */
@@ -272,7 +272,7 @@ body.study-page.study-topic-reader #study-reader.shared-topic .study-question-ma
 .topic-theory img { display: block; max-width: 100%; height: auto; margin: .75rem auto; }
 @media (max-width: 360px) {
   .topic-tool { padding-inline: .5rem; gap: .25rem; }
-  .topic-compact .topic-caption p { font-size: .69rem; }
+  .topic-compact .topic-caption p { font-size: .73rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shared-topic .study-question-card,.shared-topic .study-actions { transition: none; }

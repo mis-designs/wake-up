@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v464-member-profile";
+const CACHE_NAME = "magicbook-pwa-v465-soft-dock";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=1-renewal",
@@ -177,8 +177,8 @@ const STATIC_ASSETS = [
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/italian_audio.svg",
-  "/study-topic-reader.css?v=20-video",
-  "/study-topic-reader.js?v=12-eye",
+  "/study-topic-reader.css?v=21-soft-dock",
+  "/study-topic-reader.js?v=13-soft-dock",
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=4-bn",
   "/icons/idea_trucchi.png",
