@@ -16,17 +16,6 @@
   const seenScenes = new Set();
   let scene, artwork;
 
-  // Echo the words that are already on screen. Never derive a cue from the
-  // solution, or identify an unlabelled sign for the learner.
-  function sceneFor(question) {
-    const text = String(question.question || "").toLowerCase();
-    if (/\banimali selvatici\b/.test(text)) return "deer";
-    if (/\banimali domestici\b/.test(text) && !/\btrasporto\b/.test(text)) return "pasture";
-    if (/\b(?:vento laterale|raffiche di vento|forte vento)\b/.test(text)) return "wind";
-    if (/\b(?:nevica|nevicate?|innevat[aei]|neve)\b/.test(text)
-      && !/\b(?:catene|privi|non innevat[aei])\b/.test(text)) return "snow";
-    return "";
-  }
   function stopScene() {
     scene?.abort();
     scene = null;
@@ -34,8 +23,7 @@
   function cueScene(question, preview) {
     stopScene();
     if (!preview) return;
-    const kind = sceneFor(question);
-    if (!kind || seenScenes.has(kind) || reducedMotion.matches || document.hidden ||
+    if (reducedMotion.matches || document.hidden ||
         typeof AbortController !== "function" || !reducedMotion.addEventListener) return;
     const owner = scene = new AbortController();
     const {signal} = owner;
@@ -49,12 +37,14 @@
       try {
         const access = await preview;
         if (signal.aborted || !access?.active()) return cancel();
+        const kind = access.sceneFor(question.question);
+        if (!kind || seenScenes.has(kind)) return cancel();
         access.signal.addEventListener("abort", cancel, {once:true,signal});
-        artwork ??= import("./quiz-moments.js?v=1-master");
+        artwork ??= import("./quiz-moments.js?v=2-replay");
         const {playScene} = await artwork;
         if (signal.aborted || !access.active()) return cancel();
         clearTimeout(expiry);
-        if (playScene(kind, signal, cancel)) seenScenes.add(kind);
+        if (playScene(kind, signal, cancel, access.output)) seenScenes.add(kind);
         else cancel();
       } catch { cancel(); }
     }, 170);

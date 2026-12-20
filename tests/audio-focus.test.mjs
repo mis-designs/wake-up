@@ -38,6 +38,34 @@ function createExplanation({ resume } = {}) {
   return { adapter, state };
 }
 
+test("background effects yield to speech and never resume, pause or preempt the lesson", async () => {
+  const focus=createCoordinator();
+  let fades=0;
+  const fade=()=>{fades++;};
+  const release=focus.tryBackground(fade);
+  assert.equal(typeof release,"function");
+  assert.equal(focus.tryBackground(fade),null);
+  const token=focus.beginTransient({key:"reader"});
+  assert.equal(fades,1);
+  assert.equal(focus.tryBackground(fade),null);
+  assert.ok(focus.isCurrent(token));
+  await focus.completeTransient(token);
+  const next=focus.tryBackground(()=>{fades++;});
+  assert.equal(typeof next,"function");
+  release();
+  const {adapter,state}=createExplanation();
+  focus.claimResumable(adapter);
+  assert.equal(fades,2);
+  assert.equal(focus.tryBackground(fade),null);
+  assert.deepEqual(state.pauses,[]);
+  assert.equal(state.resumes,0);
+  focus.clearResumable(adapter);
+  const done=focus.tryBackground(fade);
+  done();
+  focus.cancelAll();
+  assert.equal(fades,2);
+});
+
 test("a completed TTS resumes the explanation from its paused player", async () => {
   const focus = createCoordinator();
   const { adapter, state } = createExplanation();

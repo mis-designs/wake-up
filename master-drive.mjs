@@ -434,9 +434,58 @@ function home(identity) {
 }
 
 
+// Both readers use the displayed sentence alone. Never inspect a solution,
+// image number or chapter to identify an unnamed sign for the learner.
+export function sceneFor(sentence) {
+  const text = String(sentence || "").toLowerCase();
+  if (/\banimali selvatici\b/.test(text)) return "deer";
+  if (/\banimali domestici\b/.test(text) && !/\btrasporto\b/.test(text)) return "pasture";
+  if (/\b(?:tram|tramvai|tra[mn]viari[aeo]?)\b/.test(text)) return "tram";
+  const conditions = text.replace(/\b(?:catene da neve|privi di neve|senza neve|non innevat[aeio])\b/g,"");
+  if (/\b(?:nevica|nevicat[ae]|innevat[aeio]|neve)\b/.test(conditions)) return "snow";
+  if (/\b(?:pioggia|piogge|piove|piovendo|piovos[aeio]|piovesse|piovere)\b/.test(text)
+      && !/\b(?:piogge acide|senza pioggia|non piove)\b/.test(text)) return "rain";
+  if (/\bvento\b/.test(text)) return "wind";
+  if (/\bsorpass(?:[oi]|a(?:re|rlo|rla|rli|rle|ndo|no|t[aeio])?)\b/.test(text)) return "overtake";
+  return "";
+}
+
+// On mobile the first unlock must happen during a real gesture, before
+// the delayed animation. Keep one output per approved reader, idle between cues.
+function momentOutput(signal, active) {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio || !window.MagicAudioFocus?.tryBackground) return;
+  let context, idle;
+  function getOutput() {
+    if (signal.aborted || document.hidden || !active() ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+      if (!context || context.state === "closed") context = new Audio();
+      if (context.state !== "running") context.resume().catch(()=>{});
+      clearTimeout(idle);
+      idle = setTimeout(()=>context.suspend().catch(()=>{}),4500);
+      return context;
+    } catch { /* Playback is optional, including on locked mobile browsers. */ }
+  }
+  window.addEventListener("click", event=>{
+    if (!event.isTrusted || context?.state === "running") return;
+    const target = event.target;
+    if (target.closest?.("#mode-final-btn,#mode-immediate-btn,#prev-btn,#next-btn,.progress-dot") ||
+        (target.closest?.(".study-question-text") && sceneFor(target.closest(".study-question-card")?.dataset.search))) {
+      getOutput();
+    }
+  },{capture:true,signal});
+  signal.addEventListener("abort",()=>{
+    clearTimeout(idle);
+    // Let an in-flight release finish before closing the output.
+    if (context) setTimeout(()=>context.close().catch(()=>{}),320);
+  },{once:true});
+  return getOutput;
+}
+
 // Only called for successful, private responses with masterDrive === true.
 // The role reader is a local revocation check, never the source of the grant.
-async function activate({ approval, token, currentToken, identity, signal, mount }) {
+async function activate({ approval, token, currentToken, identity, signal, mount, moments }) {
   if (approval !== true || signal.aborted) return;
   if (!window.AccountRole) await import("/account-role.js?v=2");
   const owner = window.AccountRole.status(token);
@@ -481,7 +530,7 @@ async function activate({ approval, token, currentToken, identity, signal, mount
   };
   document.head.append(link);
   // The drawing code must share this verified account's revocation and expiry.
-  return { active, signal: life.signal };
+  return { active, signal: life.signal, sceneFor, output:moments ? momentOutput(life.signal,active) : undefined };
 }
 
 export function startHome(options) {
@@ -495,11 +544,11 @@ export function startHome(options) {
 }
 
 export function startReader(options, details) {
-  return activate({...options,mount:(store,active)=>reader({...details,store,current:active})});
+  return activate({...options,moments:true,mount:(store,active)=>reader({...details,store,current:active})});
 }
 
 export function startQuiz(options, install) {
-  return activate({...options,mount(store,active) {
+  return activate({...options,moments:true,mount(store,active) {
     let restore;
     const controls = {
       answer(...items) {

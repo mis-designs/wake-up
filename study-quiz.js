@@ -973,7 +973,7 @@
       if (!TRIAL_MODE && data.masterDrive === true && studyVideoIdentity()) {
         const request = driveReader = new AbortController();
         const token = accessToken();
-        driveReady = import('/master-drive.mjs?v=2-moments').then(ui=>ui.startReader({
+        driveReady = import('/master-drive.mjs?v=3-effects').then(ui=>ui.startReader({
           approval:data.masterDrive, token, currentToken:accessToken, signal:request.signal,
           identity:()=>ownRequest === loadRequestId ? studyVideoIdentity() : ''
         }, {

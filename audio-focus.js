@@ -6,6 +6,22 @@
   let transient = null;
   let pendingResume = null;
   let sequence = 0;
+  let background = null;
+
+  // Decorative audio is never a resumable player. A speech request takes
+  // priority immediately, while the effect fades on its own audio clock.
+  function fadeBackground() {
+    const fade = background;
+    background = null;
+    callSafely(fade);
+  }
+
+  function tryBackground(fade) {
+    if (typeof fade !== "function" || background || transient || pendingResume ||
+        suspension || callSafely(resumable?.isPlaying)) return null;
+    background = fade;
+    return () => { if (background === fade) background = null; };
+  }
 
   function callSafely(callback, ...args) {
     if (typeof callback !== "function") return undefined;
@@ -112,6 +128,7 @@
 
   function setResumable(adapter) {
     if (!isUsableAdapter(adapter)) return false;
+    fadeBackground();
     if (resumable === adapter) return true;
 
     const previous = resumable;
@@ -143,6 +160,7 @@
   }
 
   function beginTransient({ key = "", stop } = {}) {
+    fadeBackground();
     stopCurrentTransient("superseded");
     captureResumableForTransient();
 
@@ -168,6 +186,7 @@
   }
 
   function claimResumable(adapter) {
+    fadeBackground();
     const wasSuspended = Boolean(suspension && (!adapter || suspension.adapter === adapter));
     stopCurrentTransient("resumable-request");
 
@@ -193,6 +212,7 @@
   }
 
   function cancelAll({ clearResumable: shouldClearResumable = true } = {}) {
+    fadeBackground();
     stopCurrentTransient("context-change");
     invalidatePendingResume("context-change", { pause: true });
     if (suspension) {
@@ -207,6 +227,7 @@
   }
 
   root.MagicAudioFocus = Object.freeze({
+    tryBackground,
     setResumable,
     clearResumable,
     beginTransient,

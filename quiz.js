@@ -761,7 +761,7 @@ function prepareMasterDrive(grant) {
   if (TRIAL_MODE || grant !== true) return;
   const request = driveRequest = new AbortController();
   const token = getQuizAccessToken();
-  driveReady = import('/master-drive.mjs?v=2-moments').then(ui => ui.startQuiz({
+  driveReady = import('/master-drive.mjs?v=3-effects').then(ui => ui.startQuiz({
     approval:grant, token, signal:request.signal,
     currentToken:()=>getQuizSession() && getQuizAccessToken(),
     identity:()=>{

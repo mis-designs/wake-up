@@ -2,8 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { sceneFor } from '../master-drive.mjs';
 
 const code = readFileSync(new URL("../quiz-workspace.js", import.meta.url), "utf8");
+
+test("study and quiz load matching cached entry points and never precache Master artwork",()=>{
+  const read=name=>readFileSync(new URL("../"+name,import.meta.url),"utf8");
+  const worker=read("service-worker.js");
+  for (const [page,files] of [
+    ["quiz.html",["quiz-workspace.js","quiz.js"]],
+    ["study-quiz.html",["study-topic-reader.js","study-quiz.js"]],
+    ["quizbank.html",["study-quiz.js"]]
+  ]) {
+    const scripts=[...read(page).matchAll(/<script\b[^>]*\bsrc="\/?([^"]+)"/g)].map(m=>m[1].replaceAll("&amp;","&"));
+    for (const file of files) {
+      const urls=scripts.filter(url=>url.startsWith(file+"?v="));
+      assert.equal(urls.length,1,file);
+      assert.ok(worker.includes('"/'+urls[0]+'"'),file);
+    }
+  }
+  assert.doesNotMatch(worker,/quiz-moments\.js|master-drive\.mjs/);
+});
 
 function workspace(sceneRuntime){
   const nodes=new Map(), stored=new Map(), calls=[], pending=[], events={};
@@ -39,7 +58,7 @@ function workspace(sceneRuntime){
   return {el,api,calls,pending,choose,stored,started:()=>started};
 }
 
-function scenes({reduce=false,loader,preview={active:()=>true,signal:new AbortController().signal}}={}) {
+function scenes({reduce=false,loader,preview={active:()=>true,signal:new AbortController().signal,sceneFor}}={}) {
   const timers=new Map(),plays=[];
   let requests=0;
   const art={playScene(kind,signal){ plays.push({kind,signal}); return true; }};
@@ -67,7 +86,7 @@ test("ordinary Admin hints, missing approval and revoked access do not activate 
     assert.equal(q.requests(),0);
   }
   const grant=new AbortController();
-  const q=scenes({preview:{active:()=>!grant.signal.aborted,signal:grant.signal}});
+  const q=scenes({preview:{active:()=>!grant.signal.aborted,signal:grant.signal,sceneFor}});
   q.show("Forte vento");await q.fire();
   grant.abort();
   assert.ok(q.plays[0].signal.aborted);
@@ -95,6 +114,23 @@ test("art loads once on demand and a repeated cue waits for a new quiz",async()=
   q.api.answered(0);
   assert.equal(q.plays.length,5);
   assert.ok(q.plays[4].signal.aborted);
+  assert.equal(q.requests(),1);
+});
+
+test("weather and vehicles follow only the words in the question, one effect per sentence",async()=>{
+  assert.equal(sceneFor("In caso di fitta nevicata"),"snow");
+  assert.equal(sceneFor("Sulle strade coperte di neve occorre montare le catene"),"snow");
+  assert.equal(sceneFor("I binari tranviari"),"tram");
+  assert.equal(sceneFor("Colpi di vento"),"wind");
+  const q=scenes();
+  for(const s of ["Il tramonto","il trasporto di animali domestici","macchina sgombraneve","catene da neve","piogge acide","il segnale raffigurato"]){
+    q.show(s);await q.fire();
+  }
+  assert.equal(q.requests(),0);
+  for(const s of ["Il sorpasso del tram","Si può sorpassare","In caso di forti piogge","Strade coperte di neve"]){
+    q.show(s);await q.fire();
+  }
+  assert.deepEqual(q.plays.map(x=>x.kind),["tram","overtake","rain","snow"]);
   assert.equal(q.requests(),1);
 });
 

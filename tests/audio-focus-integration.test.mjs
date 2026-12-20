@@ -13,7 +13,9 @@ const reviewStyles = readFileSync(new URL("../mystyle.css", import.meta.url), "u
 const worker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 
 test("Quiz and Studia load the shared audio coordinator before their playback owners", () => {
-  const focusAsset = "audio-focus.js?v=1-resumable-tts";
+  const focusAsset = "audio-focus.js?v=1-resumable-tts&effects=1";
+  assert.ok(quizPage.includes(focusAsset) && studyPage.includes(focusAsset));
+  assert.ok(worker.includes('"/'+focusAsset+'"'));
   assert.ok(quizPage.indexOf(focusAsset) < quizPage.indexOf("magic-dictionary.js?v=1.4.2-headlight"));
   assert.ok(quizPage.indexOf(focusAsset) < quizPage.indexOf("quiz.js?v="));
   assert.ok(studyPage.indexOf(focusAsset) < studyPage.indexOf("magic-dictionary.js?v=1.4.2-headlight"));

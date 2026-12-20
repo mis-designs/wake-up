@@ -1,11 +1,11 @@
-// Optional, silent vignettes for the quiz. All artwork is drawn locally.
+// Optional vignettes for the quiz. Artwork and sound are generated locally.
 // The canvas is transient and never participates in layout or hit testing.
 const tau = Math.PI * 2;
 const {sin, cos, PI} = Math;
 const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const mix = (a,b,t) => a + (b-a)*t;
-const durations = {deer: 2350, pasture: 3200, snow: 2750, wind: 2500};
+const durations = {deer:2350, pasture:3200, snow:3100, rain:2600, wind:2500, tram:2950, overtake:2450};
 
 function gradient(c,y0,y1,...colors) {
   const g=c.createLinearGradient(0,y0,0,y1);
@@ -32,7 +32,7 @@ function randomSource() {
   return ()=>{ n=n*16807%2147483647; return n/2147483647; };
 }
 
-function pine(c,x,y,h,snow,rnd) {
+function pine(c,x,y,h,rnd) {
   place(c,x,y,h/80,0,()=>{
     c.fillStyle="#36504c"; c.fillRect(-1.6,-71,3.2,72);
     for(let i=0;i<7;i++){
@@ -41,7 +41,6 @@ function pine(c,x,y,h,snow,rnd) {
         const end=side*r*(.84+rnd()*.32);
         patch(c,side<0?"#234c50":"#397164",
           'M0 '+a+' Q'+end*.38+' '+(a+15)+' '+end+' '+(a+22)+' L'+end*.57+' '+(a+21)+' L'+end*.7+' '+(a+24)+' L0 '+(a+22));
-        if(snow) line(c,"#f1fbff",2.4,'M0 '+a+' Q'+end*.32+' '+(a+13)+' '+end+' '+(a+21));
       }
     }
   });
@@ -50,55 +49,52 @@ function pine(c,x,y,h,snow,rnd) {
 // Render static terrain once at the final pixel density. The verge, lane
 // markings and roadside posts share a single vanishing point.
 function valley(c,w,kind) {
-  const rnd=randomSource(), ice=kind==="snow", fall=kind==="deer", sky=ice?"#87b6d3":fall?"#ffd692":"#b3dfec";
+  const rnd=randomSource(), fall=kind==="deer", sky=fall?"#ffd692":"#b3dfec";
   const horizon=153, vanishing=w*.54;
-  c.fillStyle=gradient(c,12,horizon,sky, ice?"#e8f4fd":"#fff7dd");
+  c.fillStyle=gradient(c,12,horizon,sky, "#fff7dd");
   c.fillRect(0,0,w,horizon+2);
-  if(!ice){
-    const glow=c.createRadialGradient(w*.69,70,12,w*.69,70,84);
-    glow.addColorStop(0,"#fff8d5");glow.addColorStop(1,"#fff9d100");
-    oval(c,glow,w*.69,70,84,84);
-    oval(c,"#fffef2",w*.69,70,22,22);
-  }
+  const glow=c.createRadialGradient(w*.69,70,12,w*.69,70,84);
+  glow.addColorStop(0,"#fff8d5");glow.addColorStop(1,"#fff9d100");
+  oval(c,glow,w*.69,70,84,84);
+  oval(c,"#fffef2",w*.69,70,22,22);
   for(let i=0;i<w/30;i++){
     const x=rnd()*w,y=35+rnd()*60;
     oval(c,"#fffefa5c",x,y,20+40*rnd(),1.1+rnd()*2.2,-.032);
   }
   for(let layer=0;layer<3;layer++){
-    const shade=(ice?["#93b7d1","#769ab4","#416f87"]:["#99b6bb","#77a49e","#437c70"])[layer];
+    const shade=(["#99b6bb","#77a49e","#437c70"])[layer];
     let x=-85;
     while(x<w+80){
       const size=60+100*rnd(), peak=x+size*.28;
       const y=55+layer*31+rnd()*32+Math.cos(peak/w*2*PI+PI)*12;
       const edge='M'+(x-size*.5)+' 162 L'+(peak-size*.2)+' '+(y+19)+' L'+(peak-size*.12)+' '+(y+16)+' L'+peak+' '+y;
-      patch(c,gradient(c,y,164,shade,ice?"#daeafa":"#e7ebd8"),edge+' L'+(peak+size*.11)+' '+(y+11)+' L'+(x+size)+' 162');
+      patch(c,gradient(c,y,164,shade,"#e7ebd8"),edge+' L'+(peak+size*.11)+' '+(y+11)+' L'+(x+size)+' 162');
       patch(c,"#334d681c",edge+' L'+(peak-size*.09)+' '+(y+26)+' L'+peak+' '+(y+30)+' L'+(x+2)+' 162');
-      if(ice&&layer<2) place(c,peak,y,1,0,()=>patch(c,"#f6fcff","M-17 19 L0 0 L23 23 L7 13 L3 18 L-2 8 L-10 21 L-9 13Z"));
       x+=size*.53;
     }
   }
-  c.fillStyle=gradient(c,147,250,...(ice?["#d2dee9","#f6faff"]:fall?["#bdc88a","#c19b58"]:["#d3de93","#6fa866"]));
+  c.fillStyle=gradient(c,147,250,...(fall?["#bdc88a","#c19b58"]:["#d3de93","#6fa866"]));
   c.fillRect(0,horizon,w,110);
   for(let i=0;i<w/2;i++) {
     const x=rnd()*w, d=Math.min(1,Math.abs(x-vanishing)/(w*.47)), h=d*(12+rnd()*41);
     if(h<3)continue;
-    const color=(ice?["#87a8ba","#668e9e","#426c80"]:fall?["#e3ae50","#b87034","#6e8866"]:["#88aa66","#5f8c57","#548772"])[i%3];
-    if(ice||i%3===0)patch(c,color,'M'+(x-h*.22)+' 155 L'+x+' '+(155-h)+' L'+(x+h*.22)+' 155Z');
+    const color=(fall?["#e3ae50","#b87034","#6e8866"]:["#88aa66","#5f8c57","#548772"])[i%3];
+    if(i%3===0)patch(c,color,'M'+(x-h*.22)+' 155 L'+x+' '+(155-h)+' L'+(x+h*.22)+' 155Z');
     else oval(c,color,x,154-h*.3,h*.37,h*.6);
   }
   for(const side of [-1,1]){
     for(let i=0;i<7;i++){
       const t=(i+1)/7;
-      pine(c,vanishing+side*(w*.48*t**.48+10*rnd()),152+19*t,20+93*t*rnd()+i*4,ice,rnd);
+      pine(c,vanishing+side*(w*.48*t**.48+10*rnd()),152+19*t,20+93*t*rnd()+i*4,rnd);
     }
   }
-  c.fillStyle=gradient(c,144,177,"#ffffff00",ice?"#effaff65":"#ffefbf52","#ffffff00");c.fillRect(0,144,w,33);
+  c.fillStyle=gradient(c,144,177,"#ffffff00","#ffefbf52","#ffffff00");c.fillRect(0,144,w,33);
   function roadX(y){return vanishing-(y-horizon)*.25;}
   function edge(y,k){return roadX(y)+(y-horizon)*k;}
   function stripe(k,dk,from,to,color){
     patch(c,color,'M'+edge(from,k)+' '+from+' L'+edge(from,k+dk)+' '+from+' L'+edge(to,k+dk)+' '+to+' L'+edge(to,k)+' '+to);
   }
-  stripe(-2.66,5.32,horizon,264,gradient(c,153,257,...(ice?["#bdcdd9","#69869b"]:["#a9aca5","#657178","#4b585f"])));
+  stripe(-2.66,5.32,horizon,264,gradient(c,153,257,"#a9aca5","#657178","#4b585f"));
   for(const sign of [-1,1]){
     stripe(2.42*sign,.1*sign,154,264,"#fffdf1df");
     for(const dy of [6,12,24,49,94]) {
@@ -116,7 +112,7 @@ function valley(c,w,kind) {
     if(Math.abs(x-roadX(y))<2.66*(y-horizon)){
       oval(c,i%2?"#23344915":"#ffffff23",x,y,rnd()*2,.45);
     }else{
-      line(c,ice?"#faffff88":i%2?"#fff1c25f":"#2456434a",1,'M'+x+' '+y+'l'+(1+rnd()*4)+' '+(-rnd()*8));
+      line(c,i%2?"#fff1c25f":"#2456434a",1,'M'+x+' '+y+'l'+(1+rnd()*4)+' '+(-rnd()*8));
     }
   }
 }
@@ -268,25 +264,214 @@ function stride(phase,deer,goat=false) {
   return {lift,ground:(deer?68:goat?56:53)+lift};
 }
 
-function weather(c,w,t,snow) {
-  const rnd=randomSource();
-  if(snow) {
-    for(let i=0;i<w*.72;i++){
-      const depth=rnd(), size=.7+depth**3*3.1;
-      const x=(rnd()*w+t*95+sin(t*6+i)*16+w)%w;
-      const y=(rnd()*268+t*(80+depth*224))%268;
-      oval(c,"#f8fdff63",x,y,size*1.6,size*1.6);
-      if(i%18===0){
-        place(c,x,y,size*1.05,t+i,()=>{
+// Short stereo cues are synthesized locally. Only the last buffer is retained
+// for the next pass in this reader. No media URLs, decoding or network work.
+let lastCue;
+function soundBuffer(context,kind,ms) {
+  const key=kind+":"+Math.round(ms);
+  if(lastCue?.key===key) return lastCue.buffer;
+  const rate=24000, duration=ms/1000;
+  const buffer=context.createBuffer(2,Math.ceil(duration*rate),rate);
+  const left=buffer.getChannelData(0), right=buffer.getChannelData(1);
+  const rnd=randomSource(), noise=()=>2*rnd()-1;
+  const {exp}=Math;
+  function layer(start,span,pan,level,wave) {
+    const offset=Math.round(start*rate);
+    const count=Math.min(Math.round(rate*span),left.length-offset);
+    for(let i=0;i<count;i++) {
+      const t=i/rate,x=t/span;
+      const p=typeof pan==="function"?pan(x):pan;
+      const sample=wave(t,x)*level*clamp(t*480)*clamp((span-t)*65);
+      left[offset+i]+=sample*Math.sqrt((1-p)/2);
+      right[offset+i]+=sample*Math.sqrt((1+p)/2);
+    }
+  }
+  const across=x=>(x-.5)*1.32;
+  // Filtered air and rolling tyre noise. Shift the pitch downward as each
+  // vehicle passes, with a second layer farther from the listener.
+  function pass(start,span,level,brightness,hz=0) {
+    let low=0,sub=0,phase=0;
+    layer(start,span,across,level,(t,x)=>{
+      const near=sin(PI*x)**2;
+      low+=(noise()-low)*brightness*(.5+.65*near);
+      sub+=(low-sub)*.026;
+      phase+=tau*hz*(1.12-.24*ease((x-.3)/.4))/rate;
+      return (low-sub+.12*sin(phase)+.055*sin(phase*2))*near;
+    });
+  }
+  if(kind==="rain") {
+    for(const side of [-.86,.86]){
+      let low=0,sub=0;
+      layer(0,duration,side,.43,(t)=>{
+        low+=.38*(noise()-low);
+        sub+=.13*(low-sub);
+        return (low-sub)*(.87+.09*sin(5*t+side));
+      });
+    }
+    for(let i=0;i<175;i++) {
+      const hz=750+rnd()*2250;
+      layer(rnd()*duration,.065,noise()*.78,.1+rnd()**3*.49,t=>
+        exp(-105*t)*(.63*noise()+.45*sin(tau*hz*t*(1+t*10))));
+    }
+  } else if(kind==="snow" || kind==="wind") {
+    const snow=kind==="snow";
+    pass(0,duration,1,snow?.042:.07);
+    pass(.13,duration-.2,.55,snow?.082:.15);
+    if(!snow) for(let i=0;i<6;i++) pass(.14+i*.26,.48,.34,.28);
+  } else if(kind==="overtake") {
+    pass(0,duration*.89,.64,.14,115);
+    pass(duration*.19,duration*.81,1,.25,172);
+  } else if(kind==="tram") {
+    pass(0,duration,.75,.115,92);
+    for(const at of [.42,.55,1.43,1.56,2.38,2.51]){
+      layer(at,.15,across(at/duration),.37,t=>exp(-37*t)*(.52*noise()+sin(tau*124*t)));
+    }
+    // A lightly struck metal bell, with overtones decaying independently.
+    for(const [hz,level,decay] of [[782,.18,2.8],[1106,.092,4.2],[1860,.055,6],[2842,.028,8]]) {
+      layer(.68,1.76,-.19,level,t=>ease(t/.018)*exp(-t*decay)*sin(tau*hz*t));
+    }
+  } else {
+    const deer=kind==="deer";
+    pass(0,duration,.26,.07);
+    const period=duration/Math.max(2,Math.round(duration/(deer?.45:.64)));
+    const beats=deer?[[.12,.66],[.23,1],[.5,.87]]:[[.1,.84],[.28,.45],[.62,1]];
+    for(let stride=0;stride<duration;stride+=period){
+      for(const [beat,strength] of beats){
+        const at=stride+beat*period;
+        const hz=(deer?163:108)+noise()*16;
+        let low=0;
+        layer(at,.16,across(at/duration),strength,t=>{
+          low+=.44*(noise()-low);
+          return .65*sin(tau*(hz*t+1.6*(1-exp(-110*t))))*exp(-37*t)+
+            .43*sin(tau*hz*2.7*t)*exp(-73*t)+low*exp(-24*t);
+        });
+      }
+    }
+    if(!deer) for(const at of [.29,.56,.73]) {
+      const hz=656+noise()*12;
+      layer(at*duration,.57,across(at),.048,t=>exp(-7*t)*(sin(tau*hz*t)+.46*sin(tau*hz*2.53*t)));
+    }
+  }
+  // Fade both channels to zero at the edges. Match perceived level without
+  // amplifying short impacts or making the snow as loud as passing traffic.
+  let peak=0,power=0;
+  for(let i=0;i<left.length;i++){
+    const gain=ease(i/(rate*.32))*ease((left.length-1-i)/(rate*.46));
+    const a=left[i]*=gain, b=right[i]*=gain;
+    peak=Math.max(peak,Math.abs(a),Math.abs(b));
+    power+=a*a+b*b;
+  }
+  const rms=Math.sqrt(power/(2*left.length));
+  const target=kind==="snow"?.009:kind==="tram"?.016:.021;
+  const level=Math.min(1,.14/peak,target/rms);
+  for(let i=0;i<left.length;i++){left[i]*=level;right[i]*=level;}
+  lastCue={key,buffer};
+  return buffer;
+}
+
+// The audio clock runs independently of the animation frames. Removing
+// the drawing or starting speech must not cut off a waveform mid-sample.
+function playCue(kind,ms,signal,output) {
+  if(!output || signal.aborted || document.hidden) return;
+  let source,gain,release,deadline,context,stopping=false;
+  const life=new AbortController();
+  const options={signal:life.signal};
+  function dispose() {
+    clearTimeout(deadline);
+    life.abort();
+    release?.();
+    source?.disconnect();
+    gain?.disconnect();
+  }
+  function fade() {
+    if(stopping) return;
+    stopping=true;
+    if(!source || context.state!=="running") return dispose();
+    try {
+      const now=context.currentTime;
+      gain.gain.setValueCurveAtTime([1,.84,.55,.3,.15,.07,.025,.005,0],now,.24);
+      source.stop(now+.25);
+    } catch { dispose(); }
+  }
+  function start() {
+    if(stopping || life.signal.aborted || context.state!=="running") return;
+    if(document.hidden || signal.aborted || window.speechSynthesis?.speaking) return dispose();
+    clearTimeout(deadline);
+    context.removeEventListener("statechange",start);
+    try {
+      source=context.createBufferSource();
+      source.buffer=soundBuffer(context,kind,ms);
+      gain=context.createGain();
+      source.connect(gain);
+      gain.connect(context.destination);
+      context.addEventListener?.("statechange",()=>{
+        if(context.state!=="running") dispose();
+      },options);
+      source.onended=dispose;
+      source.start();
+    } catch { dispose(); }
+  }
+  try {
+    if(window.speechSynthesis?.speaking ||
+       [...document.querySelectorAll("audio,video")].some(m=>!m.paused && !m.ended && !m.muted)) return;
+    release=window.MagicAudioFocus?.tryBackground?.(fade);
+    if(!release) return;
+    context=output();
+    if(!context) return dispose();
+    signal.addEventListener("abort",fade,{once:true,...options});
+    document.addEventListener("play",fade,{capture:true,...options});
+    if(context.state==="running") start();
+    else {
+      // Never replay a delayed effect on the next tap if autoplay is blocked.
+      deadline=setTimeout(dispose,220);
+      context.addEventListener("statechange",start,options);
+    }
+  } catch { dispose(); }
+}
+
+// Transparent particles, with a near and a far plane. Keep density bounded
+// on wide screens and use cached paths for the individual ice crystals.
+function precipitation(kind,w,h) {
+  const rnd=randomSource(), rain=kind==="rain";
+  const count=Math.min(245,Math.ceil(w*h/(rain?4300:5100))+16);
+  const drops=Array.from({length:count},(_,i)=>{
+    const z=rnd();
+    return {x:rnd()*w,y:rnd()*(h+52),phase:rnd()*tau,
+      scale:.42+z*z*.86, speed:rain?460+z*540:53+z*108, crystal:i%6===0};
+  });
+  const flake=new Path2D("M0 0V-6 M-1.6 -5.3L0 -3.6L1.6 -5.3");
+  return (c,seconds)=>{
+    for (const {x,y,phase,scale,speed,crystal} of drops) {
+      const sway=rain?-speed*.13*seconds:22*sin(phase+seconds*1.6)+15*seconds;
+      const px=((x+sway)%(w+32)+w+32)%(w+32)-16;
+      const py=(y+speed*seconds)%(h+52)-20;
+      if(rain) {
+        const length=scale*17;
+        c.strokeStyle="#3987b583"; c.lineWidth=.55+scale*.65;
+        c.beginPath(); c.moveTo(px+length*.13,py-length); c.lineTo(px,py); c.stroke();
+        if (scale>.82) {
+          oval(c,"#307ea9aa",px,py,scale*1.22,scale*2.35,.13);
+          oval(c,"#ecfbffed",px-.34,py-.8,.54,1.14,.13);
+        }
+      } else if(crystal) {
+        place(c,px,py,scale+.35,phase+seconds*.74,()=>{
           for(let j=0;j<6;j++){
-            line(c,"#fff",.65,"M0 0L0 -3M-.8 -2.6L0 -1.7L.8 -2.6");
+            c.strokeStyle="#519dca8c";c.lineWidth=1.6;c.stroke(flake);
+            c.strokeStyle="#f5fdff";c.lineWidth=.65;c.stroke(flake);
             c.rotate(PI/3);
           }
         });
-      }else oval(c,"#ffffffed",x,y,size,size);
+      } else {
+        const r=scale*2.8;
+        oval(c,"#62a9d05c",px,py,r*1.36,r*1.36);
+        oval(c,"#f8fdffde",px,py,r,r);
+      }
     }
-    return;
-  }
+  };
+}
+
+function wind(c,w,t) {
+  const rnd=randomSource();
   for(let i=0;i<8;i++){
     const x=(t*(w+540)*1.3+i/8*(w+540))%(w+540)-270;
     place(c,x,63+rnd()*116,.6+rnd()*.8,-.095,()=>{
@@ -340,7 +525,7 @@ function area(){
 // across portrait and landscape screens, with the brightest wash under text.
 function scenery(c,width,h,clear,kind,scale) {
   const offset=h-260*scale;
-  c.fillStyle=kind==="deer"?"#ffd692":kind==="snow"?"#87b6d3":"#b3dfec";
+  c.fillStyle=kind==="deer"?"#ffd692":"#b3dfec";
   c.fillRect(0,0,width,offset+1);
   place(c,0,offset,scale,0,()=>valley(c,width/scale,kind));
   const wash=c.createLinearGradient(0,0,0,h);
@@ -358,7 +543,157 @@ function scenery(c,width,h,clear,kind,scale) {
   c.fillRect(0,0,width,h);
 }
 
-export function playScene(kind,signal,cancel) {
+// All dimensions are local to the vehicle. Wheel rotation follows the
+// travelled distance, so resizing the travel lane never changes the grip.
+function wheel(c,x,y,r,distance) {
+  oval(c,"#17212b",x,y,r,r);
+  oval(c,"#b6c4ce",x,y,r*.76,r*.76);
+  oval(c,"#374654",x,y,r*.62,r*.62);
+  place(c,x,y,r/12,distance/r,()=>{
+    for(let i=0;i<5;i++){
+      patch(c,"#e8f4fa","M-1 0L-1.6 -8H1L1 0Z");
+      c.rotate(tau/5);
+    }
+    oval(c,"#798797",0,0,2.4,2.4);
+  });
+}
+
+function coupe(c,distance,green) {
+  oval(c,"#102d442b",0,-1,96,4);
+  const paint=green?["#173c36","#53d39d","#058253","#06443e"]:["#435369","#ffffff","#c8d7e4","#4a657d"];
+  patch(c,gradient(c,-63,-4,...paint),
+    "M-92 -11L-96 -31L-89 -38L-68 -41Q-43 -60 -19 -61L6 -61Q24 -61 53 -39L83 -33Q97 -30 96 -11Q90 -6 76 -6H-74Z");
+  patch(c,gradient(c,-60,-35,"#7794aa","#152638","#304453"),
+    "M-61 -41Q-43 -57 -22 -58H7Q24 -57 46 -39L-21 -38Z");
+  patch(c,"#b6e2fc4d","M-50 -43L-33 -55L-19 -57L-36 -41ZM-5 -57H4L-13 -39H-22Z");
+  line(c,"#172d33",3,"M-13 -58L-14 -39");
+  line(c,"#fbffffa3",1.6,"M-82 -39Q-31 -32 52 -37L84 -31");
+  line(c,"#09293380",1.4,"M-32 -36L-29 -14H30L35 -36M-23 -31H-14");
+  patch(c,"#112d36","M-39 -12L41 -10L39 -6H-39ZM90 -21H96V-12H81Z");
+  patch(c,"#fff9ca","M76 -31L92 -28L95 -23H84Z");
+  patch(c,"#eb342b","M-94 -33L-74 -32L-81 -27H-94Z");
+  oval(c,"#182c33",31,-38,6,3,-.25);
+  for(const x of [-61,60])wheel(c,x,-15,15,distance);
+}
+
+function tram(c,distance) {
+  // Ivory roof, amber body, narrow folding doors and a sprung pantograph.
+  oval(c,"#13283a2e",0,0,153,3);
+  line(c,"#283e4a",3,"M-46 -80L-77 -98L-28 -117H-7M-28 -117H-48M-32 -81L-66 -98L-27 -116");
+  patch(c,"#31444a","M-149 -12H145L135 -6H-141ZM-96 -72V-86H-11V-74");
+  for(const x of [-100,-73,73,100])wheel(c,x,-10,10,distance);
+  patch(c,gradient(c,-83,-10,"#6b7b7f","#fff4d8","#ffdb74","#db790a"),
+    "M-147 -65Q-142 -80 -108 -81H111Q139 -80 146 -64L151 -16Q150 -10 142 -10H-143L-151 -17Z");
+  patch(c,gradient(c,-68,-37,"#1d3340","#446673","#263941"),"M-146 -67H145L149 -36H-148Z");
+  for(let i=-136;i<142;i+=24){
+    c.fillStyle="#a5d9db57"; c.fillRect(i,-60,18,19);
+    patch(c,"#e2f5ff47","M"+i+" -41l10 -19h6l-10 19Z");
+    c.fillStyle="#ffe19c"; c.fillRect(i+19,-66,3,31);
+  }
+  c.fillStyle="#105548";c.fillRect(-149,-33,298,6);
+  c.fillStyle="#fff6c1";c.fillRect(-149,-27,298,2);
+  for(const x of [-114,-18,102]) {
+    c.fillStyle="#333538";c.fillRect(x,-66,24,55);
+    for(const offset of [2,13]){
+      c.fillStyle="#91612c";c.fillRect(x+offset,-63,9,50);
+      c.fillStyle="#415c66";c.fillRect(x+offset+1,-59,7,32);
+    }
+  }
+  patch(c,"#29363e","M128 -66L144 -65L148 -36H128Z");
+  patch(c,"#9cc6d7","M131 -61H142L144 -54L131 -40Z");
+  oval(c,"#fff7c0",146,-23,5,4);
+  oval(c,"#d24b28",-146,-20,3,3);
+  line(c,"#263944",4,"M-153 -10H-136M137 -10H154");
+}
+
+// Two parallel paths with different speeds. No arrows or answer cues.
+function traffic(c,kind,w,h,t) {
+  if(kind==="tram"){
+    const s=Math.min(h/126,w/450),d=(w+312*s)*t;
+    place(c,d-156*s,h-4,s,0,()=>tram(c,d/s));
+  } else {
+    const s=Math.min(h/122,w/492);
+    const slow=mix(-104*s,w+104*s,.15+.7*t);
+    const fast=mix(-104*s,w+104*s,(t-.14)/.72);
+    place(c,fast,h-52*s-4,s*.91,0,()=>coupe(c,fast/(s*.91),true));
+    place(c,slow,h-4,s,0,()=>coupe(c,slow/s,false));
+  }
+}
+
+// Rain and snow cover the viewport with sparse particles. Solid objects get
+// only a narrow strip clear of the active sentence and its answer controls.
+function overlay(kind,signal,cancel,complete,output,card,dock) {
+  const full=kind==="snow" || kind==="rain";
+  const w=document.documentElement.clientWidth;
+  let left=0, top=0, width=w, h=innerHeight;
+  const row=card?.getBoundingClientRect();
+  if (row && (!card.isConnected || row.top>innerHeight-32 || row.top<dock.getBoundingClientRect().bottom)) return false;
+  if (!full) {
+    if(row) {
+      width=row.width;
+      left=row.left;
+      h=Math.min(row.top-dock.getBoundingClientRect().bottom-3, Math.min(93,56+width*.043));
+      top=row.top-h;
+    } else {
+      const room=area();
+      if (!room) return false;
+      h=Math.min(146,room.h-room.clear-10,width*.29);
+      top=room.y+room.clear+(room.h-room.clear-h)*.64;
+    }
+  }
+  if (signal.aborted || document.hidden || width<200 || h<52) return false;
+  const canvas=document.createElement("canvas");
+  const c=canvas.getContext("2d");
+  if(!c) return false;
+  const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(1500000/(width*h)));
+  canvas.width=Math.round(width*dpr);
+  canvas.height=Math.round(h*dpr);
+  canvas.className=card?"study-row-moment":"quiz-moment";
+  canvas.dataset.effect=kind;
+  canvas.setAttribute("aria-hidden","true");
+  Object.assign(canvas.style,{
+    position:"fixed",pointerEvents:"none",zIndex:full?"1500":"3",opacity:"0",
+    left:left+"px",top:top+"px",width:width+"px",height:h+"px"
+  });
+  c.setTransform(canvas.width/width,0,0,canvas.height/h,0,0);
+  c.lineCap=c.lineJoin="round";
+  const particles=full?precipitation(kind,width,h):null;
+  let frame,start;
+  signal.addEventListener("abort",()=>{
+    cancelAnimationFrame(frame);
+    canvas.remove();
+  },{once:true});
+  if(!card) document.querySelector(".quiz-reading-space")?.addEventListener("scroll",cancel,{passive:true,signal});
+  document.body.append(canvas);
+  function paint(now){
+    if(signal.aborted) return;
+    try {
+      if(document.hidden || (card && (!card.isConnected ||
+        Math.abs(card.getBoundingClientRect().top-row.top)>1))) return cancel();
+      if(!full && !card) {
+        const room=area();
+        if(!room || room.y+room.clear>top || room.y+room.h<top+h) return cancel();
+      }
+      start ??= now;
+      const t=(now-start)/durations[kind];
+      if(t>=1) return complete();
+      c.clearRect(0,0,width,h);
+      if(particles) particles(c,(now-start)/1000);
+      else if(kind==="wind") place(c,0,0,h/260,0,()=>wind(c,width*260/h,t));
+      else traffic(c,kind,width,h,t);
+      canvas.style.opacity=String(ease(t/.13)*ease((1-t)/.18));
+      frame=requestAnimationFrame(paint);
+    }catch{cancel();}
+  }
+  frame=requestAnimationFrame(paint);
+  playCue(kind,durations[kind],signal,output);
+  return true;
+}
+
+export function playScene(kind,signal,cancel,output) {
+  if(kind==="snow" || kind==="rain" || kind==="tram" || kind==="overtake") {
+    return overlay(kind,signal,cancel,cancel,output);
+  }
   const box=area();
   const surface=document.querySelector(".quiz-container");
   if(!surface || !box || signal.aborted || document.hidden || !durations[kind]) return false;
@@ -418,7 +753,7 @@ export function playScene(kind,signal,cancel) {
       }else{
         const weatherScale=Math.min(scale,(h-clear)/230);
         c.globalAlpha=.82;
-        place(c,0,h-260*weatherScale,weatherScale,0,()=>weather(c,width/weatherScale,t,kind==="snow"));
+        place(c,0,h-260*weatherScale,weatherScale,0,()=>wind(c,width/weatherScale,t));
       }
       c.restore();
       canvas.style.opacity=String(ease(t/.18)*ease((1-t)/.21));
@@ -426,12 +761,16 @@ export function playScene(kind,signal,cancel) {
     }catch{cancel();}
   }
   frame=requestAnimationFrame(paintMoment);
+  playCue(kind,durations[kind],signal,output);
   return true;
 }
 
-// In the study list only the animal crosses the top edge of the open row.
-// Keep the bitmap the size of the animal, independent of the width of the list.
-export function playRowAnimal(kind,card,dock,signal,cancel) {
+export function playRowMoment(kind,card,dock,signal,cancel,complete,output) {
+  if (!Object.hasOwn(durations,kind)) return false;
+  if (kind!=="deer" && kind!=="pasture") {
+    return overlay(kind,signal,cancel,complete,output,card,dock);
+  }
+  // Keep the crossing bitmap the size of the animal, independent of list width.
   const box=card.getBoundingClientRect();
   const space=box.top-dock.getBoundingClientRect().bottom;
   if(signal.aborted || document.hidden || !card.isConnected || box.width<200 ||
@@ -446,7 +785,8 @@ export function playRowAnimal(kind,card,dock,signal,cancel) {
   const dpr=Math.min(3,devicePixelRatio||1);
   canvas.width=Math.ceil(width*dpr);
   canvas.height=Math.ceil((height+6)*dpr);
-  canvas.className="study-row-animal";
+  canvas.className="study-row-animal study-row-moment";
+  canvas.dataset.effect=kind;
   canvas.setAttribute("aria-hidden","true");
   Object.assign(canvas.style,{
     position:"fixed",pointerEvents:"none",zIndex:"3",opacity:"0",
@@ -467,8 +807,9 @@ export function playRowAnimal(kind,card,dock,signal,cancel) {
     try {
       start ??= now;
       const t=(now-start)/duration;
-      if(t>=1 || document.hidden || !card.isConnected ||
+      if(document.hidden || !card.isConnected ||
          Math.abs(card.getBoundingClientRect().top-box.top)>1) return cancel();
+      if(t>=1) return complete();
       const distance=travel*t;
       const phase=(distance-travel*.5)/size/(deer?230:122);
       const {ground}=stride(phase,deer);
@@ -483,5 +824,6 @@ export function playRowAnimal(kind,card,dock,signal,cancel) {
     } catch { cancel(); }
   }
   frame=requestAnimationFrame(paintCrossing);
+  playCue(kind,duration,signal,output);
   return true;
 }

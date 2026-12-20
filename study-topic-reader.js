@@ -128,11 +128,14 @@
     return () => activeRequest.abort();
   }
 
-  let animalArtwork;
+  let artwork;
   // Only an explicit opening of a question can start a crossing. Scrolling
   // through a list or listening to a sentence never requests the artwork.
-  function rowAnimals(dock, reduced, lifetime) {
-    const seen = new Set();
+  function rowMoments(dock, reduced, lifetime) {
+    const firstDelay = 1000, rest = 15000;
+    // Sharing the deadline across rows prevents a burst of crossings when
+    // someone moves between questions. Only the open row owns a timer.
+    let nextAt = 0;
     let current;
     function stop() {
       current?.abort();
@@ -142,10 +145,6 @@
     function show(card,preview) {
       stop();
       if (!preview || lifetime.aborted || reduced.matches || document.hidden) return;
-      const text = card.dataset.search || "";
-      const kind = /\banimali selvatici\b/.test(text) ? "deer" :
-        /\banimali domestici\b/.test(text) && !/\btrasporto\b/.test(text) ? "cow" : "";
-      if (!kind || seen.has(kind)) return;
       const owner = current = new AbortController();
       const {signal} = owner;
       const cancel = () => owner.abort();
@@ -159,22 +158,63 @@
         window.addEventListener(event,cancel,{capture:true, passive:true, signal});
       }
       reduced.addEventListener("change",cancel,{signal});
-      const timeout = setTimeout(cancel,1150);
-      const dwell = setTimeout(async () => {
+      let timer, timeout, crossing, access, kind;
+      function finish() {
+        if (!crossing) return;
+        crossing.abort();
+        crossing = null;
+        nextAt = performance.now() + rest;
+      }
+      function repeat() {
+        finish();
+        if (!signal.aborted) schedule(rest);
+      }
+      function schedule(delay) {
+        // The output sleeps between passes. Wake it silently ahead of a
+        // replay, including when a different row inherits the remaining wait.
+        if (delay <= firstDelay) {
+          timer = setTimeout(play,delay);
+          return;
+        }
+        const due = performance.now()+delay;
+        timer = setTimeout(()=>{
+          if (signal.aborted || document.hidden || reduced.matches || !card.isConnected) return cancel();
+          timer = setTimeout(play,Math.max(0,Math.ceil(due-performance.now())));
+          Promise.resolve(preview).then(grant=>{
+            if (!signal.aborted && grant?.active() && grant.sceneFor(card.dataset.search)) grant.output?.();
+          }).catch(()=>{ /* The drawing can still run without sound. */ });
+        },delay-700);
+      }
+      async function play() {
         try {
-          if (card.getBoundingClientRect().top < dock.getBoundingClientRect().bottom + 56) return cancel();
-          const access = await preview;
-          if (signal.aborted || !access?.active()) return cancel();
-          access.signal.addEventListener("abort",cancel,{once:true,signal});
-          animalArtwork ??= import("./quiz-moments.js?v=1-master");
-          const {playRowAnimal} = await animalArtwork;
+          if (signal.aborted || document.hidden || reduced.matches || !card.isConnected) return cancel();
+          timeout = setTimeout(cancel,1000);
+          if (!access) {
+            access = await preview;
+            if (signal.aborted || !access?.active()) return cancel();
+            kind = access.sceneFor(card.dataset.search);
+            if (!kind) return cancel();
+            access.signal.addEventListener("abort",cancel,{once:true,signal});
+          } else if (!access.active()) return cancel();
+          const gap = kind === "rain" || kind === "snow" ? 0 : 56;
+          if (card.getBoundingClientRect().top < dock.getBoundingClientRect().bottom + gap) return cancel();
+          artwork ??= import("./quiz-moments.js?v=2-replay");
+          const {playRowMoment} = await artwork;
           if (signal.aborted || !access.active()) return cancel();
           clearTimeout(timeout);
-          if (playRowAnimal(kind,card,dock,signal,cancel)) seen.add(kind);
-          else cancel();
+          crossing = new AbortController();
+          if (!playRowMoment(kind,card,dock,crossing.signal,cancel,repeat,access.output)) {
+            crossing = null;
+            cancel();
+          }
         } catch { cancel(); }
-      },135);
-      signal.addEventListener("abort", () => {clearTimeout(dwell);clearTimeout(timeout);}, {once:true});
+      }
+      signal.addEventListener("abort", () => {
+        clearTimeout(timer);
+        clearTimeout(timeout);
+        finish();
+      }, {once:true});
+      schedule(Math.max(firstDelay,Math.ceil(nextAt-performance.now())));
     }
     return {show,stop};
   }
@@ -196,7 +236,7 @@
     let data, modulePromise, stopVideo;
     const compactHeight = 72;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const animals = rowAnimals(dock, reduced, life.signal);
+    const moments = rowMoments(dock, reduced, life.signal);
     const zoom = button("Ingrandisci figura", "zoom", "topic-zoom");
     const theoryLabel = topic.theory?.example ? "Dal listato" : "Teoria";
     const theory = button(theoryLabel, "book", "topic-tool");
@@ -428,7 +468,7 @@
     document.fonts?.ready.then(() => { if (!life.signal.aborted) measure(); });
     measure();
     function collapse() {
-      animals.stop();
+      moments.stop();
       if (!active) return;
       stopAudio();
       active.setTopicOpen(false);
@@ -452,11 +492,11 @@
       const top = card.getBoundingClientRect().top;
       const edge = dock.getBoundingClientRect().bottom + parseFloat(getComputedStyle(dock).getPropertyValue("--topic-nav-gap"));
       if (opening && top < edge) window.scrollBy({top:top-edge, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
-      else if (opening) animals.show(card,getPreview?.());
+      else if (opening) moments.show(card,getPreview?.());
     }, {signal:life.signal});
     return {
       filter(search) {
-        animals.stop();
+        moments.stop();
         reader.classList.toggle("topic-searching", search);
         if (active?.classList.contains("hidden")) collapse();
         if (!focused || focused.classList.contains("hidden")) {
