@@ -348,6 +348,8 @@
     {"source":"/video/:path*","destination":"/study-quiz"},
     {"source":"/figure/:path*","destination":"/study-quiz"},
     {"source":"/studia-quiz/prova-gratis/:path+","destination":"/study-quiz"},
+    { "source": "/api/_study-labels.json", "destination": "/api/quiz?action=private_catalog" },
+    { "source": "/api/_study-labels", "destination": "/api/quiz?action=private_catalog" },
     { "source": "/api/_admin-quiz-en.json", "destination": "/api/quiz?action=private_catalog" },
     { "source": "/api/_admin-quiz-en", "destination": "/api/quiz?action=private_catalog" },
     { "source": "/api/_all-study-theory.json", "destination": "/api/quiz?action=private_catalog" },

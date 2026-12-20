@@ -322,7 +322,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="skin"><link rel="stylesheet" href="/android-study-atlas.css?v=5"></template>
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
 <template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=1"></template>
-<template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=4-login-home"></template>
+<template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=5-bn"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=2"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-mode-screens.css?v=3-headlight"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption"></template>
@@ -331,18 +331,18 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="members"><link rel="stylesheet" href="/account-role.css?v=1"></template>
 <template data-part-style="gallery"><link rel="stylesheet" href="/magic-reels-entry.css?v=1"></template>
 <template data-part-style="gallery"><link rel="stylesheet" href="/video-gallery.css?v=6-chapters"></template>
-<template data-part-style="gallery"><link rel="stylesheet" href="/quiz-video.css?v=8-clips"></template>
-<template data-part-style="figures"><link rel="stylesheet" href="figure-video-player.css?v=6-finale"></template>
+<template data-part-style="gallery"><link rel="stylesheet" href="/quiz-video.css?v=9-film"></template>
+<template data-part-style="figures"><link rel="stylesheet" href="figure-video-player.css?v=7-film"></template>
 <template data-part-style="tools"><link rel="stylesheet" href="/tmm-controls.css?v=1"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-home-compact.css?v=8&hub=1"></template>
 <template id="part-welcome">
-<script type="module" src="welcome-page.js?v=2-clean"></script>
+<script type="module" src="welcome-page.js?v=3-guide"></script>
 </template>
 <template id="part-login">
 <script type="module" src="login-experience.js?v=3-clean"></script>
 </template>
 <template id="part-home">
-<script type="module" src="home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1"></script>
+<script type="module" src="home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1&join=2"></script>
 </template>
 <template id="part-members">
 <script src="/classroom-entry.js?v=2" defer></script>
@@ -374,7 +374,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <script src="src/learning-insights.js?v=14-home-icons-paths1&ui=9-intact-figures&media=2&review=1&local=1"></script>
 </template>
 <template id="part-figures">
-<script src="figure-video-player.js?v=7-figure-clips"></script>
+<script src="figure-video-player.js?v=8-chapter"></script>
 <script type="module" src="figure-detail.js?v=8-finale"></script>
 </template>
 <template id="part-admin">
@@ -388,7 +388,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template id="part-gallery">
 <script src="/quiz-video-optimizer.js?v=3-reduction"></script>
 <script src="/quiz-video-thumbnail.js?v=1"></script>
-<script src="/quiz-video.js?v=22-figure-clips"></script>
+<script src="/quiz-video.js?v=23-chapter"></script>
 <script src="/video-gallery.js?v=9-figure-clips"></script>
 <script src="/magic-reels-entry.js?v=1"></script>
 </template>
@@ -402,7 +402,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <script defer onerror="MagicPaint.problem()" src="screen-protection.js?v=1.2.0-paths1"></script>
 <script defer onerror="MagicPaint.problem()" src="app-popup.js?v=2"></script>
 <script defer onerror="MagicPaint.problem()" src="/account-role.js?v=2"></script>
-<script defer onerror="MagicPaint.problem()" src="script.js?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1&paint=1&books=1"></script>
+<script defer onerror="MagicPaint.problem()" src="script.js?v=20261220-welcome"></script>
 </head>
 <body>
 <!-- first-frame:start -->
@@ -475,10 +475,8 @@ gtag('config', 'G-C5JPY9HFHD', {
       <div class="welcome-book-shadow" aria-hidden="true"></div>
     </div>
     <nav class="welcome-actions" aria-label="Scegli come entrare">
-      <a class="welcome-action welcome-action--login" href="/login" data-public-route="login" aria-describedby="welcomeLoginHint"><span>Login</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      <a class="welcome-action welcome-action--join" href="/join" data-public-route="join" aria-describedby="welcomeJoinHint"><span>Join</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      <span id="welcomeLoginHint" class="welcome-action-hint">Hai già un accesso</span>
-      <span id="welcomeJoinHint" class="welcome-action-hint">Scopri i pacchetti</span>
+      <a class="welcome-action welcome-action--login" href="/login" data-public-route="login"><span lang="bn">ফোন নম্বর দিয়ে প্রবেশ করুন</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a class="welcome-action welcome-action--join" href="/join" data-public-route="join"><span lang="en">Pial Sir WhatsApp</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </nav>
     <section class="promo-access-card hidden" id="promoAccessCard" aria-labelledby="promoAccessTitle" aria-hidden="true" hidden>
       <span class="promo-access-glow" aria-hidden="true"></span>
@@ -821,109 +819,57 @@ gtag('config', 'G-C5JPY9HFHD', {
 </main>
 
 <!-- JOIN PACKAGES -->
-<main class="join-screen hidden" id="join">
-  <div class="pricing-frame" aria-label="Pacchetti MagicBook">
+<main class="join-screen hidden" id="join" lang="bn">
+  <div class="pricing-frame" aria-label="Magic Book প্যাকেজ">
     <div class="pricing-content">
       <header class="pricing-header">
-        <div class="pricing-brand-row">
-          <button class="pricing-back-btn" type="button" onclick="showLandingScreen()" aria-label="Indietro"></button>
-          <div class="pricing-meta">
-            TMM Bangla Patente
-          </div>
-        </div>
-        <nav class="pricing-nav" aria-label="MagicBook">
-          <a href="#join" onclick="event.preventDefault()">Pacchetti</a>
-          <a href="#login" onclick="event.preventDefault(); showLoginScreen()">Login</a>
-          <a href="https://www.facebook.com/TMMBanglaPatente" target="_blank" rel="noopener noreferrer">Connect</a>
-        </nav>
+        <button class="pricing-back-btn" type="button" onclick="showLandingScreen()" aria-label="ফিরে যান"></button>
+        <span lang="en">Magic Book</span>
+        <a href="/login" data-public-route="login">প্রবেশ করুন</a>
       </header>
-
-      <section class="pricing-hero" aria-label="MagicBook">
-        <span>Studia, esercitati, supera l'esame</span>
-        <h1>MagicBook</h1>
-      </section>
-
-      <section class="pricing-intro" aria-labelledby="joinPackagesTitle">
-        <h2 id="joinPackagesTitle" tabindex="-1">Pacchetti MagicBook</h2>
-        <p>Accesso alla web app TMM Bangla Patente con libro, 786 quiz importanti, schede personali e simulazione esame. All Quiz offre 7.139 domande incluse in Magic Book.</p>
-      </section>
-
-      <section class="join-offer" aria-labelledby="joinOfferTitle">
-        <div>
-          <h2 id="joinOfferTitle">Prodotti per Te!</h2>
-          <p>Libri, lezioni e pacchetti. Tutte le proposte, in un solo posto.</p>
-        </div>
-        <div class="offer-embed" id="joinOfferHost"></div>
-      </section>
-
-      <section class="join-packages" aria-label="Pacchetti MagicBook">
-        <article class="join-package">
-          <div class="join-package-head">
-            <h3>Starter</h3>
-            <span class="join-package-duration">30 giorni</span>
+      <div class="plans-layout">
+        <section class="plans-intro">
+          <h2 id="joinPackagesTitle" tabindex="-1">প্যাকেজ বেছে নিন</h2>
+          <p>কত দিনের জন্য পড়তে চান?</p>
+        </section>
+        <section class="plans-choices" aria-labelledby="joinPackagesTitle">
+          <div class="plans-list">
+            <button type="button" class="plan-choice" aria-pressed="false" data-days="30">
+              <span><strong>৩০ দিন</strong><small>স্টার্টার</small></span><b>10€</b>
+            </button>
+            <button type="button" class="plan-choice" aria-pressed="false" data-days="90">
+              <span><strong>৯০ দিন</strong><small>প্লাস</small></span><b>20€</b>
+            </button>
+            <button type="button" class="plan-choice" aria-pressed="false" data-days="365">
+              <span><strong>৩৬৫ দিন</strong><small>কমপ্লিট</small></span><b>40€</b>
+            </button>
           </div>
-          <div class="join-package-price">
-            <strong>10&euro;</strong>
-            <span>/ accesso</span>
+          <div class="plan-notes" aria-live="polite">
+            <p>সব প্যাকেজেই ম্যাজিক বুক, ৭৮৬টি বাছাই করা কুইজ ও All Quiz পাবেন।</p>
+            <p hidden>স্টার্টারে ফোন থেকে পুরো ম্যাজিক বুক পড়ুন আর বাছাই করা কুইজ অনুশীলন করুন।</p>
+            <p hidden>প্লাসে স্টার্টারের সব সুবিধার সঙ্গে পাবেন পরীক্ষার অনুশীলন ও হোয়াটসঅ্যাপে সহায়তা।</p>
+            <p hidden>কমপ্লিটে প্লাসের সব সুবিধা নিয়ে পুরো এক বছর পড়তে ও রিভিশন দিতে পারবেন।</p>
           </div>
-          <ul>
-            <li>Libro MagicBook completo</li>
-            <li>Quiz importanti inclusi</li>
-            <li>Accesso rapido da telefono</li>
-          </ul>
-          <button type="button" onclick="openJoinWhatsApp('10&euro;', '30 giorni')">
-            Richiedi su WhatsApp
+          <button type="button" class="pial-message">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M4.1 16.9A9.4 9.4 0 1 1 7.3 20L2 21.6z" stroke-linejoin="round"/>
+              <path d="M8.2 7.6Q7 9 8.6 11.6q2.2 3.3 5.2 4.2 2 .6 2.8-1.6l-2.7-1.3-1.1 1A9 9 0 0 1 10 11l.9-1.1-1.1-2.5z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/>
+            </svg>
+            সরাসরি হোয়াটসঅ্যাপে লিখুন
           </button>
-        </article>
-
-        <article class="join-package is-popular">
-          <div class="join-package-head">
-            <h3>Plus</h3>
-            <span class="join-package-duration">90 giorni</span>
-            <em>Pi&ugrave; scelto</em>
-          </div>
-          <div class="join-package-price">
-            <strong>20&euro;</strong>
-            <span>/ accesso</span>
-          </div>
-          <ul>
-            <li>Tutto del pacchetto Starter</li>
-            <li>Tempo extra per ripasso</li>
-            <li>Exam e modalit&agrave; quiz</li>
-            <li>Supporto WhatsApp</li>
-          </ul>
-          <button type="button" onclick="openJoinWhatsApp('20&euro;', '90 giorni')">
-            Scegli Plus
-          </button>
-        </article>
-
-        <article class="join-package">
-          <div class="join-package-head">
-            <h3>Complete</h3>
-            <span class="join-package-duration">365 giorni</span>
-          </div>
-          <div class="join-package-price">
-            <strong>40&euro;</strong>
-            <span>/ accesso</span>
-          </div>
-          <ul>
-            <li>Tutto del pacchetto Plus</li>
-            <li>Un anno di studio e ripasso</li>
-            <li>Perfetto per preparazione lunga</li>
-          </ul>
-          <button type="button" onclick="openJoinWhatsApp('40&euro;', '365 giorni')">
-            Scegli Complete
-          </button>
-        </article>
-      </section>
+          <button type="button" class="pial-group" onclick="openWhatsAppGroupLink()">ফ্রি হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</button>
+          <details class="plans-more">
+            <summary>আরও বই ও ক্লাস</summary>
+            <div class="offer-embed" id="joinOfferHost"></div>
+          </details>
+        </section>
+      </div>
     </div>
 
     <footer class="pricing-footer">
-      <div>MagicBook</div>
       <nav aria-label="Link MagicBook">
-        <a href="#login" onclick="event.preventDefault(); showLoginScreen()">Login</a>
+        <a href="https://www.facebook.com/TMMBanglaPatente" target="_blank" rel="noopener noreferrer">Facebook</a>
         <a href="https://www.facebook.com/share/14aaeMyWJGw/" target="_blank" rel="noopener noreferrer">MiskatDesigns</a>
-        <a href="#join" onclick="event.preventDefault()">Pacchetti</a>
         <a href="/privacypolicy">Privacy policy</a>
       </nav>
       <small>&copy; 2026 TMM Bangla Patente. MagicBook by MiskatDesigns.</small>
@@ -974,8 +920,9 @@ gtag('config', 'G-C5JPY9HFHD', {
             <svg class="login-input-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7.2 3.5 9.5 8l-1.8 1.7c.8 2 2.5 3.7 4.6 4.6l1.7-1.8 4.5 2.3-.7 3.2c-.2.9-1 1.5-1.9 1.5A15.4 15.4 0 0 1 4.5 8.1c0-.9.6-1.7 1.5-1.9l1.2-2.7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <input class="login-input d-input d-input-lg" id="user" type="tel" placeholder="320 123 4567" autocomplete="tel" inputmode="tel" aria-describedby="err" aria-required="true">
+            <input class="login-input d-input d-input-lg" id="user" type="tel" placeholder="320 123 4567" autocomplete="tel" inputmode="tel" aria-describedby="phoneHelp err" aria-required="true">
           </div>
+          <p id="phoneHelp" lang="bn">আপনার মোবাইল নম্বর দিয়ে লগইন করুন</p>
         </div>
 
         <div class="login-field admin-password-group hidden" id="adminPasswordGroup">
@@ -1004,6 +951,10 @@ gtag('config', 'G-C5JPY9HFHD', {
         <p class="login-feedback d-alert d-alert-error d-alert-soft" id="err" data-nosnippet role="status" aria-live="polite"></p>
       </div>
 
+      <button id="openBookGuide" type="button" lang="bn" aria-haspopup="dialog" aria-controls="bookGuide" hidden>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.7v8.6l6.5-4.3z" fill="currentColor"/></svg>
+        Magic Book ব্যবহার করা শিখুন
+      </button>
       <footer class="login-footer">
       <a class="watermark-link" data-nosnippet href="https://www.facebook.com/share/14aaeMyWJGw/" target="_blank" rel="noopener noreferrer">
       <img class="login-watermark-logo" src="/icons/mdesignstextlogo.png" width="512" height="137" alt="MiskatDesigns" loading="lazy">
@@ -1013,6 +964,29 @@ gtag('config', 'G-C5JPY9HFHD', {
   </main>
 </div>
 
+
+<dialog id="bookGuide" lang="bn" aria-labelledby="bookGuideTitle">
+  <header>
+    <strong id="bookGuideTitle">Magic Book ব্যবহার করা শিখুন</strong>
+    <button type="button" data-guide="close" aria-label="বন্ধ করুন" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+    </button>
+  </header>
+  <div class="guide-scene" aria-live="polite" aria-atomic="true"></div>
+  <div class="guide-timeline" aria-hidden="true"></div>
+  <footer>
+    <span class="guide-step"></span>
+    <button type="button" data-guide="previous" aria-label="আগের ধাপ">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+    </button>
+    <button type="button" data-guide="play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button type="button" data-guide="next" aria-label="পরের ধাপ">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+  </footer>
+</dialog>
 
 <!-- HOME -->
 <!-- Instantiated only by the installed Android shell; browser markup is untouched. -->

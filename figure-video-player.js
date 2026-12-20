@@ -8,6 +8,9 @@
    return{phone:stored.phone||localStorage.getItem('phone')||'',deviceId:stored.deviceId||localStorage.getItem('deviceId')||'',accessToken:localStorage.getItem('accessToken')||stored.accessToken||''};
   }catch{return{};}
  }
+ function hasMasterPlayer() {
+  return root.AccountRole?.status(credentials(false).accessToken)?.master === true;
+ }
  async function lookupOnce(figure,options,signal,force=false,cutId){
   const auth=credentials(options.allBooks);
   const endpoint=(options.allBooks?'/api/quiz':location.pathname.includes('quizbank')?'/api/quizbank':'/api/quiz')+languageQuery(options);
@@ -41,7 +44,7 @@
  }
  const removed=new MutationObserver(()=>{for(const binding of inlineBindings)if(!binding.trigger.isConnected)binding.dispose();});removed.observe(document.body,{childList:true,subtree:true});
  function close(fromHistory=false){
-  if(!active)return;const s=active;active=null;s.controller.abort();s.playback?.abort();s.stopPractice?.();s.video.pause();s.video.removeAttribute('src');s.video.load();
+  if(!active)return;const s=active;active=null;s.controller.abort();s.playback?.abort();s.stopPractice?.();s.media?.abort();s.video.pause();s.video.removeAttribute('src');s.video.load();
   if(s.audioToken)void root.MagicAudioFocus?.completeTransient(s.audioToken,{resume:false});s.unmount();
   if(!fromHistory&&history.state?.figureVideoPlayer===s.key){returning=true;history.back();}
  }
@@ -57,7 +60,7 @@
     <div class="fvp-choices"><button type="button" value="true">Vero</button><button type="button" value="false">Falso</button></div>
     <p class="fvp-result" aria-live="polite"></p></div>
     <button class="fvp-replay" type="button">Rivedi il video</button></div>`;
-  video.after(panel);
+  (video.closest('.mb-film-slot,.mb-cinema') || video).after(panel);
   const title = panel.querySelector('h3'), intro = panel.querySelector('.fvp-invite');
   const start = panel.querySelector('.fvp-start'), exercise = panel.querySelector('.fvp-exercise');
   const question = panel.querySelector('.fvp-question'), result = panel.querySelector('.fvp-result');
@@ -132,7 +135,7 @@
  function open(options,value,trigger){
   if(active||returning)return;
   const overlay=document.createElement('div');overlay.className='fvp-overlay';
-  overlay.innerHTML='<section class="fvp-card" role="dialog" aria-modal="true" aria-labelledby="fvp-title"><header><h2 id="fvp-title"></h2><button type="button" class="fvp-action" aria-label="Chiudi video della figura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></header><video controls controlslist="nodownload" playsinline preload="metadata"></video><p role="status"></p><button type="button" class="fvp-retry" hidden>Riprova video</button></section>';
+  overlay.innerHTML='<section class="fvp-card" role="dialog" aria-modal="true" aria-labelledby="fvp-title"><header><h2 id="fvp-title"></h2><button type="button" class="fvp-action" aria-label="Chiudi video della figura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></header><div class="mb-film-slot"><video controls controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback playsinline preload="metadata"></video></div><p role="status"></p><button type="button" class="fvp-retry" hidden>Riprova video</button></section>';
   overlay.querySelector('h2').textContent=options.title;const video=overlay.querySelector('video'),exit=overlay.querySelector('.fvp-action'),status=overlay.querySelector('[role=status]'),retry=overlay.querySelector('.fvp-retry');
   video.addEventListener('contextmenu',event=>event.preventDefault());
   const s={video,trigger,controller:new AbortController(),key:crypto.randomUUID()};active=s;
@@ -142,7 +145,20 @@
     if (document.fullscreenElement === video) void document.exitFullscreen().catch(() => {});
     if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
   });
+  const enhanced = !options.allBooks && hasMasterPlayer();
+  if (!enhanced) {
+    video.setAttribute('controlslist','nodownload');
+    video.removeAttribute('disablepictureinpicture');
+    video.removeAttribute('disableremoteplayback');
+    video.parentElement.replaceWith(video);
+  }
   installEndCard(video,options,value.practice,status);
+  const dialog = overlay.querySelector('.fvp-card');
+  if (enhanced) {
+    dialog.classList.add('mb-film-opening');
+    s.media = new AbortController();
+    import('/study-media.mjs?v=2').then(player => player.mount(video,s.media.signal)).catch(() => dialog.classList.remove('mb-film-opening'));
+  }
   exit.onclick=()=>close();
   async function start(result) {
     s.playback?.abort();
@@ -178,7 +194,7 @@
   video.addEventListener('play',()=>{if(s.audioToken&&root.MagicAudioFocus?.isCurrent(s.audioToken))return;document.querySelectorAll('audio,video').forEach(media=>{if(media!==video)media.pause();});root.speechSynthesis?.cancel();s.audioToken=root.MagicAudioFocus?.beginTransient({key:'figure-video',stop:()=>video.pause()});});
   video.onerror=()=>{status.textContent='Il video non si apre. Controlla la connessione e riprova.';retry.hidden=false;};
   retry.onclick=async()=>{retry.disabled=true;status.textContent='Caricamento…';const timer=setTimeout(()=>s.controller.abort(),20000);try{const result=await lookup(options.figure,options,s.controller.signal,true);if(active!==s)return;if(!result.available){status.textContent='Il video non è più disponibile.';return;}void start(result);}catch{if(active===s)status.textContent='Video non disponibile. Riprova.';}finally{clearTimeout(timer);retry.disabled=false;if(active===s&&s.controller.signal.aborted)s.controller=new AbortController();}};
-  document.body.append(overlay);s.unmount=root.MagicBookPopup.mount(overlay,{returnFocus:trigger,initialFocus:exit,bodyClass:'fvp-open',onDismiss:()=>close(),focusable:()=>overlay.querySelectorAll('button:not([hidden]),video')});
+  document.body.append(overlay);s.unmount=root.MagicBookPopup.mount(overlay,{returnFocus:trigger,initialFocus:exit,bodyClass:'fvp-open',onDismiss:()=>close(),focusable:()=>overlay.querySelectorAll('button:not([hidden]),video,input[type=range]')});
   history.pushState({...history.state,figureVideoPlayer:s.key},'',location.href);
   void start(value);
  }
@@ -189,10 +205,28 @@
   note.className='figure-video-status';note.setAttribute('role','status');options.before.before(button,note);
   button.onclick=()=>{if(value?.available)open(options,value,button);else void load(true);};
   async function load(force=false){if(controller.signal.aborted)controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);button.disabled=true;try{value=await lookup(options.figure,options,controller.signal,force);if(disposed)return;button.hidden=!value.available;button.dataset.available=String(value.available===true);button.setAttribute('aria-label','Guarda il video: '+options.title);button.title='Guarda il video';note.textContent='';button.innerHTML=button.classList.contains('figure-video-inline')?'<img class="figure-video-person" src="/icons/figure-video-thinking.png" alt="" draggable="false"><img class="figure-video-meaning" src="/icons/figure-video-meaning.svg" alt="" draggable="false">':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13l10-6.5Z" fill="currentColor"/></svg>';}catch{if(disposed)return;value=null;button.dataset.available='false';note.textContent=options.quiet?'':'Video non verificato.';button.hidden=options.quiet===true;button.textContent='↻';button.title='Riprova verifica video';button.setAttribute('aria-label','Riprova verifica video');}finally{clearTimeout(timer);button.disabled=false;}}
-  void load();return()=>{disposed=true;controller.abort();if(active?.trigger===button)close();button.remove();note.remove();};
+  if(options.indexed){
+    button.hidden=false;
+    button.dataset.available='true';
+    button.onclick=async()=>{
+      if(button.disabled || document.hidden)return;
+      button.disabled=true; note.textContent='Apertura…';
+      const timer=setTimeout(()=>controller.abort(),20000);
+      try{
+        value=await lookup(options.figure,options,controller.signal);
+        if(disposed||document.hidden)return;
+        if(!value.available)throw Error('unavailable');
+        note.textContent='';
+        open(options,value,button);
+      }catch{ if(!disposed)note.textContent='Video non disponibile. Riprova.'; }
+      finally{clearTimeout(timer);button.disabled=false;if(controller.signal.aborted&&!disposed)controller=new AbortController();}
+    };
+  }else void load();
+  return()=>{disposed=true;controller.abort();if(active?.trigger===button)close();button.remove();note.remove();};
  }
  root.MagicBookPopup?.registerHistoryLayer(()=>{if(returning){returning=false;return true;}if(active){close(true);return true;}return false;});
  for(const event of ['pagehide','magicbook:logout','magicbook:quiz-question-change'])root.addEventListener(event,()=>{cache.clear();close(event==='pagehide');});
+ root.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden && active?.media)close();});
  root.addEventListener('storage',()=>{cache.clear();close();});
- root.MagicFigureVideo=Object.freeze({attach,observeFigure,close,invalidate:()=>cache.clear(),ownsHistory:()=>Boolean(active||returning)});
+ root.MagicFigureVideo=Object.freeze({hasMasterPlayer,attach,observeFigure,close,invalidate:()=>cache.clear(),ownsHistory:()=>Boolean(active||returning)});
 })(window);

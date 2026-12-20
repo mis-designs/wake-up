@@ -55,7 +55,7 @@
 
       function render() {
         const query = search.value.trim().normalize("NFC").toLocaleLowerCase("it");
-        const rows = cached.words.filter(row => row.word.includes(query) &&
+        const rows = cached.words.filter(row => (row.word.includes(query) || cached.meanings?.[row.word]?.normalize("NFC").includes(query)) &&
           (filter === "all" || (filter === "vero" ? row.falso === 0 : row.vero === 0)));
         const observation = find(".word-sheet-observation");
         const match = rows.find(row => row.vero === 0 || row.falso === 0);
@@ -65,6 +65,9 @@
           const allTrue = match.falso === 0;
           observation.dataset.verdict = allTrue ? "vero" : "falso";
           find(".word-clue-term").textContent = match.word;
+          const translation = find(".word-clue-bn");
+          translation.hidden = !cached.meanings?.[match.word];
+          translation.textContent = cached.meanings?.[match.word] || "";
           find(".word-clue-ratio").textContent = count + " su " + count;
           find(".word-clue-verdict").textContent = allTrue ? "domande vere" : "domande false";
         }
@@ -93,7 +96,22 @@
             value.append(label + " ", number);
             values.append(value);
           }
-          card.append(title, bar, values);
+          if (!cached.meanings) {
+            card.append(title, bar, values);
+            fragment.append(card);
+            continue;
+          }
+          const pair = document.createElement("div");
+          pair.className = "word-sheet-pair";
+          pair.append(title);
+          const bn = cached.meanings?.[word];
+          if (bn) {
+            const translation = document.createElement("span");
+            translation.lang = "bn";
+            translation.textContent = bn;
+            pair.append(translation);
+          }
+          card.append(pair, bar, values);
           fragment.append(card);
         }
         words.replaceChildren(fragment);

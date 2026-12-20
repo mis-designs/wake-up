@@ -56,3 +56,149 @@ for (const [id, headingId] of [['landing', 'welcomeTitle'], ['login', 'loginTitl
   }).observe(screen, { attributes: true, attributeFilter: ['class'] });
 }
 syncMotion();
+
+// Choosing a duration updates the plan description. Contact requires a separate tap.
+const planChoices = [...document.querySelectorAll('#join .plan-choice')];
+const planNotes = document.querySelectorAll('#join .plan-notes p');
+for (const [index, choice] of planChoices.entries()) {
+  choice.addEventListener('click', () => {
+    const next = choice.getAttribute('aria-pressed') === 'true' ? null : choice;
+    for (const option of planChoices) option.setAttribute('aria-pressed',String(option === next));
+    planNotes.forEach((note,i) => { note.hidden = i !== (next ? index + 1 : 0); });
+  });
+}
+document.querySelector('#join .pial-message')?.addEventListener('click', () => {
+  const selected = planChoices.find(choice => choice.getAttribute('aria-pressed') === 'true');
+  window.openJoinWhatsApp(selected?.querySelector('b').textContent, selected?.dataset.days);
+});
+
+// The catalogue only runs while the visitor explicitly keeps this section open.
+const plans = document.querySelector('#join .plans-more');
+const offers = document.getElementById('joinOfferHost');
+let stopOffers;
+let offerVisit = 0;
+async function syncCatalogue() {
+  const visit = ++offerVisit;
+  if (!plans.open || document.hidden || plans.closest('.hidden')) {
+    stopOffers?.();
+    stopOffers = null;
+    offers.replaceChildren();
+    return;
+  }
+  if (stopOffers) return;
+  offers.textContent = 'লোড হচ্ছে…';
+  try {
+    const { embed } = await import('./join-offer.js?v=1');
+    if (visit !== offerVisit) return;
+    offers.replaceChildren();
+    stopOffers = embed(offers);
+  } catch {
+    if (visit !== offerVisit) return;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'আবার চেষ্টা করুন';
+    retry.addEventListener('click', syncCatalogue, {once:true});
+    offers.replaceChildren(retry);
+  }
+}
+function closeCatalogue() {
+  plans.open = false;
+  syncCatalogue();
+}
+plans.addEventListener('toggle', syncCatalogue);
+document.addEventListener('visibilitychange', () => { if (document.hidden && plans.open) closeCatalogue(); });
+window.addEventListener('pagehide', closeCatalogue);
+new MutationObserver(closeCatalogue).observe(document.getElementById('join'), {attributes:true, attributeFilter:['class']});
+
+// A captioned walkthrough of the controls. Demonstration labels only, no student data.
+const guide = document.getElementById('bookGuide');
+const startGuide = document.getElementById('openBookGuide');
+const guideButton = name => guide.querySelector('[data-guide="' + name + '"]');
+const scenes = [
+  ['ফোন নম্বর দিয়ে প্রবেশ', 'প্যাকেজ নেওয়ার সময় যে নম্বরটি দিয়েছেন, সেটি লিখে Continua চাপুন।', 'Numero di telefono', 'Continua'],
+  ['বই খুলুন', 'আমাদের চারটি বইয়ের অনলাইন সংস্করণ আছে। আপনার প্যাকেজে যে বইটি আছে, তার মলাটে চাপুন।', 'বই পড়ুন', 'Magic Book'],
+  ['বাছাই করা কুইজ', 'Studia i quiz থেকে Magic Book বেছে নিন। ৭৮৬টি বাছাই করা কুইজ পড়তে অধ্যায়ের ছবিতে চাপুন।', 'Magic Book', '02   Segnali di pericolo'],
+  ['বিষয় ধরে পড়ুন', 'All Quiz-এ অধ্যায় খুলুন। সব প্রশ্নের জন্য Tutto il capitolo চাপুন। আলাদা করে পড়তে একটি বিষয় বাছুন।', 'All Quiz', 'Tutto il capitolo'],
+  ['শব্দ চিনুন', 'বাল্বে চাপলে বারবার আসা শব্দের বাংলা অর্থ পাবেন। Vero ও Falso দেখায় কতটি প্রশ্নে কোন উত্তর ছিল।', 'Parole ricorrenti', 'Strada     রাস্তা'],
+  ['ভিডিও দেখুন', 'যে বিষয়ে ভিডিও আছে সেখানে Guarda video চাপুন। বন্ধ করলে আবার পড়ায় ফিরে আসবেন।', 'Banchina', '▶   Guarda video'],
+  ['নিজে কুইজ দিন', 'এক বা একাধিক বিষয়ের পাশে টিক দিন। Avvia quiz চাপুন। পড়ার সময়ও Fai il quiz থেকে শুরু করতে পারেন।', '✓  Dosso       ✓  Cunetta', 'Avvia quiz'],
+  ['প্রশ্ন বুঝে নিন', 'বাংলা চাপলে প্রশ্নের নিচে অনুবাদ খুলবে। স্পিকার চাপলে প্রশ্নটি শুনতে পাবেন।', 'Italiano', 'বাংলা'],
+  ['উত্তর দিন', 'বাক্যটি সঠিক মনে হলে VERO, ভুল মনে হলে FALSO চাপুন। পরের প্রশ্নে যেতে ডান দিকের তির চাপুন।', 'VERO    /    FALSO', 'Avanti   →'],
+  ['ভুলগুলো আবার দেখুন', 'শেষে ফলাফল দেখুন। একই প্রশ্ন আবার করতে Rifai scheda চাপুন। হোমে Errori থেকে ভুলগুলোও দেখতে পারবেন।', 'Errori', 'Rifai scheda'],
+  ['কোন প্যাকেজ নেবেন?', 'প্যাকেজের মেয়াদ ও দাম দেখতে নিচে চাপুন। কোনো প্রশ্ন থাকলে পিয়াল স্যারকে হোয়াটসঅ্যাপে লিখুন।', 'Pial Sir WhatsApp', 'প্যাকেজ দেখুন']
+];
+let step = 0;
+const timeline = guide.querySelector('.guide-timeline');
+const stage = guide.querySelector('.guide-scene');
+const digit = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const manual = () => reduced.matches || contrast.matches || document.hidden;
+function guidePlay(on) {
+  guide.dataset.playing = String(on);
+  const last = step === scenes.length - 1;
+  guideButton('play').setAttribute('aria-label', last ? 'আবার দেখুন' : on ? 'থামান' : 'চালান');
+}
+function showScene(index) {
+  step = Math.min(scenes.length - 1, Math.max(0, index));
+  const [title, caption, context, target] = scenes[step];
+  const last = step === scenes.length - 1;
+  const demo = document.createElement('div');
+  demo.className = 'guide-demo';
+  demo.dataset.frame = String(step);
+  const label = document.createElement('span');
+  label.textContent = context;
+  const action = document.createElement(last ? 'button' : 'strong');
+  action.textContent = target;
+  if (last) {
+    action.type = 'button';
+    action.addEventListener('click', () => { guide.close(); window.showJoinScreen(); });
+  } else {
+    demo.setAttribute('aria-hidden', 'true');
+  }
+  demo.append(label, action);
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+  const description = document.createElement('p');
+  description.textContent = caption;
+  stage.replaceChildren(demo, heading, description);
+  guide.querySelector('.guide-step').textContent = digit(step + 1) + ' / ' + digit(scenes.length);
+  guideButton('previous').disabled = step === 0;
+  guideButton('next').disabled = last;
+  guidePlay(!last && guide.dataset.playing === 'true');
+  timeline.replaceChildren(...scenes.map((_, i) => {
+    const bar = document.createElement('i');
+    if (i < step || last) bar.className = 'done';
+    if (i === step && !last) bar.className = 'now';
+    return bar;
+  }));
+}
+timeline.addEventListener('animationend', event => {
+  if (event.animationName === 'guide-progress' && guide.open && guide.dataset.playing === 'true' && !document.hidden) showScene(step + 1);
+});
+startGuide.hidden = false;
+startGuide.addEventListener('click', () => {
+  if (guide.open) return;
+  guidePlay(!manual());
+  showScene(0);
+  guide.showModal();
+});
+guideButton('close').addEventListener('click', () => guide.close());
+guideButton('previous').addEventListener('click', () => showScene(step - 1));
+guideButton('next').addEventListener('click', () => showScene(step + 1));
+guideButton('play').addEventListener('click', () => {
+  if (step === scenes.length - 1) {
+    guidePlay(!manual());
+    showScene(0);
+  } else guidePlay(guide.dataset.playing !== 'true');
+});
+function pauseGuide() { if (guide.open) guidePlay(false); }
+function closeGuide() { if (guide.open) guide.close(); }
+guide.addEventListener('close', () => {
+  if (guide.open) return;
+  guidePlay(false);
+  stage.replaceChildren();
+  timeline.replaceChildren();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGuide(); });
+reduced.addEventListener('change', pauseGuide);
+window.addEventListener('pagehide', closeGuide);
+new MutationObserver(closeGuide).observe(document.getElementById('login'),{attributes:true,attributeFilter:['class']});

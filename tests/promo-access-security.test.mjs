@@ -328,7 +328,7 @@ test("landing preserves the dormant promo login without exposing environment val
   assert.match(pageSource, /<form class="promo-access-form"[^>]*novalidate[^>]*loginFromPromoCard\(\)/);
   assert.match(pageSource, /id="promoAccessNextStep"[^>]*role="status"[\s\S]*?Spero che ti sia piaciuta la nostra ultima promo\./);
   assert.match(pageSource, /class="promo-access-packages-button"[^>]*aria-describedby="promoAccessNextTitle promoAccessNextMessage"[^>]*openPromoPackages\(\)[^>]*>Vedi i pacchetti/);
-  assert.match(pageSource, /id="joinPackagesTitle" tabindex="-1">Pacchetti MagicBook/);
+  assert.match(pageSource, /id="joinPackagesTitle" tabindex="-1">প্যাকেজ বেছে নিন/);
   assert.match(scriptSource, /promoConversionErrors = \["promo_already_used", "promo_code_reused", "promo_limit_reached", "promo_campaign_full"\]/);
   assert.match(scriptSource, /function openPromoPackages\(\)[\s\S]*?showJoinScreen\(\)[\s\S]*?joinPackagesTitle/);
   assert.match(scriptSource, /service-worker\.js\?v=43-native-study/);

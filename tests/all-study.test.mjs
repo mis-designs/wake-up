@@ -561,3 +561,73 @@ test("Magic Reels · master only, one read per source and no file metadata in th
   snapshots.mock.mockImplementation(async ()=>{throw Error('offline')});
   assert.equal((await get(token('admin',true))).code,503);
 });
+
+test("the Magic grid uses curated counts and the same chapter labels, with no learner answers in metadata", async () => {
+  const script=readFileSync(new URL("../study-quiz.js",import.meta.url),"utf8");
+  const metadata=JSON.parse(script.match(/const MAGIC_CHAPTER_INFO = (\[[\s\S]*?\]);/)[1]);
+  const {LOCAL_MAGIC_BOOK_ROWS}=await import("../api/local-quiz-bank.mjs");
+  const {selectStudyChapterRows}=await import("../api/study-quiz.mjs");
+  assert.deepEqual(metadata,studyChapters().map(c=>({
+    titleBn:c.titleBn, count:selectStudyChapterRows(LOCAL_MAGIC_BOOK_ROWS,c.id).length
+  })));
+  assert.equal(metadata.length,25);
+});
+
+test("each frequent word has a Bengali label, including scoped meanings, without changing verdicts",async()=>{
+  const {studySelection}=await import("../lib/all-study.mjs");
+  const labels=JSON.parse(readFileSync(new URL("../api/_study-labels.json",import.meta.url),"utf8"));
+  for (const c of studyChapters()) {
+    for(const {word} of studyWordCounts(studySelection(c.id,"").rows).words)
+      assert.match(labels.general[word],/[\u0980-\u09ff]/u);
+  }
+  for(const scope of Object.values(labels.specific))for(const bn of Object.values(scope))assert.match(bn,/[\u0980-\u09ff]/u);
+  for(const [chapter,topic,word,bn] of [["1","","strada","রাস্তা"],["2","tp0051_strada-dissestata","velocità","গতি"]]){
+    const query={action:"getAllStudyWords",chapters:chapter,topic};
+    for (const role of ["user","admin"]) {
+      const regular=await request(query,token(role));
+      assert.equal(regular.code,200);
+      assert.equal(regular.data.meanings,undefined);
+    }
+    const res=await request(query,token("admin",true));
+    assert.equal(res.code,200);
+    assert.equal(res.data.meanings[word],bn);
+    assert.deepEqual(Object.keys(res.data.meanings).sort(),res.data.words.map(r=>r.word).sort());
+  }
+});
+
+test("video list checks master access, shares indexes and exposes only topic/figure references",async t=>{
+  const calls=[];
+  const attrs={action:"getStudyChapterVideos", chapters:"2"};
+  const [a,b]=studyChapters()[1].topics;
+  const prefix="topic_2_";
+  const clip={source:"tv_example",sourceVersion:"original",start:7,end:14,audio:true};
+  t.mock.method(videoArchive,"snapshot",async section=>{
+    calls.push(section);
+    if(section==="figure")return new Map([["fv_1",{objectKey:"private.mp4"}],["fv_2",{detached:true,objectKey:"hidden"}]]);
+    return new Map([[prefix+a.id,{cut:clip}],[prefix+b.id,{cut:clip}],["topic_1_tp0019_banchina",{objectKey:"unrelated"}]]);
+  });
+  assert.equal((await request(attrs,"","POST")).code,401);
+  assert.equal((await request(attrs,token("user"))).code,405);
+  for (const auth of [token("user"),token("admin"),token("admin",true)+"bad"]) {
+    assert.ok([401,403].includes((await request(attrs,auth,"POST")).code));
+  }
+  const masterToken=token("admin",true);
+  assert.equal((await request({...attrs,chapters:"2,1"},masterToken,"POST")).code,400);
+  assert.deepEqual(calls,[]);
+  const res=await request(attrs,masterToken,"POST");
+  assert.equal(res.code,200);
+  assert.deepEqual(res.data.videos,[{topic:a.id},{topic:a.id,figure:"fig1"}]);
+  assert.deepEqual(calls,["studyTopic","figure"]);
+  calls.length=0;
+  assert.deepEqual((await request({...attrs,chapters:"25"},masterToken,"POST")).data.videos,[]);
+  assert.deepEqual(calls,["studyTopic"]);
+});
+
+test('word clues keep decimal units and compound words intact', () => {
+  const example = {question:"3,5t air-bag mezz’ora igienico-sanitari",correct:true};
+  const {words} = studyWordCounts([example,{...example,question:example.question.replace("’","'"),correct:false}]);
+  assert.deepEqual(words.map(row=>row.word).sort(), ["3,5t","air-bag","igienico-sanitari","mezz'ora"]);
+  const {general} = JSON.parse(readFileSync(new URL("../api/_study-labels.json",import.meta.url),"utf8"));
+  assert.equal(general["3,5t"],"৩,৫ টন");
+  assert.equal(general["mezz'ora"],"আধা ঘণ্টা");
+});

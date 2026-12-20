@@ -65,5 +65,5 @@ test("chapter drag work is frame-batched and native navigation is shorter", () =
   assert.match(script, /const appActionGate = \(\(\) =>/u);
   assert.match(script, /function scheduleExclusiveAppNavigation/u);
   assert.match(worker, /mobile-experience\.css\?v=4-admin-scroll/u);
-  assert.match(worker, /script\.js\?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1/u);
+  assert.match(worker, /script\.js\?v=20261220-welcome/u);
 });

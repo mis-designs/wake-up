@@ -81,18 +81,18 @@ test("quiz, study and explanation operations reuse the same busy-control contrac
 });
 
 test("the shared loader and all changed consumers ship in one fresh PWA cache", () => {
-  assert.match(worker, /magicbook-pwa-v461-master-reels/u);
+  assert.match(worker, /magicbook-pwa-v462-master-study-login/u);
   assert.match(worker, /loading-ui\.css\?v=4-context/u);
   assert.match(worker, /icons\/loading_headlight\.gif/u);
   assert.match(worker, /icons\/loading_backup\.gif/u);
   assert.match(worker, /loading-ui\.js\?v=2-context/u);
   assert.match(worker, /style\.css\?v=78-reader-retry/u);
-  assert.match(worker, /script\.js\?v=20261214-admin-english-paths1&insights=2&masthead=1&reader=2&start=1/u);
+  assert.match(worker, /script\.js\?v=20261220-welcome/u);
   assert.match(worker, /mystyle\.css\?v=61-shared-recorder/u);
   assert.match(worker, /audio-player-ui\.css\?v=10-web-quiz-slim/u);
   assert.match(worker, /quiz\.js\?v=20261219-admin-dot/u);
   assert.match(worker, /quiz-help\.js\?v=20261219-words/u);
-  assert.match(worker, /study-quiz\.js\?v=105-master-panorama/u);
+  assert.match(worker, /study-quiz\.js\?v=106-study-tools/u);
   assert.match(worker, /magic-dictionary\.js\?v=1\.4\.2-headlight/u);
   assert.match(worker, /learning-insights\.js\?v=14-home-icons-paths1&ui=9-intact-figures/u);
 });

@@ -1,3 +1,4 @@
+import { studyVideoIndex } from "../lib/study-video-index.mjs";
 import { studyWordCounts } from "../lib/study-word-counts.mjs";
 import { topicImages, serveTopicPhoto, quizDictionaryPhotos } from "../lib/study-topic-images.mjs";
 import { studyChapters, studyPage, studySelection, studyTopicVideoRow, allAudioIdentity } from "../lib/all-study.mjs";
@@ -1441,31 +1442,44 @@ export default async function handler(req, res) {
     }
 
     const studyMedia = mode === "allstudy" && ["getQuizAudioStatus", "getQuizAudioBlob", "getQuizAudioPlayback"].includes(action);
-    const studyRequest = studyMedia || ["getAllStudyCatalog", "getAllStudyPage", "getAllStudyWords"].includes(action) ||
+    const studyRequest = studyMedia || ["getAllStudyCatalog", "getAllStudyPage", "getAllStudyWords", "getStudyChapterVideos"].includes(action) ||
       (action === "getQuiz" && mode === "allstudy") ||
       (action === "saveQuizAudio" && String(questionId).startsWith("all_"));
     if (studyRequest) {
       res.setHeader("Cache-Control", "private, no-store");
-      const expectedMethod = studyMedia || action === "saveQuizAudio" ? "POST" : "GET";
+      const expectedMethod = studyMedia || action === "getStudyChapterVideos" || action === "saveQuizAudio" ? "POST" : "GET";
       if (req.method !== expectedMethod) return res.status(405).json({error: "method_not_allowed"});
       const proof = verifySignedToken(accessToken, {phone, deviceId, purpose: "access"});
       if (!proof.ok && !(proof.signatureValid && proof.error === "token_expired")) {
         return res.status(401).json({error: "unauthorized"});
       }
       const uploading = action === "saveQuizAudio";
-      if (uploading && (!isAdminPhone(phone) || !masterAdmin.isMaster(proof.payload))) {
+      const masterOnly = uploading || action === "getStudyChapterVideos";
+      if (masterOnly && (!isAdminPhone(phone) || !masterAdmin.isMaster(proof.payload))) {
         return res.status(403).json({error: "master_admin_required"});
       }
       const access = await ensureAccess({phone, deviceId, accessToken});
       if (!access.ok) return res.status(access.statusCode || 401).json({error: access.error || "unauthorized"});
       const canUploadAudio = isQuizVideoMaster({phone, deviceId, accessToken: access.accessToken || accessToken});
-      if (uploading && !canUploadAudio) return res.status(403).json({error: "master_admin_required"});
+      if (masterOnly && !canUploadAudio) return res.status(403).json({error: "master_admin_required"});
       const renewal = access.accessToken ? {accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt} : {};
       if (access.accessToken) {
         res.setHeader("X-Access-Token", access.accessToken);
         res.setHeader("X-Access-Token-Expires", String(access.accessTokenExpiresAt));
       }
       if (studyMedia) return await serveQuizBankMedia({action, identity: allAudioIdentity(questionId, question, figure)}, res);
+      if (action === "getStudyChapterVideos") {
+        const controller = new AbortController();
+        const close = () => controller.abort();
+        res.once?.("close", close);
+        try {
+          const videos = await studyVideoIndex(chapters, controller.signal);
+          return res.status(200).json({videos, ...renewal});
+        } finally {
+          close();
+          res.removeListener?.("close", close);
+        }
+      }
       if (action === "getAllStudyCatalog") {
         return res.status(200).json({ chapters: studyChapters(), canManageTopicVideos: canUploadAudio, ...renewal });
       }
@@ -1478,7 +1492,13 @@ export default async function handler(req, res) {
       const topics = req.query?.topics;
       const selection = studySelection(chapters, topic);
       if (action === "getAllStudyWords") {
-        return res.status(200).json(studyWordCounts(selection.rows));
+        const counts = studyWordCounts(selection.rows, {compound:canUploadAudio});
+        if (!canUploadAudio) return res.status(200).json(counts);
+        const {general, specific} = require("./_study-labels.json");
+        const local = specific[chapters], part = specific[chapters + "/" + topic];
+        const meanings = Object.fromEntries(counts.words.map(({word}) =>
+          [word, part?.[word] || local?.[word] || general[word] || ""]));
+        return res.status(200).json({...counts, meanings});
       }
       let draw;
       if (topics !== undefined) {

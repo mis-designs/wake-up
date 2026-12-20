@@ -152,14 +152,22 @@
     const header = node('header'), title = node('h2', binding.options.topicVideo ? 'Video dell’argomento' : binding.options.theoryVideo ? 'Video teoria' : binding.options.figureVideo ? 'Video della figura' : 'Spiegazione video'), exit = node('button', '×', 'quiz-video-close');
     if (binding.options.topicVideo) dialog.classList.add('topic-film-dialog');
     if (binding.options.figureVideo) dialog.classList.add('figure-film-dialog');
+    const enhancedPlayer = (binding.options.topicVideo || binding.options.figureVideo) && root.MagicFigureVideo?.hasMasterPlayer?.() === true;
+    if (enhancedPlayer && (!admin(binding) || binding.options.isPresenting?.())) {
+      dialog.classList.add('mb-film-opening');
+    }
     exit.type = 'button'; exit.setAttribute('aria-label', 'Chiudi video'); exit.onclick = () => close();
     const titleId = 'quiz-video-title'; title.id = titleId; dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('aria-labelledby', titleId);
     header.append(title, exit);
     const question = node('p', binding.options.question.question, 'quiz-video-question');
-    const video = node('video'); video.controls = true; video.setAttribute('controlslist', 'nodownload'); video.addEventListener('contextmenu', event => event.preventDefault()); video.playsInline = true; video.preload = 'metadata'; video.hidden = true;
+    const video = node('video'); video.controls = true; video.setAttribute('controlslist', enhancedPlayer ? 'nodownload noremoteplayback' : 'nodownload');
+    if (enhancedPlayer) video.disablePictureInPicture = video.disableRemotePlayback = true;
+    video.addEventListener('contextmenu', event => event.preventDefault()); video.playsInline = true; video.preload = 'metadata'; video.hidden = true;
     const status = node('p', 'Caricamento…', 'quiz-video-status'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-    dialog.append(header, question, video, status); overlay.append(dialog); document.body.append(overlay);
-    const state = { binding, overlay, dialog, video, status, urls: [], controller: new AbortController(), historyId: crypto.randomUUID() };
+    const slot = enhancedPlayer ? node('div', '', 'mb-film-slot') : video;
+    if (enhancedPlayer) slot.append(video);
+    dialog.append(header, question, slot, status); overlay.append(dialog); document.body.append(overlay);
+    const state = { binding, overlay, dialog, video, status, enhancedPlayer, urls: [], controller: new AbortController(), historyId: crypto.randomUUID() };
     active = state;
     history.pushState({ ...(history.state || {}), quizVideo: state.historyId }, '');
     state.unmount = root.MagicBookPopup.mount(overlay, { returnFocus: binding.button, bodyClass: 'quiz-video-open', onDismiss: () => close(), initialFocus: exit,
@@ -177,6 +185,7 @@
         cache.delete(cacheKey(binding));
         binding.options.onTheoryStatus?.(null);
       }
+      dialog.classList.remove('mb-film-opening');
       report(state, failMessage(error));
       const retry = node('button', 'Riprova'); retry.onclick = async () => {
         retry.disabled = true;
@@ -267,6 +276,12 @@
         }).catch(() => { if (active === state && state.renderId === render) report(state,'Impossibile aprire il filmato. Chiudi e riapri per riprovare.'); });
     } else if (result.available) { state.video.src = result.url; if (result.thumbnail?.url) state.video.poster = result.thumbnail.url; }
     report(state, message || (result.available ? 'Premi play per ascoltare la spiegazione.' : (state.binding.options.figureVideo ? 'Nessun video disponibile per questa figura.' : (state.binding.options.theoryVideo ? 'Nessun video caricato per questo argomento.' : 'Nessun video disponibile per questa domanda.'))));
+    if (!result.available) state.dialog.classList.remove('mb-film-opening');
+    if (result.available && !state.enhanced && state.enhancedPlayer) {
+      state.enhanced = true;
+      import('/study-media.mjs?v=2').then(player => player.mount(state.video,state.controller.signal))
+        .catch(() => { state.enhanced = false; state.dialog.classList.remove('mb-film-opening'); }); // The native controls remain usable if this optional style fails.
+    }
     const isTopic = state.binding.options.topicVideo;
     const isFigure = state.binding.options.figureVideo && state.binding.options.clipApi;
     if (isTopic) report(state, message || (result.available ? '' : 'Nessun video per questo argomento.'));
@@ -613,6 +628,10 @@
     binding.click = () => { if (!button.hidden && active?.binding !== binding && current(binding)) void open(binding); }; button.addEventListener('click', binding.click);
     if (options.topicVideo) {
       button.setAttribute('aria-haspopup','dialog');
+      if (options.indexed) {
+        setTopicButton(binding, true, false);
+        return button;
+      }
       setTopicButton(binding, false, options.manageTopic);
       if (!options.manageTopic) queueMicrotask(async () => {
         if (!current(binding)) return;
@@ -668,6 +687,15 @@
     if (!active) return false;
     if (history.state?.quizVideo === active.historyId) return true;
     close({ fromHistory: true }); return true;
+  });
+  root.document?.addEventListener?.('visibilitychange', () => {
+    if (!document.hidden || !active?.enhancedPlayer) return;
+    // Leave the editor intact during file selection or an upload.
+    const {binding,video}=active;
+    video.pause();
+    if (!binding.options.isPresenting?.() && (admin(binding) || binding.options.manageTopic || binding.options.gallery)) return;
+    for (const controller of binding.controllers) controller.abort();
+    close({restoreFocus:false});
   });
   root.addEventListener('pagehide', reset);
   root.addEventListener('magicbook:logout', reset);

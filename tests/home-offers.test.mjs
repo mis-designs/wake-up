@@ -43,7 +43,7 @@ test('Home announces All Quiz with chapter covers and a direct link; Join owns t
   assert.equal((read('home-offers.js').match(/nextChapter % 25/g) || []).length, 1);
   assert.doesNotMatch(notice, /iframe|offer-embed|\/join/);
   assert.match(page, /role="dialog" aria-modal="true" aria-labelledby="offerPopupTitle"/);
-  assert.equal((read('home-offers.js').match(/createElement\('iframe'\)/g) || []).length, 1);
+  assert.equal((read('join-offer.js').match(/createElement\('iframe'\)/g) || []).length, 1);
   assert.doesNotMatch(read('home-offers.js'), /setInterval|fetch\(/);
   assert.match(read('home-offers.js'), /MagicBookPopup.mount/);
   assert.match(read('home-offers.js'), /registerHistoryLayer/);
@@ -71,7 +71,7 @@ test('Home actions use clean labels without arrows or redundant result descripti
   assert.doesNotMatch(home, /member-animation|member-open/);
   assert.equal((home.match(/class="book-tap"/g) || []).length, 2);
   assert.doesNotMatch(page, /Le offerte TMM|Apri l’offerta su Canva|class="offer-source"/);
-  assert.equal((page.match(/Prodotti per Te!/g) || []).length, 1);
+  assert.equal((page.match(/আরও বই ও ক্লাস/g) || []).length, 1);
   assert.match(home, /<span><strong>Statistiche<\/strong><\/span>/);
   assert.match(home, /<span><strong>Errori<\/strong><\/span>/);
   assert.match(home, /<strong>Dizionario<\/strong><small>Italiano · <span lang="bn">বাংলা<\/span><\/small>/);

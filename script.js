@@ -889,7 +889,7 @@ async function startMagicBook() {
     if (route.screen === "trialBook") return startGuestTrial({ replace: true, openChapter: route.chapter });
     if (route.screen === "join") return showJoinScreen({ replace: true });
     if (route.screen === "about") return showAboutScreen({ replace: true });
-    if (route.screen === "welcome" && !document.documentElement.classList.contains("android-webview")) {
+    if (route.screen === "welcome") {
       return showLandingScreen({ replace: true });
     }
     return showLoginScreen("", { replace: true });
@@ -2433,6 +2433,7 @@ function showJoinScreen(options = {}) {
   updateProfileUI(false);
   setProfileIconVisible(false);
   setLoggedOutChrome();
+  document.getElementById("join")?.scrollTo?.(0,0);
   currentScreen = "join";
   globalThis.MagicFeatures?.present?.(currentScreen);
   setAppRoute({ screen: "join" }, { replace: options.replace === true });
@@ -2479,7 +2480,10 @@ function animateFollowerCounters() {
 }
 
 function openJoinWhatsApp(price, duration) {
-  const msgText = `Ciao, voglio attivare il pacchetto MagicBook ${price} (${duration}).`;
+  const days = {"30":"৩০", "90":"৯০", "365":"৩৬৫"}[duration];
+  const msgText = days && price
+    ? "আসসালামু আলাইকুম পিয়াল স্যার, আমি Magic Book-এর " + days + " দিনের প্যাকেজ (" + price + ") নিতে চাই।"
+    : "আসসালামু আলাইকুম পিয়াল স্যার, আমি Magic Book-এর প্যাকেজ সম্পর্কে জানতে চাই।";
   const url = `https://wa.me/${RENEW_WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`;
   openExternalUrl(url);
 }

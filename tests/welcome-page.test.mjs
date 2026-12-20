@@ -12,7 +12,7 @@ test('public welcome has only Login/Join destinations and the original intact bo
   assert.match(welcome, /href="\/join" data-public-route="join"/);
   assert.equal((welcome.match(/class="welcome-action welcome-action--/g) || []).length, 2);
   assert.doesNotMatch(welcome, /welcomeMotionToggle|Pausa animazione|Riprendi animazione/);
-  assert.doesNotMatch(shell, /welcomeMotionToggle|userPaused|aria-pressed/);
+  assert.doesNotMatch(shell, /welcomeMotionToggle|userPaused|book\.setAttribute\('aria-pressed'/);
   assert.doesNotMatch(css, /welcomeMotionToggle|welcome-pause-icon|welcome-play-icon/);
   assert.doesNotMatch(welcome, /iframe|spline-container|onclick="showAboutScreen/);
   assert.match(page, /class="public-return" href="\/" data-public-route="welcome"/);
@@ -56,7 +56,7 @@ test('welcome has deterministic motion, accessible targets and shared offline as
   assert.match(css, /object-fit: contain/);
   assert.match(css, /#landing :is\(a, button\):focus-visible \{ outline: 3px solid var\(--welcome-accent\)/);
   assert.match(css, /min-height: 100svh; height: auto/);
-  for (const asset of ['welcome-page.css?v=4-login-home', 'welcome-page.js?v=2-clean', 'homebg.css?v=5-home-offers', 'android-app-theme.css?v=14-welcome-split']) { assert.ok(page.includes(asset)); assert.ok(worker.includes(asset)); }
+  for (const asset of ['welcome-page.css?v=5-bn', 'welcome-page.js?v=3-guide', 'homebg.css?v=5-home-offers', 'android-app-theme.css?v=14-welcome-split']) { assert.ok(page.includes(asset)); assert.ok(worker.includes(asset)); }
 });
 
 test('web welcome owns green-on-white roles while installed Android keeps its own palette', () => {
@@ -93,5 +93,42 @@ test('public welcome text, hints and action labels retain AA contrast', () => {
   for (const [foreground, background] of [['ink', 'paper'], ['muted', 'paper'], ['accent', 'paper'], ['on-accent', 'accent']]) {
     const levels = [luminance(value(foreground)), luminance(value(background))].sort((a, b) => b - a);
     assert.ok((levels[0] + .05) / (levels[1] + .05) >= 4.5, `${foreground}/${background}`);
+  }
+});
+
+test("welcome keeps two labelled destinations and a separate, optional package selection",()=>{
+  assert.doesNotMatch(page,/welcome(?:Login|Join)Hint/);
+  assert.match(page,/ফোন নম্বর দিয়ে প্রবেশ করুন/);
+  assert.match(page,/Pial Sir WhatsApp/);
+  assert.match(page,/সরাসরি হোয়াটসঅ্যাপে লিখুন/);
+  assert.deepEqual(Array.from(page.matchAll(/class="plan-choice" aria-pressed="false" data-days="(\d+)"/g), m=>m[1]),['30','90','365']);
+  assert.equal(page.split('class="pial-message"').length-1,1);
+  assert.ok(shell.includes("if (!plans.open || document.hidden"));
+  assert.match(shell,/visit !== offerVisit/);
+  assert.match(read('join-offer.js'),/allow-scripts allow-same-origin/);
+  assert.doesNotMatch(read('join-offer.js'),/allow-downloads/);
+});
+
+test("in-app walkthrough uses only demo labels, no student data or downloadable video",()=>{
+  const section = shell.slice(shell.indexOf('const guide = '));
+  assert.ok(section.includes("startGuide.addEventListener('click'"));
+  assert.ok(section.includes("if (document.hidden) pauseGuide"));
+  assert.match(section,/reduced.matches/);
+  assert.ok(section.includes("timeline.replaceChildren()"));
+  assert.doesNotMatch(section,/fetch\(|\.src\s*=|localStorage|sessionStorage|download|#user|\.value/);
+  assert.match(css,/native-action-scallop/);
+  assert.match(css,/study-pial.webp/);
+});
+
+test("The public root also offers the two entry actions in the installed Android view", () => {
+  const boot = app.slice(app.indexOf("async function startMagicBook()"));
+  const loggedOut = boot.slice(boot.indexOf("if (!phone) {"),boot.indexOf("const deviceId = await getRobustDeviceId()"));
+  for (const screen of ["welcome","login","join"]) {
+    const target = vm.runInNewContext("(function(){"+loggedOut+"})()", {
+      phone:"", getRouteStateFromLocation:()=>({screen}),
+      document:{documentElement:{classList:{contains:()=>true}}},
+      showLandingScreen:()=>"welcome",showLoginScreen:()=>"login",showJoinScreen:()=>"join"
+    });
+    assert.equal(target,screen);
   }
 });

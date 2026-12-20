@@ -411,5 +411,5 @@
       }
     };
   }
-  window.MagicStudyTopic = Object.freeze({ mount });
+  window.MagicStudyTopic = Object.freeze({ mount, toolButton: button });
 })();

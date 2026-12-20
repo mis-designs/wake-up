@@ -231,8 +231,8 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="loading-ui.css?v=4-context&paint=1" media="print" onload="this.media='all'" data-mb-css="base">
   <script src="loading-ui.js?v=2-context&paint=1" defer></script>
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="/study-word-reader.css?v=1" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="study-quiz.css?v=63-topic-video&amp;scene=1&amp;pager=1&amp;words=2" media="print" onload="this.media='all'" data-mb-css="base">
+  <link rel="stylesheet" href="/study-word-reader.css?v=2-recall" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="study-quiz.css?v=64-study-tools" media="print" onload="this.media='all'" data-mb-css="base">
   <link rel="stylesheet" href="study-topic-reader.css?v=20-video" media="print" onload="this.media='all'" data-mb-css="topic">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="video-class.css?v=9-trucchi" media="print" onload="this.media='all'" data-mb-css="videos hub">
@@ -247,8 +247,8 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="/android-study-atlas.css?v=5" media="print" onload="this.media='all'" data-mb-css="base">
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
   <script src="/offline-notice.js?v=1.1.0" defer></script>
-  <link rel="stylesheet" href="/quiz-video.css?v=8-clips" media="print" onload="this.media='all'" data-mb-css="questions topic">
-<link rel="stylesheet" href="figure-video-player.css?v=6-finale" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/quiz-video.css?v=9-film" media="print" onload="this.media='all'" data-mb-css="questions topic">
+<link rel="stylesheet" href="figure-video-player.css?v=7-film" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/tmm-controls.css?v=1" media="print" onload="this.media='all'"><script defer src="/tmm-controls.js?v=1"></script></head>
 <body class="study-page" data-screen-protection="always">
 <!-- first-frame:start -->
@@ -304,7 +304,7 @@ return { mounted, done, problem, show };
             <p class="word-sheet-total"></p>
           </div>
           <div class="word-sheet-observation" hidden>
-            <span class="word-clue-copy"><small>Indizio della sezione</small><strong class="word-clue-term"></strong></span>
+            <span class="word-clue-copy"><small>Indizio della sezione</small><strong class="word-clue-term"></strong><span class="word-clue-bn" lang="bn"></span></span>
             <span class="word-clue-result"><b class="word-clue-ratio"></b><small class="word-clue-verdict"></small></span>
           </div>
         </header>
@@ -325,7 +325,7 @@ return { mounted, done, problem, show };
           </div>
           <label class="word-search-field" id="word-search-field" hidden>
             <i class="word-search-icon" aria-hidden="true"></i>
-            <input type="search" class="word-sheet-search" placeholder="Scrivi una parola" aria-label="Cerca una parola nella sezione">
+            <input type="search" class="word-sheet-search" placeholder="Italiano o বাংলা" aria-label="Cerca una parola nella sezione">
           </label>
           <div class="word-sheet-list" tabindex="0" role="region" aria-label="Conteggi per parola">
             <ul class="word-sheet-words" aria-label="Parole e risposte"></ul>
@@ -448,7 +448,7 @@ return { mounted, done, problem, show };
         <button type="button" id="wlClose" class="wl-icon wl-close" aria-label="Chiudi"><img src="/icons/tmm-close.svg" alt=""></button>
       </header>
       <div class="wl-controls">
-        <input id="wlSearch" type="search" maxlength="100" aria-label="Cerca">
+        <label class="wl-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="wlSearch" type="search" maxlength="100" aria-label="Cerca"></label>
         <div id="wlModes"></div>
       </div>
       <p id="wlStatus" role="status"></p>
@@ -480,22 +480,22 @@ return { mounted, done, problem, show };
   <script src="learning-sync.js?v=8-device-only"></script>
   <script src="italian-display.js?v=1"></script>
   <script src="app-popup.js?v=2"></script>
-  <script src="figure-video-player.js?v=7-figure-clips"></script>
+  <script src="figure-video-player.js?v=8-chapter"></script>
 <script type="module" src="figure-detail.js?v=10-photos"></script>
   <script src="quiz-theory-index.js?v=3-all-figure-free"></script>
   <script src="quiz-theory.js?v=1-protected&media=2"></script>
   <script defer src="/quiz-video-optimizer.js?v=3-reduction"></script>
   <script defer src="/quiz-video-thumbnail.js?v=1"></script>
-  <script src="/quiz-video.js?v=22-figure-clips"></script>
+  <script src="/quiz-video.js?v=23-chapter"></script>
   <script defer src="/quiz-audio-recorder.js?v=2-study-file"></script>
-  <script src="study-topic-reader.js?v=11-video"></script>
-  <script src="study-word-insights.js?v=3"></script>
+  <script src="study-topic-reader.js?v=12-eye"></script>
+  <script src="study-word-insights.js?v=4-bn"></script>
   <script src="/account-role.js?v=2"></script>
-  <script src="/study-word-reader.js?v=2-feedback"></script>
+  <script src="/study-word-reader.js?v=3-recall"></script>
   <script src="/study-chapter-art.js?v=1"></script>
   <script src="study-chapter-index.js?v=4-groups"></script>
   <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
   <script src="/quiz-english.js?v=1"></script>
-  <script src="study-quiz.js?v=105-master-panorama&art=2e0d6787e201&media=2&amp;scene=1&amp;index=1&paint=1&amp;pager=1&amp;words=2"></script>
+  <script src="study-quiz.js?v=106-study-tools&art=2e0d6787e201"></script>
 </body>
 </html>

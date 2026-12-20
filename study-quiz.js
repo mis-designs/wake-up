@@ -67,6 +67,35 @@
     "Manutenzione ed elementi del veicolo"
   ];
 
+  // Public labels and totals only. Verified against selectStudyChapterRows in tests.
+  const MAGIC_CHAPTER_INFO = [
+    {"titleBn":"রাস্তা ব্যবহারের সাধারণ নিয়ম ও দায়িত্ব","count":72},
+    {"titleBn":"বিপদ সংকেত","count":47},
+    {"titleBn":"নিষেধ সংকেত","count":77},
+    {"titleBn":"বাধ্যতামূলক সংকেত","count":36},
+    {"titleBn":"অগ্রাধিকারের সংকেত","count":19},
+    {"titleBn":"রাস্তায় আঁকা চিহ্ন","count":22},
+    {"titleBn":"ট্রাফিক লাইট ও ট্রাফিক পুলিশ","count":20},
+    {"titleBn":"তথ্য/নির্দেশনার সংকেত","count":58},
+    {"titleBn":"সহায়ক ও কাজের এলাকার সংকেত","count":8},
+    {"titleBn":"অতিরিক্ত তথ্য প্যানেল","count":18},
+    {"titleBn":"গতিসীমা","count":32},
+    {"titleBn":"নিরাপদ দূরত্ব","count":17},
+    {"titleBn":"যান চলাচলের নিয়ম","count":33},
+    {"titleBn":"অগ্রাধিকার ও মোড়","count":16},
+    {"titleBn":"ওভারটেক করার নিয়ম","count":21},
+    {"titleBn":"থামা, পার্কিং ও বাধ্যতামূলক থামা","count":26},
+    {"titleBn":"মোটরওয়ে/অটস্ট্রাডায় চলাচল","count":62},
+    {"titleBn":"লাইট ও হর্ন","count":21},
+    {"titleBn":"হেলমেট ও সিটবেল্ট","count":8},
+    {"titleBn":"লাইসেন্স ও কাগজপত্র","count":75},
+    {"titleBn":"সড়ক দুর্ঘটনা","count":10},
+    {"titleBn":"অ্যালকোহল ও মাদক","count":9},
+    {"titleBn":"দেওয়ানি ও ফৌজদারি দায়িত্ব","count":20},
+    {"titleBn":"জ্বালানি খরচ ও পরিবেশ","count":11},
+    {"titleBn":"গাড়ির অংশ ও রক্ষণাবেক্ষণ","count":50}
+  ];
+
   const elements = {
     back: document.getElementById("study-back"),
     title: document.getElementById("study-title"),
@@ -96,6 +125,7 @@
   let topicReader = null;
   let driveReader;
   function leaveSharedTopic() {
+    stopChapterVideos?.();
     driveReader?.abort();
     driveReader = null;
     document.querySelector(".study-header-tools [data-study-word-entry]")?.remove();
@@ -304,6 +334,7 @@
   }
 
   let wordAccessTimer;
+  let stopChapterVideos;
   let wordPrincipal = '';
   let deniedWordToken = null;
   const wordReader = window.createStudyWordReader?.((vocabulary, signal) =>
@@ -316,14 +347,23 @@
       showToast(status === 401 ? "Sessione scaduta. Accedi di nuovo per aprire le parole."
         : "Impara parole è riservato al Master Admin.");
     });
-  function syncWordEntries() {
-    clearTimeout(wordAccessTimer);
+  function studyMaster() {
     const current = getSession();
     const sameAccount = current && current.phone === session.phone && current.deviceId === session.deviceId;
     const token = sameAccount && (localStorage.getItem("accessToken") || current.accessToken);
     const role = !TRIAL_MODE && !QUIZBANK_MODE && token && token !== deniedWordToken
       ? window.AccountRole?.status(token) : null;
+    return role?.master ? role : null;
+  }
+  function syncWordEntries() {
+    clearTimeout(wordAccessTimer);
+    const role = studyMaster();
     const allowed = Boolean(wordReader && role?.master);
+    if (wordPrincipal && wordPrincipal !== role?.principal) {
+      stopChapterVideos?.();
+      setWordSection?.(null);
+      buildChapterPicker();
+    }
     if (!allowed || (wordPrincipal && wordPrincipal !== role.principal)) wordReader?.close();
     wordPrincipal = allowed ? role.principal : '';
     for (const slot of document.querySelectorAll("[data-study-word-entry]")) {
@@ -651,6 +691,8 @@
   }
 
   function buildChapterPicker() {
+    const preview = Boolean(studyMaster());
+    document.body.classList.toggle("master-study-tools",preview);
     const fragment = document.createDocumentFragment();
     if (!QUIZBANK_MODE && !TRIAL_MODE) {
       const series = document.createElement("a");
@@ -669,7 +711,19 @@
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault(); navigateStudy(routes?.original(series) || series.getAttribute("href"));
       });
-      fragment.append(series);
+      const intro = elements.chapters.querySelector(".study-intro");
+      let pair = elements.chapters.querySelector(".study-chapter-overview");
+      if (!preview) {
+        if (pair) pair.replaceWith(intro);
+        fragment.append(series);
+      } else {
+        if (!pair) {
+          pair = document.createElement("div");
+          pair.className = "study-chapter-overview";
+          intro.before(pair);
+        }
+        pair.replaceChildren(intro, series);
+      }
     }
     CHAPTERS.forEach((name, index) => {
       const chapter = index + 1;
@@ -684,27 +738,34 @@
         ? QUIZBANK_MODE ? `Studia la scheda ${chapter}: ${name}` : `Studia il capitolo ${chapter}: ${name}`
         : `Capitolo ${chapter} bloccato. Scopri i pacchetti MagicBook.`);
 
-      const number = document.createElement("span");
-      number.className = "study-chapter-number";
-      number.textContent = String(chapter).padStart(2, "0");
-      const copy = document.createElement("span");
-      copy.className = "study-chapter-copy";
-      const label = document.createElement("small");
-      label.textContent = QUIZBANK_MODE ? "SCHEDA" : "CAPITOLO";
-      const title = document.createElement("strong");
-      title.textContent = name;
-      copy.append(label, title);
-      const arrow = document.createElement("span");
-      arrow.className = "study-chapter-arrow";
-      const arrowIcon = document.createElement("img");
-      arrowIcon.className = "study-system-arrow";
-      arrowIcon.src = "icons/next.png";
-      arrowIcon.alt = "";
-      arrow.setAttribute("aria-hidden", "true");
-      if (trialChapterOpen) arrow.appendChild(arrowIcon);
-      else arrow.textContent = "🔒";
-      if (QUIZBANK_MODE) button.append(copy, number);
-      else button.append(number, copy, arrow);
+      if (preview) {
+        const {titleBn, count} = MAGIC_CHAPTER_INFO[index];
+        button.removeAttribute("aria-label"); // Include both languages and the count in its accessible name.
+        appendStudyCopy(button, name, titleBn, true, count, chapter);
+        illustrateChapter(button, chapter);
+      } else {
+        const number = document.createElement("span");
+        number.className = "study-chapter-number";
+        number.textContent = String(chapter).padStart(2, "0");
+        const copy = document.createElement("span");
+        copy.className = "study-chapter-copy";
+        const label = document.createElement("small");
+        label.textContent = QUIZBANK_MODE ? "SCHEDA" : "CAPITOLO";
+        const title = document.createElement("strong");
+        title.textContent = name;
+        copy.append(label, title);
+        const arrow = document.createElement("span");
+        arrow.className = "study-chapter-arrow";
+        const arrowIcon = document.createElement("img");
+        arrowIcon.className = "study-system-arrow";
+        arrowIcon.src = "icons/next.png";
+        arrowIcon.alt = "";
+        arrow.setAttribute("aria-hidden", "true");
+        if (trialChapterOpen) arrow.appendChild(arrowIcon);
+        else arrow.textContent = "🔒";
+        if (QUIZBANK_MODE) button.append(copy, number);
+        else button.append(number, copy, arrow);
+      }
       button.addEventListener("click", () => {
         if (!trialChapterOpen) {
           window.location.href = trialOfferUrl(`Studia quiz · Capitolo ${chapter}`);
@@ -724,7 +785,9 @@
         let matches = 0;
         for (const card of elements.chapterGrid.children) {
           const chapter = Number(card.dataset.chapter);
-          const visible = byNumber ? chapter === Number(query) : normalize(CHAPTERS[chapter - 1]).includes(query);
+          if (!chapter) { card.hidden = Boolean(query); continue; }
+          const titleBn = !preview ? "" : MAGIC_CHAPTER_INFO[chapter - 1]?.titleBn;
+          const visible = byNumber ? chapter === Number(query) : normalize(CHAPTERS[chapter - 1] + " " + titleBn).includes(query);
           card.hidden = !visible;
           if (visible) matches++;
         }
@@ -764,10 +827,10 @@
     elements.error.classList.add("hidden");
     elements.reader.classList.add("hidden");
     elements.chapters.classList.remove("hidden");
-    elements.title.textContent = FIGURE_STUDY_ENABLED ? "Studia" : "Studia quiz";
+    elements.title.textContent = FIGURE_STUDY_ENABLED ? "Studia" : studyMaster() ? "Magic Book" : "Studia quiz";
     elements.subtitle.textContent = TRIAL_MODE
       ? "Capitoli 1 e 3 gratuiti per sette giorni, con una selezione di audio."
-      : "Scegli un capitolo e studia tutte le domande.";
+      : studyMaster() ? "Scegli un capitolo e studia le domande selezionate." : "Scegli un capitolo e studia tutte le domande.";
     renderStudyIntro();
     document.title = FIGURE_STUDY_ENABLED ? "MagicBook | Studia" : "MagicBook | Studia quiz";
     if (updateHistory) routePush({ screen: "study" }, "", QUIZBANK_MODE ? "/quizbank" : TRIAL_MODE ? "/studia-quiz/prova-gratis" : magicLibraryPicker);
@@ -2711,6 +2774,16 @@
     const link = document.createElement("a");
     link.className = "study-chapter";
     publicLink(link,href);
+    appendStudyCopy(link, title, detail, bn, total, chapterId);
+    return link;
+  }
+
+  function illustrateChapter(link, chapter) {
+    link.dataset.studyAccent = chapterAccent(String(chapter));
+    link.append(catalogArt(chapter, "", true));
+  }
+
+  function appendStudyCopy(link, title, detail, bn, total, chapterId) {
     const copy = document.createElement("span");
     copy.className = "study-chapter-copy";
     const strong = document.createElement("strong");
@@ -2744,7 +2817,6 @@
       arrow.src = "/icons/next.png"; arrow.alt = ""; arrow.className = "study-system-arrow";
       link.append(arrow);
     }
-    return link;
   }
 
   function animateStudyChooser(root) {
@@ -2791,7 +2863,109 @@
     return image;
   }
 
-  function topicVideoButton(chapterId, topic, manage, host) {
+  function chapterVideos(chapter) {
+    const identity = studyMaster()?.principal;
+    const box = document.createElement('details');
+    box.className = 'chapter-films';
+    const summary = document.createElement('summary');
+    const play = document.createElement('span');
+    play.className = 'chapter-films-play';
+    play.setAttribute('aria-hidden','true');
+    const title = document.createElement('strong');
+    title.textContent = 'Video del capitolo';
+    const bn = document.createElement('span');
+    bn.lang = 'bn';
+    bn.textContent = 'অধ্যায়ের সব ভিডিও';
+    summary.append(play, title, bn);
+    const list = document.createElement('div');
+    list.className = 'chapter-films-list';
+    box.append(summary, list);
+    const disposers = [];
+    let request, cache;
+    function clear() {
+      request?.abort();
+      request = null;
+      while (disposers.length) disposers.pop()();
+      list.replaceChildren();
+    }
+    function note(text) {
+      const row = document.createElement('p');
+      row.setAttribute('role','status');
+      row.textContent = text;
+      list.replaceChildren(row);
+      return row;
+    }
+    function paint(items) {
+      const fragment = document.createDocumentFragment();
+      for (const topic of chapter.topics) {
+        for (const video of items.filter(v => v.topic === topic.id)) {
+          const row = document.createElement('div');
+          row.className = 'chapter-film';
+          const name = document.createElement('div');
+          const line = document.createElement('strong');
+          line.textContent = topic.title;
+          const translated = document.createElement('span');
+          translated.lang = 'bn'; translated.textContent = topic.titleBn;
+          name.append(line,translated);
+          row.append(name);
+          const kind = document.createElement('small');
+          kind.textContent = video.figure ? 'Figura' : 'Argomento';
+          row.append(kind);
+          if (video.figure) {
+            const anchor = document.createElement('span');
+            anchor.hidden = true; row.append(anchor);
+            disposers.push(window.MagicFigureVideo.attach({
+              figure:video.figure, title:topic.title, before:anchor, indexed:true, buttonClass:'fvp-action'
+            }));
+          } else {
+            const button = topicVideoButton(chapter.id,topic,false,row,true);
+            row.append(button);
+            disposers.push(() => window.MagicQuizVideo.destroyButton(button));
+          }
+          fragment.append(row);
+        }
+      }
+      if (!fragment.childElementCount) note('Nessun video disponibile per questo capitolo.');
+      else list.replaceChildren(fragment);
+    }
+    async function show() {
+      clear();
+      if (!box.open || !identity || identity !== studyMaster()?.principal || document.hidden) return;
+      if (cache?.until > Date.now()) return paint(cache.items);
+      const controller = request = new AbortController();
+      const timeout = setTimeout(() => controller.abort(),20000);
+      note('Cerco i video…');
+      try {
+        const response = await fetchStudyJson(API, {method:'POST', cache:'no-store', signal:controller.signal,
+          headers:authHeaders({json:true}), body:JSON.stringify({action:'getStudyChapterVideos',chapters:chapter.id,
+            phone:session.phone,deviceId:session.deviceId})});
+        if (controller !== request || !box.open || identity !== studyMaster()?.principal || !box.isConnected) return;
+        if (!Array.isArray(response.videos)) throw Error('missing_index');
+        saveAccessToken(response.accessToken,response.accessTokenExpiresAt);
+        paint(response.videos);
+        cache = {until:Date.now()+60000,items:response.videos};
+      } catch {
+        if (controller !== request || !box.open) return;
+        const retry = document.createElement('button');
+        retry.type = 'button'; retry.textContent = 'Riprova'; retry.onclick = show;
+        note('Elenco non disponibile. ').append(retry);
+      } finally {
+        clearTimeout(timeout);
+        if (request === controller) request = null;
+      }
+    }
+    box.ontoggle = show;
+    function suspend() { box.open = false; clear(); }
+    const lifetime = new AbortController();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); }, {signal:lifetime.signal});
+    window.addEventListener('pagehide',suspend,{signal:lifetime.signal});
+    stopChapterVideos = () => {
+      lifetime.abort(); box.ontoggle = null; clear(); cache = null; box.remove(); stopChapterVideos = null;
+    };
+    return box;
+  }
+
+  function topicVideoButton(chapterId, topic, manage, host, indexed = false) {
     const identity = studyVideoIdentity();
     const id = "topic_" + chapterId + "_" + topic.id;
     async function api(action, fields, signal) {
@@ -2813,7 +2987,7 @@
       return data;
     }
     return window.MagicQuizVideo.createButton({
-      topicVideo: true, manageTopic: manage, question: {id, question: topic.title},
+      indexed, isPresenting: () => indexed, topicVideo: true, manageTopic: manage, question: {id, question: topic.title},
       cacheScope: studyTheoryScope,
       isCurrent: () => Boolean(identity) && studyVideoIdentity() === identity && host.isConnected && !host.closest(".hidden"),
       onOpen: () => { window.MagicQuizTheory?.close(); stopPlayback(); },
@@ -2897,6 +3071,7 @@
   }
 
   async function showStudyDirectory(chooseBank) {
+    stopChapterVideos?.();
     showPicker({scroll: false});
     const ownRequest = loadRequestId;
     const root = document.getElementById("study-directory");
@@ -2948,14 +3123,16 @@
       } else {
         for (const c of data.chapters) {
           const link = studyLink(c.title, c.titleBn, studyUrl({chapter:c.id}), true, c.count, c.id);
-          link.dataset.studyAccent = chapterAccent(c.id);
-          link.append(catalogArt(c.id, "", true));
+          illustrateChapter(link, c.id);
           grid.append(link);
         }
       }
       root.classList.remove("study-bank-picker");
       root.replaceChildren(grid);
-      if (chapter) showChapterWords(chapter.id);
+      if (chapter) {
+        showChapterWords(chapter.id);
+        if (data.canManageTopicVideos === true && studyMaster()) root.prepend(chapterVideos(chapter));
+      }
       if (chapter && chapter.topics.length) enableTopicQuiz(root, grid, chapter, data.canManageTopicVideos === true);
       root.classList.remove("hidden");
       document.body.classList.toggle("study-topic-directory", Boolean(chapter));

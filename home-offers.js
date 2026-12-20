@@ -6,78 +6,12 @@ import { mountHomeUtilities } from './home-utilities.js?v=2-admin';
 const doc = document;
 const home = doc.getElementById('home');
 mountQuizBankHome(home);
-const join = doc.getElementById('join');
-const joinHost = doc.getElementById('joinOfferHost');
-const source = 'https://www.canva.com/design/DAHLyZHWUYo/qHS9sfdQAw2ku5raxvnX6Q/view';
 const historyKey = 'magicBookOffer';
 let shown = false, scheduled = 0, stopped = false;
-let overlay = null, unmount = null, joinEmbed = null;
+let overlay = null, unmount = null;
 let disposeAnimation;
 let baseState, baseUrl, closing = false, afterClose = null;
 const visible = node => node && !node.classList.contains('hidden');
-
-function embed(host) {
-  let disposed = false, cancelAttempt = () => {};
-  function start(focusPending = false) {
-    if (disposed) return;
-    cancelAttempt();
-    const frame = doc.createElement('iframe');
-    frame.title = 'Prodotti per Te! — TMM Bangla Patente';
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.allow = 'fullscreen';
-    frame.allowFullscreen = true;
-    const status = doc.createElement('div');
-    status.className = 'offer-loading';
-    status.setAttribute('role', 'status');
-    status.tabIndex = -1;
-    status.innerHTML = '<span class="magic-loading-indicator magic-loading-indicator--panel"><span class="magic-loading-indicator__media"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt=""></span><span>Caricamento prodotti…</span></span>';
-    const image = status.querySelector('img');
-    image.addEventListener('error', () => {
-      if (image.dataset.backup) image.hidden = true;
-      else { image.dataset.backup = 'true'; image.src = '/icons/loading_backup.gif'; }
-    });
-    let active = true;
-    const finish = () => {
-      if (!active || disposed) return;
-      clearTimeout(timer);
-      if (doc.activeElement === status) frame.focus();
-      status.remove();
-    };
-    const fail = message => {
-      if (!active || disposed) return;
-      active = false;
-      clearTimeout(timer);
-      frame.removeEventListener('load', finish);
-      frame.remove();
-      status.classList.add('offer-loading--error');
-      const copy = doc.createElement('p');
-      copy.textContent = message;
-      const retry = doc.createElement('button');
-      retry.type = 'button';
-      retry.className = 'offer-retry';
-      retry.textContent = 'Riprova';
-      retry.addEventListener('click', () => start(true), { once: true });
-      status.replaceChildren(copy, retry);
-    };
-    const timer = setTimeout(() => fail('Il riquadro prodotti sta impiegando più tempo. Puoi riprovare.'), 12000);
-    frame.addEventListener('load', finish, { once: true });
-    frame.addEventListener('error', () => fail('Non riesco a caricare i prodotti. Controlla la connessione e riprova.'), { once: true });
-    frame.src = `${source}?embed`;
-    host.append(status, frame);
-    if (focusPending) status.focus();
-    cancelAttempt = () => {
-      active = false;
-      clearTimeout(timer);
-      frame.removeEventListener('load', finish);
-      frame.remove(); status.remove();
-    };
-  }
-  start();
-  return () => {
-    disposed = true;
-    cancelAttempt();
-  };
-}
 
 function eligible() {
   return !stopped && !shown && !doc.hidden && navigator.onLine !== false && visible(home)
@@ -215,8 +149,6 @@ function sync() {
     if (history.state?.[historyKey]) history.replaceState(baseState, '', location.href);
     afterClose = null; dispose();
   }
-  if ((!visible(join) || stopped) && joinEmbed) { joinEmbed(); joinEmbed = null; }
-  if (visible(join) && !stopped && !joinEmbed) joinEmbed = embed(joinHost);
   if (eligible()) scheduled = requestAnimationFrame(() => { scheduled = 0; void attempt(); });
 }
 
@@ -239,7 +171,6 @@ window.MagicBookPopup.registerHistoryLayer(event => {
 const observer = new MutationObserver(sync);
 function observe() {
   observer.observe(home, { attributes: true, attributeFilter: ['class'] });
-  observer.observe(join, { attributes: true, attributeFilter: ['class'] });
   observer.observe(doc.body, { childList: true });
 }
 observe();

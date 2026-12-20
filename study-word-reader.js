@@ -29,7 +29,10 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
     el('wlTitle').textContent = 'Impara parole'; el('wlSubtitle').textContent = '';
   }
   function mode(label, translation, on, activate) {
-    const b = button(label, activate); b.append(bangla(translation));
+    const b = button('', activate);
+    const copy = node('span', label);
+    copy.append(bangla(translation));
+    b.append(copy);
     b.setAttribute('aria-pressed', String(on)); return b;
   }
   function controls() {
@@ -38,15 +41,22 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
     el('wlBack').hidden = !section;
     const placeholder = section ? 'Cerca una parola · শব্দ খুঁজুন' : 'Cerca un titolo · অধ্যায় খুঁজুন';
     input.placeholder = placeholder; input.setAttribute('aria-label', placeholder);
+    const focusIndex = [...modes.children].indexOf(document.activeElement);
     modes.replaceChildren();
     if (!section) {
       const tab = value => { extras = value; input.value = ''; controls(); catalog(); };
       modes.append(mode('Capitoli', 'অধ্যায়', !extras, () => tab(false)), mode('Trucchi e Raccolte', 'কৌশল ও সংকলন', extras, () => tab(true)));
     } else {
-      modes.append(mode('Copri il significato', 'অর্থ ঢেকে রাখুন', recall, () => { recall = !recall; controls(); if (response) rows(); }));
-      if (section.illustrated < section.count)
-        modes.append(mode('Solo con figura', 'শুধু ছবিসহ', illustrated, () => { illustrated = !illustrated; page = 1; controls(); load(); }));
+      const hide = mode('Ripasso', 'অর্থ ঢাকুন', recall, () => { recall = !recall; controls(); if (response) rows(); });
+      hide.prepend(window.MagicStudyTopic.toolButton('', 'highlight', '').firstElementChild);
+      modes.append(hide);
+      if (section.illustrated < section.count) {
+        const photos = mode('Solo con foto', 'শুধু ছবিসহ', illustrated, () => { illustrated = !illustrated; page = 1; controls(); load(); });
+        photos.prepend(window.MagicStudyTopic.toolButton('', 'photos', '').firstElementChild);
+        modes.append(photos);
+      }
     }
+    modes.children[focusIndex]?.focus({preventScroll:true});
   }
   function enter(next) {
     stop(); section = next; response = null; page = 1; recall = illustrated = false;
@@ -55,7 +65,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
     el('wlTitle').focus({preventScroll:true});
   }
   function catalog() {
-    const query = input.value.toLocaleLowerCase().trim();
+    const query = input.value.toLocaleLowerCase().trim().replace(/[০-৯]/g, digit => digit.charCodeAt(0)-0x9e6);
     results.className = 'wl-grid'; results.replaceChildren(); el('wlPages').hidden = true;
     const list = sections.filter(s => s.id.startsWith('ch') !== extras && (s.it+' '+s.bn+' '+s.id.slice(2)).toLocaleLowerCase().includes(query));
     for (const s of list) {
@@ -80,7 +90,8 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
     const btn = button('', () => {
       el('wlPhoto').src = im.currentSrc || im.src;
       el('wlPhoto').alt = item.it;
-      el('wlCaption').replaceChildren(document.createTextNode(item.it+' · '),bangla(item.bn));
+      el('wlCaption').textContent = item.it;
+      if (item.bn && !btn.closest('.wl-row')?.querySelector('.wl-meaning[hidden]')) el('wlCaption').append(' · ',bangla(item.bn));
       viewer.classList.remove('wl-zoom'); el('wlZoom').setAttribute('aria-pressed','false');
       viewer.showModal();
     }, 'wl-thumb');
@@ -93,6 +104,10 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
     const b = button('', () => {
       const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'it-IT'; utterance.rate = .9;
       utterance.onerror = e => { if (!['interrupted','canceled'].includes(e.error)) el('wlStatus').textContent = 'Voce italiana non disponibile su questo dispositivo.'; };
+      const onError = utterance.onerror;
+      utterance.onstart = () => b.classList.add('is-playing');
+      utterance.onend = () => b.classList.remove('is-playing');
+      utterance.onerror = event => { b.classList.remove('is-playing'); if (b.isConnected) onError(event); };
       speechSynthesis.cancel(); speechSynthesis.speak(utterance);
     }, 'wl-sound');
     b.setAttribute('aria-label','Ascolta '+text+' in italiano');
@@ -100,8 +115,10 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
   }
   function rows() {
     const data = response; results.replaceChildren(); results.className = 'wl-rows';
+    const start = (data.page - 1) * 12 + 1;
+    const range = data.total > data.items.length ? start + '–' + (start + data.items.length - 1) + ' di ' : '';
     el('wlStatus').textContent = data.total ? (section.id==='indizi' ? 'Conteggi sulla banca quiz per parola intera. Legga sempre la frase completa.' :
-      section.id==='schede' ? 'Note originali del 2024. Tocchi una scheda per leggerla.' : data.total+(data.total===1 ? ' voce' : ' voci')) : 'Nessuna parola trovata. Provi con una forma più breve.';
+      section.id==='schede' ? 'Note originali del 2024. Tocchi una scheda per leggerla.' : range + data.total+(data.total===1 ? ' voce' : ' voci')) : 'Nessuna parola trovata. Provi con una forma più breve.';
     if (data.photoListUnavailable) el('wlStatus').textContent += ' Foto del dizionario temporaneamente non disponibili.';
     for (const item of data.items) {
       const card = node('article', '', 'wl-row'), meaning = node('div', '', 'wl-meaning');
@@ -116,17 +133,19 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
       if (item.examples) {
         const details = node('details', '', 'wl-details');
         details.append(node('summary','Vero '+item.yes+' · Falso '+item.no));
-        const list = node('ul'); for (const e of item.examples) list.append(node('li',(e.answer?'Vero — ':'Falso — ')+e.it));
+        const list = node('ul'); for (const e of item.examples) list.append(node('li',(e.answer?'Vero · ':'Falso · ')+e.it));
         details.append(list); meaning.append(details);
       }
       const wrap = node('div', '', 'wl-meaning');
-      if (recall) {
-        const reveal = button('Mostra · অর্থ দেখুন', () => {
-          meaning.hidden = !meaning.hidden; reveal.textContent = meaning.hidden ? 'Mostra · অর্থ দেখুন' : 'Copri · অর্থ ঢাকুন';
-          reveal.setAttribute('aria-expanded', String(!meaning.hidden));
-        }, 'wl-action');
-        reveal.setAttribute('aria-expanded','false'); meaning.hidden = true; wrap.append(reveal);
+      const reveal = window.MagicStudyTopic.toolButton('', 'highlight', 'wl-eye');
+      function visibility(hidden) {
+        meaning.hidden = hidden;
+        reveal.setAttribute('aria-expanded', String(!hidden));
+        reveal.title = hidden ? 'Mostra il significato' : 'Nascondi il significato';
+        reveal.setAttribute('aria-label', reveal.title + ' · ' + item.it);
       }
+      reveal.onclick = () => visibility(!meaning.hidden);
+      visibility(recall);
       wrap.append(meaning); copy.append(wrap); card.append(copy);
       const side = node('div', '', 'wl-side');
       const originals = (item.photos || []).map(key=>'data:image/webp;base64,'+data.media[key]);
@@ -136,7 +155,11 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
         side.append(photo([item.upload.url, proxy, ...originals].filter(Boolean), item));
       }
       else for (const source of originals) side.append(photo([source],item));
-      if ('speechSynthesis' in window) side.append(sound(item.it)); card.append(side); results.append(card);
+      if (side.childElementCount) card.prepend(side);
+      const actions = node('div', '', 'wl-actions');
+      if ('speechSynthesis' in window) actions.append(sound(item.it));
+      actions.append(reveal);
+      card.append(actions); results.append(card);
     }
     page = data.page; el('wlPages').hidden = data.pages < 2;
     el('wlPage').textContent = page+' / '+data.pages; el('wlPrev').disabled = page<=1; el('wlNext').disabled = page>=data.pages;

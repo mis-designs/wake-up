@@ -15,7 +15,8 @@ test("login keeps the upright book and the Android shelf uses the matching angle
   assert.match(page, /class="login-hero-img" src="\/icons\/mg_book\.svg" width="280" height="390" alt=""/u);
   assert.match(loginStyles, /object-fit: contain; filter: none; box-shadow: none/u);
   assert.match(page, /class="native-book-art" src="\/assets\/success-book\/magic-cover\.webp\?v=1"/u);
-  assert.doesNotMatch(page, /class="login-brand"|class="login-heading"|id="phoneHelp"/u);
+  assert.doesNotMatch(page, /class="login-brand"|class="login-heading"/u);
+  assert.match(page, /id="phoneHelp" lang="bn">আপনার মোবাইল নম্বর দিয়ে লগইন করুন/u);
 });
 
 test("shared unibody login retains accessible names and a direct phone form", () => {
@@ -116,7 +117,7 @@ test("unibody controls use canonical blue with stable busy and disabled geometry
 test("login form owns validation and exposes accessible field states", () => {
   assert.match(page, /<form class="login-form d-fieldset"[^>]*novalidate/);
   assert.match(page, /<label class="login-label d-label" for="user">Numero di telefono<\/label>/);
-  assert.match(page, /id="user"[^>]*autocomplete="tel"[^>]*aria-describedby="err"/);
+  assert.match(page, /id="user"[^>]*autocomplete="tel"[^>]*aria-describedby="phoneHelp err"/);
   assert.match(page, /id="adminPassword"[^>]*type="password"[^>]*autocomplete="current-password"/);
   assert.match(page, /id="adminPasswordToggle"[^>]*aria-label="Mostra password amministratore"[^>]*aria-pressed="false"/);
   assert.match(page, /id="err"[^>]*role="status"[^>]*aria-live="polite"/);

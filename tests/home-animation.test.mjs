@@ -48,7 +48,7 @@ test('Home decoration loops while active, stays preference-aware and scoped to t
   assert.match(js, /slot\.replaceChildren\(image\)/, 'ready original replaces the poster');
   assert.match(js, /if \(still && visible\(\)\) slot\.replaceChildren\(still\)/, 'stopping restores the one retained poster');
   assert.doesNotMatch(js, /slot\.append\(/, 'transparent artwork must not be layered over its poster');
-  assert.match(read('home-offers.js'), /retry.addEventListener\('click', \(\) => start\(true\), \{ once: true \}\)/);
+  assert.match(read('join-offer.js'), /retry.addEventListener\('click', \(\) => start\(true\), \{ once: true \}\)/);
 });
 test('The two phone books share the tap gesture and respect reduced motion', () => {
   const css = read('home-offers.css');
