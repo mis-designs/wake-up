@@ -17,5 +17,5 @@ test("the offline worker caches every reading script and stylesheet referenced b
   const worker=read("service-worker.js");
   const assets=[...html.matchAll(/(?:src|href)="(quiz(?:-help|-workspace|-illustrations|-surface|-live)?\.(?:js|css)\?v=[^"]+)"/g)];
   assert.equal(assets.length,7);
-  for(const [,asset] of assets) assert.ok(worker.includes('"/'+asset+'"'),asset);
+  for(const [,asset] of assets) assert.ok(worker.includes('"/'+asset.replaceAll("&amp;","&")+'"'),asset);
 });

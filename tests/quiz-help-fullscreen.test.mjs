@@ -17,9 +17,17 @@ test("help never reparents the question or its protected figure",()=>{
   assert.match(html,/figure-detail\.js/);
   assert.match(quiz,/const requestedSource = buildFigureImageUrl\(q.figure\)/);
 });
-test("only short viewports scroll the reading area to the newly opened text",()=>{
-  assert.match(help,/matchMedia\("\(max-height: 580px\)"\).matches/);
-  assert.match(read("quiz-live.css"),/max-height: 580px[^]*\.quiz-reading-space \{ overflow-y: auto/);
+test("the numbered strip and the two reading panes keep their own space on landscape tablets",()=>{
+  const live=read("quiz-live.css");
+  assert.match(html,/<\/header>\s*<nav id="progress"[^]*<main class="quiz-reading-space"/);
+  assert.match(live,/grid-template-rows: auto auto minmax\(0, 1fr\) auto/);
+  assert.match(live,/min-height: max\(min\(25dvh, 204px\), 29%\)/);
+  assert.match(css,/\.translation-card-body \{[^}]*overflow-y: auto/);
+  assert.doesNotMatch(live,/\.quiz-question-tool[, ]+[^}]*display: none/);
+});
+test("only very short windows use a shared scroll for question and help",()=>{
+  assert.match(read("quiz-live.css"),/max-height: 480px\) \{\s*body\.quiz-workspace \.quiz-reading-space \{ overflow-y: auto/);
+  assert.match(help,/area\.scrollHeight <= area\.clientHeight/);
   assert.doesNotMatch(help,/window\.scrollTo|scrollIntoView/);
 });
 

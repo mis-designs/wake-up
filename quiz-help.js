@@ -576,14 +576,23 @@
       button.setAttribute("aria-expanded", String(active));
     }
   }
+  // Only the shared reading area scrolls on short screens. Show the start
+  // of the translation without losing more of the question than necessary.
+  function revealHelp() {
+    const area = document.querySelector(".quiz-reading-space");
+    if (area.scrollHeight <= area.clientHeight) return;
+    const view = area.getBoundingClientRect();
+    const top = workspace.getBoundingClientRect().top;
+    if (top <= view.top) return;
+    const line = parseFloat(getComputedStyle(translationText).lineHeight);
+    const needed = translationText.getBoundingClientRect().top + 3 * line - view.bottom;
+    if (needed > 0) area.scrollTop += Math.min(top - view.top, Math.ceil(needed));
+  }
   function open() {
     if (!currentQuestion() || !workspace.classList.contains("hidden")) return;
     setOpen(true);
     void render();
-    const area = document.querySelector(".quiz-reading-space");
-    if (matchMedia("(max-height: 580px)").matches && workspace.getBoundingClientRect().top + 80 > area.getBoundingClientRect().bottom) {
-      area.scrollTop += workspace.getBoundingClientRect().top - area.getBoundingClientRect().top;
-    }
+    revealHelp();
   }
   function close() {
     if (workspace.classList.contains("hidden") && !workspace.contains(document.activeElement)) return;
@@ -595,6 +604,15 @@
     stopWordAudio();
     if (restore) questionText.focus({preventScroll:true});
   }
+  document.querySelector(".quiz-font-controls").addEventListener("click", event => {
+    if (event.target.closest("#text-size-reset")) {
+      document.querySelector(".quiz-reading-space").scrollTop = 0;
+      document.querySelector(".question-area").scrollTop = 0;
+      workspace.scrollTop = 0;
+      workspace.querySelectorAll(".translation-card-body").forEach(node => node.scrollTop = 0);
+    }
+    if (!workspace.classList.contains("hidden")) revealHelp();
+  });
   questionText.addEventListener("click", event => {
     if (!event.target.closest(".quiz-image-word")) open();
   });

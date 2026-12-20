@@ -755,14 +755,14 @@ let isAdmin = false;
 let canSeeAnswerHints = false;
 let driveRequest, driveQuiz, driveResult, driveReady;
 
-function prepareMasterDrive(grant) {
+function prepareQuizDisplay({masterDrive, quizMoments}) {
   driveRequest?.abort();
   driveReady = driveResult = driveQuiz = null;
-  if (TRIAL_MODE || grant !== true) return;
+  if (TRIAL_MODE || (masterDrive !== true && quizMoments !== true)) return;
   const request = driveRequest = new AbortController();
   const token = getQuizAccessToken();
-  driveReady = import('/master-drive.mjs?v=3-effects').then(ui => ui.startQuiz({
-    approval:grant, token, signal:request.signal,
+  driveReady = import('/master-drive.mjs?v=4-admin-effects').then(ui => ui.startQuiz({
+    approval:masterDrive, quizMoments, token, signal:request.signal,
     currentToken:()=>getQuizSession() && getQuizAccessToken(),
     identity:()=>{
       const current=getQuizSession();
@@ -2488,7 +2488,7 @@ async function loadQuiz() {
     isAdmin = QUIZBANK_MODE ? data.canUploadAudio === true : data.isAdmin === true;
     // The server can allow hints without granting audio editing or changing the timer.
     canSeeAnswerHints = !TRIAL_MODE && (isAdmin || data.canSeeAnswerHints === true) && quizBankIdentityMatches();
-    prepareMasterDrive(data.masterDrive);
+    prepareQuizDisplay(data);
     console.log("[quiz] admin mode", isAdmin ? "enabled" : "disabled");
     quizSessionToken = data.quizSessionToken || "";
     quizSessionTokenExpiresAt = data.quizSessionTokenExpiresAt || 0;

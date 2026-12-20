@@ -32,6 +32,7 @@ function renderer() {
   const nodes = Object.fromEntries(["workspace", "wordDetail", "wordsList", "allWordsButton", "translationText", "translationStatus", "questionText", "questionArea", "questionScroller"].map(key => [key, element()]));
   nodes.questionScroller.scrollTop = 0;
   nodes.questionScroller.clientHeight = 400;
+  nodes.questionScroller.scrollHeight = 400;
   nodes.questionScroller.getBoundingClientRect = () => ({ top: 100 });
   nodes.workspace.getBoundingClientRect = () => ({ top: 200 });
   nodes.workspace.querySelector = () => ({ focus() {} });
@@ -39,6 +40,7 @@ function renderer() {
     ...nodes, el:element, toggles:[element(),element()], matchMedia:()=>({matches:false}), document: { activeElement: null,createElement:element,querySelector:()=>nodes.questionScroller },
 
     window: { matchMedia: () => ({ matches: false }) },
+    getComputedStyle:()=>({lineHeight:"40px"}),
     normalize: s => s.toLowerCase(), currentQuestion: () => question,
     getQuestionHelp: row => new Promise((resolve, reject) => pending.set(row.id, { resolve, reject })),
     usableBanglaTranslation: value => value || "",
@@ -153,11 +155,29 @@ test("opening twice doesn't close the reader or start another request", async ()
 
 test("in short windows the reading pane scrolls without moving the answer bar", () => {
   const {context,nodes}=renderer();
-  context.matchMedia=()=>({matches:true});
+  nodes.questionScroller.clientHeight=145;
+  nodes.translationText.getBoundingClientRect=()=>({top:260});
   nodes.questionScroller.getBoundingClientRect=()=>({top:100,bottom:245});
   nodes.workspace.classList.add("hidden");
   context.open();
   assert.equal(nodes.questionScroller.scrollTop,100);
   context.close();
   assert.equal(nodes.questionScroller.scrollTop,0);
+});
+
+test("the short landscape reader reveals three lines at large size, and stays put when they fit",()=>{
+  const {context,nodes}=renderer();
+  const area=nodes.questionScroller;
+  area.clientHeight=395;
+  area.scrollHeight=850;
+  area.getBoundingClientRect=()=>({top:105,bottom:500});
+  nodes.workspace.getBoundingClientRect=()=>({top:357});
+  nodes.translationText.getBoundingClientRect=()=>({top:410});
+  context.getComputedStyle=()=>({lineHeight:"63.36px"});
+  context.revealHelp();
+  assert.equal(area.scrollTop,101);
+  area.scrollTop=0;
+  nodes.translationText.getBoundingClientRect=()=>({top:278});
+  context.revealHelp();
+  assert.equal(area.scrollTop,0);
 });

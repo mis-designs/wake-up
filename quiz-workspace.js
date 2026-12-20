@@ -50,22 +50,27 @@
     }, 170);
     signal.addEventListener("abort", () => { clearTimeout(dwell); clearTimeout(expiry); }, {once:true});
   }
-  let theme = "system", scale = 1, mode = "", index = -1;
+  let theme = "system", mode = "", index = -1;
   let previous, run;
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 
-  function setScale(value) {
-    scale = Math.min(1.6, Math.max(.85, Math.round(value * 100) / 100));
-    document.body.style.setProperty("--quiz-text-scale", scale);
-    el("text-size-decrease").disabled = scale <= .85;
-    el("text-size-increase").disabled = scale >= 1.6;
-    write("magicbook.quizTextScale", String(scale));
+  // Keep the zoom for this attempt only, independent of old saved sizes.
+  const sizes = [85, 90, 100, 110, 120, 130, 140, 150, 160];
+  const normalSize = sizes.indexOf(100);
+  let sizeIndex = normalSize;
+  function setScale(step) {
+    sizeIndex = Math.max(0, Math.min(step, sizes.length - 1));
+    const percent = sizes[sizeIndex];
+    document.body.style.setProperty("--quiz-text-scale", percent / 100);
+    el("text-size-decrease").disabled = sizeIndex === 0;
+    el("text-size-increase").disabled = sizeIndex === sizes.length - 1;
+    el("text-size-reset").disabled = percent === 100;
+    el("text-size-reset").setAttribute("aria-label", `Ripristina testo al 100%, ora ${percent}%`);
   }
-  setScale(Number(read("magicbook.quizTextScale")) ||
-    ({large:1.15,xlarge:1.3})[read("magicph-reader-size")] || 1);
-  el("text-size-decrease").onclick = () => setScale(scale - .1);
-  el("text-size-increase").onclick = () => setScale(scale + .1);
+  el("text-size-decrease").onclick = () => setScale(sizeIndex - 1);
+  el("text-size-increase").onclick = () => setScale(sizeIndex + 1);
+  el("text-size-reset").onclick = () => setScale(normalSize);
 
   function setTheme(value) {
     theme = ["dark","light"].includes(value) ? value : "system";
@@ -105,6 +110,7 @@
   }
   function choose({canCheck, count, start}) {
     reset();
+    setScale(normalSize);
     run = start;
     immediate.disabled = !canCheck;
     el("quiz-start-count").textContent = count === 1 ? "1 domanda" : count + " domande";

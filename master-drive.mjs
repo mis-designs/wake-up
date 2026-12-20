@@ -483,30 +483,33 @@ function momentOutput(signal, active) {
   return getOutput;
 }
 
-// Only called for successful, private responses with masterDrive === true.
+// Only called for successful, private responses. Home never accepts a
+// quizMoments grant. Only masterDrive may mount panels or connect history.
 // The role reader is a local revocation check, never the source of the grant.
-async function activate({ approval, token, currentToken, identity, signal, mount, moments }) {
-  if (approval !== true || signal.aborted) return;
-  if (!window.AccountRole) await import("/account-role.js?v=2");
+async function activate({ approval, quizMoments, token, currentToken, identity, signal, mount, moments }) {
+  const master = approval === true;
+  if (signal.aborted || (!master && !(moments && quizMoments === true))) return;
+  if (!window.AccountRole) await import("/account-role.js?v=3-study-admin");
   const owner = window.AccountRole.status(token);
-  if (!owner.master) return;
-  const [phone,device] = JSON.parse(owner.principal);
+  const principal = master ? "principal" : "studyPrincipal";
+  if (!owner[principal] || (master && !owner.master)) return;
+  const [phone,device] = JSON.parse(owner[principal]);
   const key = phone + ":" + device;
   const life = new AbortController();
   const options = {signal:life.signal};
-  const link = document.createElement('link');
+  const link = master ? document.createElement('link') : null;
   let timer, dispose;
   function active() {
     if (signal.aborted || life.signal.aborted || identity() !== key) return false;
     const role = window.AccountRole.status(currentToken());
-    return Date.now() < owner.expires && role.master && role.principal === owner.principal;
+    return Date.now() < owner.expires && role[principal] === owner[principal] && (!master || role.master);
   }
   function stop() {
     if (life.signal.aborted) return;
     clearTimeout(timer);
     life.abort();
     signal.removeEventListener('abort',stop);
-    link.remove();
+    link?.remove();
     dispose?.();
   }
   if (!active()) return;
@@ -519,6 +522,8 @@ async function activate({ approval, token, currentToken, identity, signal, mount
     timer = setTimeout(expiry, Math.min(2147483647, Math.max(1,owner.expires-Date.now()+10)));
   }
   expiry();
+  const access = { active, signal: life.signal, sceneFor, output:moments ? momentOutput(life.signal,active) : undefined };
+  if (!master) return access;
   link.rel='stylesheet';
   link.href='/master-drive.css?v=1';
   link.media='not all';
@@ -529,12 +534,11 @@ async function activate({ approval, token, currentToken, identity, signal, mount
     try { dispose=mount(connect(key),active); } catch { stop(); }
   };
   document.head.append(link);
-  // The drawing code must share this verified account's revocation and expiry.
-  return { active, signal: life.signal, sceneFor, output:moments ? momentOutput(life.signal,active) : undefined };
+  return access;
 }
 
 export function startHome(options) {
-  return activate({...options,mount(store,active) {
+  return activate({...options,moments:false,mount(store,active) {
     home(()=>active() ? options.identity() : '');
     return ()=>{
       document.querySelectorAll('.driver-view,.mt-entry').forEach(el=>el.remove());

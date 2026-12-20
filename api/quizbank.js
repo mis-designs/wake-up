@@ -1,4 +1,4 @@
-import { authorizeQuizBankPreview, quizBankSession, serveQuizBankMedia, saveQuizBankAudio, serveQuizTheory, serveQuizVideo, serveFigureVideo, playFigureCut, isQuizVideoMaster, quizBankSheetAudioIndex } from "./quiz.js";
+import { authorizeQuizBankPreview, quizBankSession, serveQuizBankMedia, saveQuizBankAudio, serveQuizTheory, serveQuizVideo, serveFigureVideo, playFigureCut, isQuizVideoMaster, quizBankSheetAudioIndex, quizDisplayAccess } from "./quiz.js";
 import { loadQuizBank, quizBankStorageIdentity, quizBankContentToken, matchesQuizBankContentToken } from "./quizbank-catalog.mjs";
 import { isQuizTheoryAction } from "../lib/quiz-theory-response.mjs";
 import videoArchive from "../lib/video-archive.cjs";
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     if (data.action === "getQuiz") {
       const attempt = buildQuizBankAttempt(withContentTokens(bank.sheets[sheet - 1]), role);
       return res.status(200).json({ ok: true, sheet, role, canUploadAudio, isAdmin: canUploadAudio,
-        ...(canUploadVideo ? {masterDrive:true} : {}),
+        ...quizDisplayAccess(role, canUploadVideo),
         source: "quizbank", mode: "default", title: `QuizBank · Scheda ${sheet}`, timerMinutes: 20,
         ...attempt, quiz: english.englishRows(attempt.quiz, role, req.query?.quizLanguage),
         audioIndex, missingVideos, ...quizBankSession(data, { role }), ...renewed });
@@ -97,7 +97,7 @@ export default async function handler(req, res) {
     }
     if (data.action === "getStudyQuiz") {
       return res.status(200).json({ ok: true, sheet, role, canUploadAudio,
-        ...(canUploadVideo ? {masterDrive:true} : {}),
+        ...quizDisplayAccess(role, canUploadVideo),
         quiz: english.englishRows(withContentTokens(bank.sheets[sheet - 1]), role, req.query?.quizLanguage),
         audioIndex, missingVideos, ...quizBankSession(data, { role }), ...renewed });
     }

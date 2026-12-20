@@ -1,8 +1,10 @@
 # Magic Book learning insights UX contract
 
+In the live quiz, a stored reader size or a previous attempt at 160% must never enlarge a new attempt. Preserve the chosen size between questions and leave the attempt and timer intact on reset. Check long questions with both help columns open at 100% and 160%, including a 1024 × 640 landscape tablet. Keep the All Books title and number strip on separate rows. Reserve the upper reading pane for the question and its figure and the lower pane for help. On tablets and desktop, scrolling a help column leaves the question in place. Very short windows allow a shared scroll between the header and the answer bar. Keep the first and last text reachable above the answer bar. An unavailable audio explanation takes no space. When present, the player, recording controls and authorized answer dot must fit without overlapping other actions.
+
 The references in all_3_249 must remain visible together with the signs during a quiz, in answer review and when zoomed. Use the reviewed figure 971 only. Never infer A/B by position for other figures or modify the answer key.
 
-Only a server-confirmed Master Admin can see the panoramic results and resume controls. Preserve the ordinary experience for students, regular admins, trial sessions and failed checks. Keep study history scoped to the current account and device. Reuse the quiz response for eligibility, with no check per question.
+Only a server-confirmed Master Admin can see the panoramic results and resume controls. Keep study history scoped to the current account and device. Regular admins and Master Admins receive the separate animation and sound grant in the private quiz and study responses. Students and trial sessions receive neither. Use the existing response, with no check per question. Reduced motion suppresses the effects and sound. Account changes and expiry cancel them.
 
 In the desktop Quiz Book detail both the illustrated title card and the separate bilingual study link open the All Quiz study catalogue. The adjacent practice button opens the All Quiz mode selector. The Pial Sir shortcut after the study link opens the same video lessons as the home page. Scale the complete scene to fit at every desktop size. Pause the road animation when it leaves the screen and show the still illustration under reduced motion.
 

@@ -192,6 +192,8 @@ test("private API: no role spoofing or unentitled user access, no R2 before auth
     const before = queries;
     const result = await request({ action, chapters: "1", mediaIndex: "1" });
     assert.equal(result.statusCode, 200);
+    assert.equal(result.body.quizMoments, true);
+    assert.equal(result.body.masterDrive, undefined);
     assert.equal(queries, before + 1, "one audio database lookup for all thirty questions");
     assert.equal(Object.keys(result.body.audioIndex).length, 30);
     assert.deepEqual(result.body.audioIndex.qb_s01_q01, { available: true, durationMs: 1200 });

@@ -970,11 +970,11 @@
         filterQuestions();
         elements.readerTitle.focus({ preventScroll: true });
       }
-      if (!TRIAL_MODE && data.masterDrive === true && studyVideoIdentity()) {
+      if (!TRIAL_MODE && (data.masterDrive === true || data.quizMoments === true) && studyVideoIdentity()) {
         const request = driveReader = new AbortController();
         const token = accessToken();
-        driveReady = import('/master-drive.mjs?v=3-effects').then(ui=>ui.startReader({
-          approval:data.masterDrive, token, currentToken:accessToken, signal:request.signal,
+        driveReady = import('/master-drive.mjs?v=4-admin-effects').then(ui=>ui.startReader({
+          approval:data.masterDrive, quizMoments:data.quizMoments, token, currentToken:accessToken, signal:request.signal,
           identity:()=>ownRequest === loadRequestId ? studyVideoIdentity() : ''
         }, {
           bank:allStudy ? 'all' : QUIZBANK_MODE ? 'bank' : 'magic', ch:chapter,

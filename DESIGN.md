@@ -52,7 +52,13 @@ design_context:
 
 # Magic Book design context
 
+## Spazio di lettura del quiz
+
+Ogni nuova scheda parte dal 100%. A− e A+ regolano il testo fino al termine della scheda e il tasto centrale ripristina la misura iniziale. Come in All Books, il titolo è centrato e i numeri occupano una riga dedicata. Domanda e cartello restano nella zona superiore anche per una frase breve. Su PC e tablet «Ascolta» e «Parole chiave» precedono la linea che apre la zona inferiore, con traduzione a sinistra e parole chiave a destra. Vero e Falso restano ai lati della barra inferiore, con ascolto e বাংলা al centro. Su telefono i due testi si leggono in verticale e solo il lettore o i comandi di registrazione richiedono un'altra riga.
+
 ## Quiz in corso, 19 dicembre 2026
+
+Nella scheda e nella lista di studio le animazioni con suoni sfumati sono disponibili ad Admin e Master Admin. La lettura vocale ha la precedenza. Gli studenti hanno la stessa impaginazione e gli stessi comandi di dimensione del testo, senza effetti. La vista panoramica e la ripresa personalizzata restano riservate al Master Admin.
 
 Sul sito e su Android il riferimento è il quiz AllBooks. La traduzione si apre nella pagina, sotto la domanda. Su PC la traduzione e le parole chiave si affiancano, sul telefono si leggono in verticale. I comandi per rispondere restano disponibili. Questa disposizione sostituisce le precedenti varianti per dispositivo del quiz in corso.
 

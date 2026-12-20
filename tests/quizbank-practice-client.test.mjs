@@ -81,7 +81,7 @@ function fixture(path = "/quiz?source=quizbank&scheda=25") {
   assert.ok(api); vm.runInContext(api[0], context);
   for (const name of ["getQuizRouteInfo", "getRequestedQuizMode", "getQuizModeConfig", "isExamQuizMode",
     "getQuizLoadErrorMessage", "buildQuizApiUrl", "returnToBook",
-    "beginLearningQuizSession", "allAnswered", "prepareMasterDrive", "promptCorrectionMode", "loadQuiz", "finishQuiz"]) {
+    "beginLearningQuizSession", "allAnswered", "prepareQuizDisplay", "promptCorrectionMode", "loadQuiz", "finishQuiz"]) {
     vm.runInContext(functionSource(name), context);
   }
   return { context, calls, events, reviews, results, errors, dialogs, theory };

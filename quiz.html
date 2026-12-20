@@ -252,7 +252,7 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="/quiz-video.css?v=9-film" media="print" onload="this.media='all'" data-mb-css="base">
 <link rel="stylesheet" href="figure-video-player.css?v=7-film" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/tmm-controls.css?v=1" media="print" onload="this.media='all'"><script defer src="/tmm-controls.js?v=1"></script>
-    <link rel="stylesheet" href="quiz-live.css?v=3-admin-dot" media="print" onload="this.media='all'" data-mb-css="base">
+    <link rel="stylesheet" href="quiz-live.css?v=4-reading" media="print" onload="this.media='all'" data-mb-css="base">
 
 </head>
 
@@ -289,6 +289,10 @@ return { mounted, done, problem, show };
             <div class="top-bar-side notranslate" translate="no">
                 <div class="quiz-font-controls notranslate" role="group" aria-label="Dimensione del testo">
                     <button id="text-size-decrease" type="button" aria-label="Riduci dimensione del testo">A−</button>
+                    <button id="text-size-reset" type="button" aria-label="Ripristina testo al 100%" title="Ripristina testo al 100% · স্বাভাবিক আকারে ফিরুন" disabled>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 2 8"/></svg>
+                        100%
+                    </button>
                     <button id="text-size-increase" type="button" aria-label="Aumenta dimensione del testo">A+</button>
                 </div>
                 <div id="timer" role="timer" aria-label="Tempo rimanente">20 : 00</div>
@@ -630,11 +634,11 @@ return { mounted, done, problem, show };
   <script src="/quiz-video.js?v=24-study-admin"></script>
     <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
     <script src="/quiz-english.js?v=1"></script>
-    <script src="quiz-workspace.js?v=5-effects"></script>
-    <script src="quiz.js?v=20261219-admin-dot&amp;index=1&local=1&paint=1&moments=2"></script>
+    <script src="quiz-workspace.js?v=6-reading"></script>
+    <script src="quiz.js?v=20261219-admin-dot&amp;index=1&local=1&paint=1&moments=3"></script>
     <script src="quiz-word-labels.js?v=1"></script>
     <script src="quiz-illustrations.js?v=1"></script>
-    <script src="quiz-help.js?v=20261219-words"></script>
+    <script src="quiz-help.js?v=20261219-words&reading=2"></script>
 <script defer src="/member-profile.js?v=1-renewal"></script>
 </body>
 

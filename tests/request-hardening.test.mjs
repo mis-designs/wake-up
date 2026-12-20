@@ -53,7 +53,7 @@ test('desktop library markup is delivered only to a currently verified master an
     assert.equal(guest.code,401);
   } finally { delete process.env.master_admin; }
 });
-test('quiz and reading previews require a current signed master for the same device',async t=>{
+test('quiz and reading effects require verified admin access while history still requires a current master',async t=>{
   const code=crypto.randomBytes(24).toString('hex');
   process.env.master_admin=code;
   t.after(()=>{delete process.env.master_admin;});
@@ -67,9 +67,10 @@ test('quiz and reading previews require a current signed master for the same dev
     const token=sign({purpose:'access',role,phone,deviceId,exp:Date.now()+60000,...extra});
     for (const [action,mode] of [['getQuiz',''],['getStudyQuiz',''],['getQuiz','allquiz'],['getQuiz','allstudy'],['getAllStudyPage','']]) {
       const res={headers:{},setHeader(k,v){this.headers[k.toLowerCase()]=v},status(code){this.code=code;return this},json(body){this.body=body;return this}};
-      await quiz({method:'GET',query:{action,mode,phone,deviceId,chapters:'1',masterDrive:'true'},headers:{authorization:'Bearer '+token}},res);
+      await quiz({method:'GET',query:{action,mode,phone,deviceId,chapters:'1',masterDrive:'true',quizMoments:'true'},headers:{authorization:'Bearer '+token}},res);
       assert.equal(res.code,200,action+mode+' '+res.body?.error);
       assert.equal(res.body.masterDrive===true,allowed,action+mode);
+      assert.equal(res.body.quizMoments===true,role==='admin',action+mode);
       assert.match(res.headers['cache-control'],/no-store/);
     }
     const cross=await call(pages,{action:'driverPreview',phone,deviceId:deviceId+'_other'},{authorization:'Bearer '+token});

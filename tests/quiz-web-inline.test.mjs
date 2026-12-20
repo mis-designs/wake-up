@@ -6,7 +6,7 @@ import { sceneFor } from '../master-drive.mjs';
 
 const code = readFileSync(new URL("../quiz-workspace.js", import.meta.url), "utf8");
 
-test("study and quiz load matching cached entry points and never precache Master artwork",()=>{
+test("study and quiz load matching cached entry points and never precache admin artwork",()=>{
   const read=name=>readFileSync(new URL("../"+name,import.meta.url),"utf8");
   const worker=read("service-worker.js");
   for (const [page,files] of [
@@ -24,8 +24,8 @@ test("study and quiz load matching cached entry points and never precache Master
   assert.doesNotMatch(worker,/quiz-moments\.js|master-drive\.mjs/);
 });
 
-function workspace(sceneRuntime){
-  const nodes=new Map(), stored=new Map(), calls=[], pending=[], events={};
+function workspace(sceneRuntime, preferences=[]){
+  const nodes=new Map(), stored=new Map(preferences), calls=[], pending=[], events={};
   function el(id) {
     if (nodes.has(id)) return nodes.get(id);
     const classes = new Set(), attrs={};
@@ -235,11 +235,12 @@ test("failed marking is retryable and a restart cancels in-flight checks",async(
   assert.equal(el("vero").disabled,false);
 });
 
-test("A− and A+ scale reading only, respect the limits and survive navigation",()=>{
+test("A− and A+ scale reading only and survive navigation within one quiz",()=>{
   const {el,api,stored}=workspace();
   el("mode-final-btn").onclick();
   el("text-size-increase").onclick();
-  assert.equal(stored.get("magicbook.quizTextScale"),"1.1");
+  assert.equal(el("body").getAttribute("--quiz-text-scale"),1.1);
+  assert.equal(el("text-size-reset").disabled,false);
   for(let n=0;n<10;n++) el("text-size-increase").onclick();
   assert.equal(el("body").getAttribute("--quiz-text-scale"),1.6);
   assert.equal(el("text-size-increase").disabled,true);
@@ -252,5 +253,31 @@ test("A− and A+ scale reading only, respect the limits and survive navigation"
   for(let n=0;n<10;n++) el("text-size-decrease").onclick();
   assert.equal(el("body").getAttribute("--quiz-text-scale"),.85);
   assert.equal(el("text-size-decrease").disabled,true);
-  assert.equal(stored.get("magicbook.quizTextScale"),"0.85");
+  assert.equal(stored.has("magicbook.quizTextScale"),false);
+  el("text-size-increase").onclick();
+  el("text-size-increase").onclick();
+  assert.equal(el("body").getAttribute("--quiz-text-scale"),1);
+});
+
+test("each new paper starts at 100% and reset works without restarting or changing answers",()=>{
+  const {el,api,choose,stored,started}=workspace(null,[["magicbook.quizTextScale","1.6"],["magicph-reader-size","xlarge"]]);
+  const scale=()=>el("body").getAttribute("--quiz-text-scale");
+  assert.equal(scale(),1);
+  assert.equal(el("text-size-reset").disabled,true);
+  el("mode-final-btn").onclick();
+  el("bookmark-btn").onclick();
+  for(let n=0;n<6;n++) el("text-size-increase").onclick();
+  assert.equal(scale(),1.6);
+  el("text-size-reset").onclick();
+  assert.equal(scale(),1);
+  assert.equal(el("text-size-increase").disabled,false);
+  assert.equal(el("text-size-decrease").disabled,false);
+  assert.equal(el("bookmark-btn").getAttribute("aria-pressed"),"true");
+  assert.equal(started(),1);
+  assert.equal(api.canAnswer(),true);
+  el("text-size-decrease").onclick();
+  assert.equal(scale(),.9);
+  choose();
+  assert.equal(scale(),1);
+  assert.equal(stored.get("magicph-reader-size"),"xlarge");
 });

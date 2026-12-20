@@ -69,9 +69,15 @@ async function learnerVideoIndex(req, access, rows, claims) {
   }
 }
 
-function masterDriveAccess(access, phone, deviceId, accessToken) {
-  return access.role === 'admin' && isQuizVideoMaster({phone,deviceId,accessToken:access.accessToken || accessToken})
-    ? {masterDrive:true} : {};
+// These are display grants on authenticated quiz responses only. A regular
+// admin gets the animations without the private history and results view.
+export function quizDisplayAccess(role, master) {
+  if (role !== "admin") return {};
+  return master ? { quizMoments: true, masterDrive: true } : { quizMoments: true };
+}
+function quizDisplayForSession(access, phone, deviceId, accessToken) {
+  return quizDisplayAccess(access.role, access.role === "admin" &&
+    isQuizVideoMaster({phone,deviceId,accessToken:access.accessToken || accessToken}));
 }
 export function isQuizVideoMaster(data) {
   const proof = verifySignedToken(data.accessToken, { phone: data.phone, deviceId: data.deviceId, purpose: 'access' });
@@ -1532,7 +1538,7 @@ export default async function handler(req, res) {
       const visibleQuiz = englishRows(result.quiz, access.role, req.query?.quizLanguage);
       return res.status(200).json({...result, ...(action === "getQuiz" ? allQuizWithHints(visibleQuiz, access.role) : {quiz:visibleQuiz}),
         ...await learnerVideoIndex(req, access, result.quiz, claims),
-        canUploadAudio, ...(canUploadAudio ? {masterDrive:true} : {}),
+        canUploadAudio, ...quizDisplayAccess(access.role, canUploadAudio),
         ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
     }
     if (req.method === 'POST' && (classroom.actions.has(action) || classroom.isTheoryVideo(action,questionId))) {
@@ -1744,7 +1750,7 @@ export default async function handler(req, res) {
         const visibleQuiz = englishRows(quiz, access.role, req.query?.quizLanguage);
         return res.status(200).json({ ...allQuizWithHints(visibleQuiz, access.role), title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
           ...await learnerVideoIndex(req, access, quiz, claims),
-          ...masterDriveAccess(access,phone,deviceId,accessToken),
+          ...quizDisplayForSession(access,phone,deviceId,accessToken),
           ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
       }
       const modeConfig = getExamModeConfig(mode);
@@ -1776,7 +1782,7 @@ export default async function handler(req, res) {
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
         ...await learnerVideoIndex(req, access, quiz),
         isAdmin: admin,
-        ...masterDriveAccess(access,phone,deviceId,accessToken),
+        ...quizDisplayForSession(access,phone,deviceId,accessToken),
         mode: modeConfig?.mode || "default",
         title: modeConfig?.title || "Quiz",
         timerMinutes: modeConfig?.timerMinutes || 20,
@@ -1859,7 +1865,7 @@ export default async function handler(req, res) {
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
         ...await learnerVideoIndex(req, access, quiz),
         canPracticeStudyChapter: true,
-        ...masterDriveAccess(access,phone,deviceId,accessToken),
+        ...quizDisplayForSession(access,phone,deviceId,accessToken),
         quizSessionToken: quizSession.token,
         quizSessionTokenExpiresAt: quizSession.expiresAt,
         ...(access.accessToken ? {
