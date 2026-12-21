@@ -49,7 +49,7 @@ function setup(preview={active:()=>true,signal:new AbortController().signal,scen
   };
 }
 
-test("study drawings require a live admin effects grant",async()=>{
+test("study drawings require a live effects grant",async()=>{
   for (const role of [null,Promise.resolve(undefined),{active:()=>false}]) {
     const q=setup(role);
     q.open("animali selvatici");await q.tick();

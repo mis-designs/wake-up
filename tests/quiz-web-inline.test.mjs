@@ -6,7 +6,7 @@ import { sceneFor } from '../master-drive.mjs';
 
 const code = readFileSync(new URL("../quiz-workspace.js", import.meta.url), "utf8");
 
-test("study and quiz load matching cached entry points and never precache admin artwork",()=>{
+test("study and quiz load matching cached entry points and never precache optional artwork",()=>{
   const read=name=>readFileSync(new URL("../"+name,import.meta.url),"utf8");
   const worker=read("service-worker.js");
   for (const [page,files] of [

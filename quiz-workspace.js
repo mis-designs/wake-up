@@ -40,7 +40,7 @@
         const kind = access.sceneFor(question.question);
         if (!kind || seenScenes.has(kind)) return cancel();
         access.signal.addEventListener("abort", cancel, {once:true,signal});
-        artwork ??= import("./quiz-moments.js?v=2-replay");
+        artwork ??= import("./quiz-moments.js?v=3-valley");
         const {playScene} = await artwork;
         if (signal.aborted || !access.active()) return cancel();
         clearTimeout(expiry);

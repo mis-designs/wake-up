@@ -62,7 +62,7 @@ Ogni nuova scheda parte dal 100%. A− e A+ regolano il testo fino al termine de
 
 ## Quiz in corso, 19 dicembre 2026
 
-Nella scheda e nella lista di studio le animazioni con suoni sfumati sono disponibili ad Admin e Master Admin. La lettura vocale ha la precedenza. Gli studenti hanno la stessa impaginazione e gli stessi comandi di dimensione del testo, senza effetti. La vista panoramica e la ripresa personalizzata restano riservate al Master Admin.
+Nelle domande sugli animali, sul telefono e sul PC, tutti gli utenti con accesso attivo vedono il cervo nella valle autunnale o la mucca e la capra fra i prati verdi. La scena sfuma attorno al cartello e ai margini. Nella lista di studio passa solo l'animale sopra la domanda aperta. La lettura vocale ha la precedenza sui suoni. Con movimento ridotto l'animazione e il suono sono disattivati. Meteo e veicoli restano riservati ad Admin e Master Admin. La vista panoramica dei risultati e la ripresa personalizzata restano riservate al Master Admin.
 
 Sul sito e su Android il riferimento è il quiz AllBooks. La traduzione si apre nella pagina, sotto la domanda. Su PC la traduzione e le parole chiave si affiancano, sul telefono si leggono in verticale. I comandi per rispondere restano disponibili. Questa disposizione sostituisce le precedenti varianti per dispositivo del quiz in corso.
 

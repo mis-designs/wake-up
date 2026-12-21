@@ -970,12 +970,17 @@
         filterQuestions();
         elements.readerTitle.focus({ preventScroll: true });
       }
-      if (!TRIAL_MODE && (data.masterDrive === true || data.quizMoments === true) && studyVideoIdentity()) {
+      const animals = data.animalMoments === true && sharedTopic && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!TRIAL_MODE && (data.masterDrive === true || data.quizMoments === true || animals) && studyVideoIdentity()) {
         const request = driveReader = new AbortController();
-        const token = accessToken();
-        driveReady = import('/master-drive.mjs?v=4-admin-effects').then(ui=>ui.startReader({
-          approval:data.masterDrive, quizMoments:data.quizMoments, token, currentToken:accessToken, signal:request.signal,
+        const readerSession = {
+          token:accessToken(), currentToken:accessToken, signal:request.signal, expires:quizSessionTokenExpiresAt,
           identity:()=>ownRequest === loadRequestId ? studyVideoIdentity() : ''
+        };
+        driveReady = animals
+          ? import('/quiz-effects.mjs?v=1-animals').then(ui=>ui.startAnimals(readerSession)).catch(()=>{})
+          : import('/master-drive.mjs?v=5-animals').then(ui=>ui.startReader({
+          ...readerSession, approval:data.masterDrive, quizMoments:data.quizMoments
         }, {
           bank:allStudy ? 'all' : QUIZBANK_MODE ? 'bank' : 'magic', ch:chapter,
           topic:allStudy ? studyTopic : '', page:allStudy ? Number(studyPageNumber) : 1,

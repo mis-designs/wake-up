@@ -523,7 +523,7 @@ function area(){
 
 // The sky extends up behind the sentence. Keep the terrain in proportion
 // across portrait and landscape screens, with the brightest wash under text.
-function scenery(c,width,h,clear,kind,scale) {
+function scenery(c,width,h,clear,kind,scale,top) {
   const offset=h-260*scale;
   c.fillStyle=kind==="deer"?"#ffd692":"#b3dfec";
   c.fillRect(0,0,width,offset+1);
@@ -541,6 +541,21 @@ function scenery(c,width,h,clear,kind,scale) {
   c.globalCompositeOperation="destination-in";
   c.fillStyle=wash;
   c.fillRect(0,0,width,h);
+  // Fade the painted sky into the page around the sign's white backing.
+  // Only the static terrain is masked. The sign itself stays untouched.
+  if(kind==="deer" || kind==="pasture"){
+    const sign=document.querySelector("#figure-wrap:not(.hidden)")?.getBoundingClientRect();
+    if(sign?.width && sign.height){
+      const x=sign.left+sign.width/2, y=sign.top-top+sign.height/2;
+      const r=Math.hypot(sign.width,sign.height)/2;
+      const fade=c.createRadialGradient(x,y,r*.84,x,y,r*1.52);
+      fade.addColorStop(0,"#000");
+      fade.addColorStop(1,"#0000");
+      c.globalCompositeOperation="destination-out";
+      c.fillStyle=fade;
+      c.fillRect(0,0,width,h);
+    }
+  }
 }
 
 // All dimensions are local to the vehicle. Wheel rotation follows the
@@ -719,7 +734,7 @@ export function playScene(kind,signal,cancel,output) {
     ctx.setTransform(canvas.width/width,0,0,canvas.height/h,0,0);
     ctx.lineJoin=ctx.lineCap="round";
   }
-  scenery(back,width,h,clear,kind,scale);
+  scenery(back,width,h,clear,kind,scale,y);
   let frame,start;
   const isolation=surface.style.isolation;
   signal.addEventListener("abort",()=>{

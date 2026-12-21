@@ -3,8 +3,41 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { startQuiz, startReader, startHome } from '../master-drive.mjs';
+import { startAnimals } from '../quiz-effects.mjs';
 
 const file = name => readFileSync(new URL('../' + name, import.meta.url));
+test('animal access is limited to crossings and ends on logout, expiry or changing reader', t => {
+  const win = globalThis.window = new EventTarget();
+  globalThis.document = new EventTarget();
+  const request = new AbortController();
+  t.after(() => {
+    request.abort();
+    delete globalThis.window;
+    delete globalThis.document;
+  });
+  let token = 'session', owner = 'learner:phone';
+  const options = { token, currentToken:()=>token, identity:()=>owner, expires:Date.now()+60000, signal:request.signal };
+  assert.equal(startAnimals({...options,expires:Date.now()-1}),undefined);
+  assert.equal(startAnimals({...options,currentToken:()=>''}),undefined);
+  const access = startAnimals(options);
+  assert.ok(access.active());
+  assert.equal(access.sceneFor('Attraversamento di animali domestici'),'pasture');
+  assert.equal(access.sceneFor('ANIMALI SELVATICI'),'deer');
+  for (const word of ['tram','sorpasso','vento','pioggia','neve','trasporto di animali domestici','il segnale raffigurato']) {
+    assert.equal(access.sceneFor(word),'');
+  }
+  owner = 'learner:tablet';
+  win.dispatchEvent(new Event('storage'));
+  assert.ok(access.signal.aborted);
+  const loggedOut = startAnimals(options);
+  token = '';
+  win.dispatchEvent(new Event('storage'));
+  assert.ok(loggedOut.signal.aborted);
+  token = options.token;
+  const changed = startAnimals(options);
+  request.abort();
+  assert.ok(changed.signal.aborted);
+});
 test('effects alone never mount master features and expire on account or device change', async t => {
   const win = globalThis.window = new EventTarget();
   globalThis.document = new EventTarget();

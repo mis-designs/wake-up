@@ -755,19 +755,27 @@ let isAdmin = false;
 let canSeeAnswerHints = false;
 let driveRequest, driveQuiz, driveResult, driveReady;
 
-function prepareQuizDisplay({masterDrive, quizMoments}) {
+function prepareQuizDisplay({masterDrive, quizMoments, animalMoments, quizSessionTokenExpiresAt: expires}) {
   driveRequest?.abort();
   driveReady = driveResult = driveQuiz = null;
-  if (TRIAL_MODE || (masterDrive !== true && quizMoments !== true)) return;
+  const animals = animalMoments === true && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (TRIAL_MODE || (masterDrive !== true && quizMoments !== true && !animals)) return;
   const request = driveRequest = new AbortController();
   const token = getQuizAccessToken();
-  driveReady = import('/master-drive.mjs?v=4-admin-effects').then(ui => ui.startQuiz({
-    approval:masterDrive, quizMoments, token, signal:request.signal,
+  const session = {
+    token, signal:request.signal, expires,
     currentToken:()=>getQuizSession() && getQuizAccessToken(),
     identity:()=>{
       const current=getQuizSession();
       return current ? current.phone + ':' + current.deviceId : '';
     }
+  };
+  if (animals) {
+    driveReady = import('/quiz-effects.mjs?v=1-animals').then(ui=>ui.startAnimals(session)).catch(()=>{});
+    return;
+  }
+  driveReady = import('/master-drive.mjs?v=5-animals').then(ui => ui.startQuiz({
+    ...session, approval:masterDrive, quizMoments
   }, preview=>{
     driveQuiz = preview;
     if (preview && driveResult) preview.result(...driveResult);

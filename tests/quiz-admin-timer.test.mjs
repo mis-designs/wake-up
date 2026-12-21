@@ -60,7 +60,7 @@ test("only a server-authorized Admin enters uninterrupted overtime", () => {
 
 test("the Admin overtime timer ships in fresh quiz and PWA assets", () => {
   const script = page.match(/src="(quiz\.js\?v=[^"]+)"/u)?.[1].replaceAll("&amp;","&");
-  assert.match(script, /^quiz\.js\?v=20261219-admin-dot&.*&moments=3$/u);
+  assert.match(script, /^quiz\.js\?v=20261219-admin-dot&.*&moments=4$/u);
   assert.ok(worker.includes('"/'+script+'"'),"the worker must cache the exact quiz engine requested by the page");
   assert.ok(Number(worker.match(/magicbook-pwa-v(\d+)/u)?.[1]) >= 466);
 });

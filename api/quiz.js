@@ -1,3 +1,4 @@
+import { animalSceneFor } from "../quiz-effects.mjs";
 import { studyVideoIndex } from "../lib/study-video-index.mjs";
 import { studyWordCounts } from "../lib/study-word-counts.mjs";
 import { topicImages, serveTopicPhoto, quizDictionaryPhotos } from "../lib/study-topic-images.mjs";
@@ -69,15 +70,16 @@ async function learnerVideoIndex(req, access, rows, claims) {
   }
 }
 
-// These are display grants on authenticated quiz responses only. A regular
-// admin gets the animations without the private history and results view.
-export function quizDisplayAccess(role, master) {
+// A learner only needs the animal module for sheets with a matching sentence.
+// Never send the full effects grant or master controls to a learner.
+export function quizDisplayAccess(role, master, rows) {
+  if (role === "user" && rows?.some(row => animalSceneFor(row.question))) return { animalMoments: true };
   if (role !== "admin") return {};
   return master ? { quizMoments: true, masterDrive: true } : { quizMoments: true };
 }
-function quizDisplayForSession(access, phone, deviceId, accessToken) {
+function quizDisplayForSession(access, phone, deviceId, accessToken, rows) {
   return quizDisplayAccess(access.role, access.role === "admin" &&
-    isQuizVideoMaster({phone,deviceId,accessToken:access.accessToken || accessToken}));
+    isQuizVideoMaster({phone,deviceId,accessToken:access.accessToken || accessToken}), rows);
 }
 export function isQuizVideoMaster(data) {
   const proof = verifySignedToken(data.accessToken, { phone: data.phone, deviceId: data.deviceId, purpose: 'access' });
@@ -1538,7 +1540,7 @@ export default async function handler(req, res) {
       const visibleQuiz = englishRows(result.quiz, access.role, req.query?.quizLanguage);
       return res.status(200).json({...result, ...(action === "getQuiz" ? allQuizWithHints(visibleQuiz, access.role) : {quiz:visibleQuiz}),
         ...await learnerVideoIndex(req, access, result.quiz, claims),
-        canUploadAudio, ...quizDisplayAccess(access.role, canUploadAudio),
+        canUploadAudio, ...quizDisplayAccess(access.role, canUploadAudio, visibleQuiz),
         ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
     }
     if (req.method === 'POST' && (classroom.actions.has(action) || classroom.isTheoryVideo(action,questionId))) {
@@ -1750,7 +1752,7 @@ export default async function handler(req, res) {
         const visibleQuiz = englishRows(quiz, access.role, req.query?.quizLanguage);
         return res.status(200).json({ ...allQuizWithHints(visibleQuiz, access.role), title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
           ...await learnerVideoIndex(req, access, quiz, claims),
-          ...quizDisplayForSession(access,phone,deviceId,accessToken),
+          ...quizDisplayForSession(access,phone,deviceId,accessToken,visibleQuiz),
           ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
       }
       const modeConfig = getExamModeConfig(mode);
@@ -1782,7 +1784,7 @@ export default async function handler(req, res) {
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
         ...await learnerVideoIndex(req, access, quiz),
         isAdmin: admin,
-        ...quizDisplayForSession(access,phone,deviceId,accessToken),
+        ...quizDisplayForSession(access,phone,deviceId,accessToken,quizWithAudioTokens),
         mode: modeConfig?.mode || "default",
         title: modeConfig?.title || "Quiz",
         timerMinutes: modeConfig?.timerMinutes || 20,
@@ -1865,7 +1867,7 @@ export default async function handler(req, res) {
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
         ...await learnerVideoIndex(req, access, quiz),
         canPracticeStudyChapter: true,
-        ...quizDisplayForSession(access,phone,deviceId,accessToken),
+        ...quizDisplayForSession(access,phone,deviceId,accessToken,quizWithAudioTokens),
         quizSessionToken: quizSession.token,
         quizSessionTokenExpiresAt: quizSession.expiresAt,
         ...(access.accessToken ? {

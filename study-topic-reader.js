@@ -198,7 +198,7 @@
           } else if (!access.active()) return cancel();
           const gap = kind === "rain" || kind === "snow" ? 0 : 56;
           if (card.getBoundingClientRect().top < dock.getBoundingClientRect().bottom + gap) return cancel();
-          artwork ??= import("./quiz-moments.js?v=2-replay");
+          artwork ??= import("./quiz-moments.js?v=3-valley");
           const {playRowMoment} = await artwork;
           if (signal.aborted || !access.active()) return cancel();
           clearTimeout(timeout);

@@ -1,3 +1,5 @@
+import { animalSceneFor, bindEffects } from "./quiz-effects.mjs?v=1-animals";
+
 const labels = { all: "Quiz Book", magic: "Magic Book", bank: "QuizBank" };
 const cleanId = value => /^[\w-]{1,100}$/.test(String(value ?? "")) && !Object.hasOwn(Object.prototype, value);
 const scope = identity => {
@@ -437,9 +439,9 @@ function home(identity) {
 // Both readers use the displayed sentence alone. Never inspect a solution,
 // image number or chapter to identify an unnamed sign for the learner.
 export function sceneFor(sentence) {
+  const animal = animalSceneFor(sentence);
+  if (animal) return animal;
   const text = String(sentence || "").toLowerCase();
-  if (/\banimali selvatici\b/.test(text)) return "deer";
-  if (/\banimali domestici\b/.test(text) && !/\btrasporto\b/.test(text)) return "pasture";
   if (/\b(?:tram|tramvai|tra[mn]viari[aeo]?)\b/.test(text)) return "tram";
   const conditions = text.replace(/\b(?:catene da neve|privi di neve|senza neve|non innevat[aeio])\b/g,"");
   if (/\b(?:nevica|nevicat[ae]|innevat[aeio]|neve)\b/.test(conditions)) return "snow";
@@ -448,39 +450,6 @@ export function sceneFor(sentence) {
   if (/\bvento\b/.test(text)) return "wind";
   if (/\bsorpass(?:[oi]|a(?:re|rlo|rla|rli|rle|ndo|no|t[aeio])?)\b/.test(text)) return "overtake";
   return "";
-}
-
-// On mobile the first unlock must happen during a real gesture, before
-// the delayed animation. Keep one output per approved reader, idle between cues.
-function momentOutput(signal, active) {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio || !window.MagicAudioFocus?.tryBackground) return;
-  let context, idle;
-  function getOutput() {
-    if (signal.aborted || document.hidden || !active() ||
-        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    try {
-      if (!context || context.state === "closed") context = new Audio();
-      if (context.state !== "running") context.resume().catch(()=>{});
-      clearTimeout(idle);
-      idle = setTimeout(()=>context.suspend().catch(()=>{}),4500);
-      return context;
-    } catch { /* Playback is optional, including on locked mobile browsers. */ }
-  }
-  window.addEventListener("click", event=>{
-    if (!event.isTrusted || context?.state === "running") return;
-    const target = event.target;
-    if (target.closest?.("#mode-final-btn,#mode-immediate-btn,#prev-btn,#next-btn,.progress-dot") ||
-        (target.closest?.(".study-question-text") && sceneFor(target.closest(".study-question-card")?.dataset.search))) {
-      getOutput();
-    }
-  },{capture:true,signal});
-  signal.addEventListener("abort",()=>{
-    clearTimeout(idle);
-    // Let an in-flight release finish before closing the output.
-    if (context) setTimeout(()=>context.close().catch(()=>{}),320);
-  },{once:true});
-  return getOutput;
 }
 
 // Only called for successful, private responses. Home never accepts a
@@ -495,35 +464,22 @@ async function activate({ approval, quizMoments, token, currentToken, identity, 
   if (!owner[principal] || (master && !owner.master)) return;
   const [phone,device] = JSON.parse(owner[principal]);
   const key = phone + ":" + device;
-  const life = new AbortController();
-  const options = {signal:life.signal};
-  const link = master ? document.createElement('link') : null;
-  let timer, dispose;
-  function active() {
-    if (signal.aborted || life.signal.aborted || identity() !== key) return false;
-    const role = window.AccountRole.status(currentToken());
-    return Date.now() < owner.expires && role[principal] === owner[principal] && (!master || role.master);
-  }
-  function stop() {
-    if (life.signal.aborted) return;
-    clearTimeout(timer);
-    life.abort();
-    signal.removeEventListener('abort',stop);
-    link?.remove();
+  const access = bindEffects({
+    signal, expires:owner.expires, sceneFor:moments ? sceneFor : null,
+    current() {
+      if (identity() !== key) return false;
+      const role = window.AccountRole.status(currentToken());
+      return role[principal] === owner[principal] && (!master || role.master);
+    }
+  });
+  if (!master || !access) return access;
+  const {active,stop} = access;
+  const link = document.createElement('link');
+  let dispose;
+  access.signal.addEventListener('abort',()=>{
+    link.remove();
     dispose?.();
-  }
-  if (!active()) return;
-  function check() { if (!active()) stop(); }
-  for (const name of ['storage','pageshow','focus']) window.addEventListener(name,check,options);
-  document.addEventListener('visibilitychange',check,options);
-  signal.addEventListener('abort',stop,{once:true});
-  function expiry() {
-    if (!active()) return stop();
-    timer = setTimeout(expiry, Math.min(2147483647, Math.max(1,owner.expires-Date.now()+10)));
-  }
-  expiry();
-  const access = { active, signal: life.signal, sceneFor, output:moments ? momentOutput(life.signal,active) : undefined };
-  if (!master) return access;
+  },{once:true});
   link.rel='stylesheet';
   link.href='/master-drive.css?v=1';
   link.media='not all';
