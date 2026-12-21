@@ -25,6 +25,21 @@ test("the numbered strip and the two reading panes keep their own space on lands
   assert.match(css,/\.translation-card-body \{[^}]*overflow-y: auto/);
   assert.doesNotMatch(live,/\.quiz-question-tool[, ]+[^}]*display: none/);
 });
+test("phone questions reserve the open pane before translation, with room to grow",()=>{
+  const live=read("quiz-live.css");
+  assert.match(live,/@media \(max-width: 767px\) and \(min-height: 481px\) \{[^{}]*\.quiz-reading-space \.question-area \{\s*min-height: 44%;\s*\}/);
+  assert.match(css,/:has\(#quiz-help-workspace\[aria-hidden="false"\]\) \.question-area \{ max-height: 44%;/);
+  assert.match(live,/#figure-wrap:not\(\.figure-pair\) \.figure-detail-trigger--live \{ padding: 0;/);
+  assert.match(css,/#figure \{[^}]*object-fit: contain;/);
+});
+test("numbers scroll without a visible thumb below the title and above the only divider",()=>{
+  const live=read("quiz-live.css");
+  assert.match(live,/\.top-bar \{ border-bottom: 0;/);
+  assert.match(css,/#progress \{[^}]*overflow-x: auto;/);
+  assert.match(live,/#progress \{[^}]*border-bottom: 1px solid var\(--quiz-border\);[^}]*scrollbar-width: none;/);
+  assert.match(live,/#progress::-webkit-scrollbar \{ display: none; height: 0;/);
+  assert.match(quiz,/dot\.setAttribute\("aria-current", "step"\)/);
+});
 test("only very short windows use a shared scroll for question and help",()=>{
   assert.match(read("quiz-live.css"),/max-height: 480px\) \{\s*body\.quiz-workspace \.quiz-reading-space \{ overflow-y: auto/);
   assert.match(help,/area\.scrollHeight <= area\.clientHeight/);

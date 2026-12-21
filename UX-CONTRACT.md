@@ -1,5 +1,9 @@
 # Magic Book learning insights UX contract
 
+Use the Studia quiz V and F artwork as the only visible labels for the Italian answer buttons. Keep the full accessible names, pressed state, touch targets and admin-only hints. Retain the text while images are unavailable and for English questions.
+
+In the live quiz, place the sole header divider below the horizontally scrollable numbers. Hide the scrollbar and keep the current step highlighted. On portrait phones, opening or closing Bangla must keep the position of a question and its sign unchanged when they fit the upper pane. Use the same 44% of the reading area before opening help, allowing longer questions to expand when closed. Keep the whole sign visible, preserve tap to enlarge and keep paired figures above the text.
+
 In the live quiz, a stored reader size or a previous attempt at 160% must never enlarge a new attempt. Preserve the chosen size between questions and leave the attempt and timer intact on reset. Check long questions with both help columns open at 100% and 160%, including a 1024 × 640 landscape tablet. Keep the All Books title and number strip on separate rows. Reserve the upper reading pane for the question and its figure and the lower pane for help. On tablets and desktop, scrolling a help column leaves the question in place. Very short windows allow a shared scroll between the header and the answer bar. Keep the first and last text reachable above the answer bar. An unavailable audio explanation takes no space. When present, the player, recording controls and authorized answer dot must fit without overlapping other actions.
 
 The references in all_3_249 must remain visible together with the signs during a quiz, in answer review and when zoomed. Use the reviewed figure 971 only. Never infer A/B by position for other figures or modify the answer key.

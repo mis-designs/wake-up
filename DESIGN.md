@@ -54,6 +54,10 @@ design_context:
 
 ## Spazio di lettura del quiz
 
+I pulsanti di risposta mostrano al centro la V verde e la F rossa di Studia quiz. Le etichette Vero e Falso restano disponibili per i lettori di schermo e si vedono se manca l'immagine. In inglese restano True e False.
+
+Un'unica linea sottile separa i numeri dalla domanda. La fila dei numeri scorre in orizzontale senza indicatore di scorrimento e mantiene in evidenza la domanda attiva. Sul telefono, domanda e cartello sono centrati nella zona superiore già prima di aprire il bangla. Il cartello singolo usa lo spazio interno della miniatura, con la figura intera e il testo a fianco. La domanda lunga può estendersi verso il basso quando la traduzione è chiusa.
+
 Ogni nuova scheda parte dal 100%. A− e A+ regolano il testo fino al termine della scheda e il tasto centrale ripristina la misura iniziale. Come in All Books, il titolo è centrato e i numeri occupano una riga dedicata. Domanda e cartello restano nella zona superiore anche per una frase breve. Su PC e tablet «Ascolta» e «Parole chiave» precedono la linea che apre la zona inferiore, con traduzione a sinistra e parole chiave a destra. Vero e Falso restano ai lati della barra inferiore, con ascolto e বাংলা al centro. Su telefono i due testi si leggono in verticale e solo il lettore o i comandi di registrazione richiedono un'altra riga.
 
 ## Quiz in corso, 19 dicembre 2026

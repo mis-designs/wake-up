@@ -252,7 +252,7 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="/quiz-video.css?v=9-film" media="print" onload="this.media='all'" data-mb-css="base">
 <link rel="stylesheet" href="figure-video-player.css?v=7-film" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/tmm-controls.css?v=1" media="print" onload="this.media='all'"><script defer src="/tmm-controls.js?v=1"></script>
-    <link rel="stylesheet" href="quiz-live.css?v=4-reading" media="print" onload="this.media='all'" data-mb-css="base">
+    <link rel="stylesheet" href="quiz-live.css?v=6-verdict" media="print" onload="this.media='all'" data-mb-css="base">
 
 </head>
 
@@ -387,7 +387,7 @@ return { mounted, done, problem, show };
             </button>
             <div class="answer-wrapper notranslate" data-answer-value="1">
                 <button id="vero" aria-pressed="false" onclick="answer(1)" aria-label="Vero">
-                    <img src="icons/true.png" alt="">
+                    <img class="quiz-verdict" src="/icons/topic-vero.webp" alt="" hidden onload="this.hidden=false">
                     <span class="answer-label" data-i18n="true">Vero</span>
                 </button>
                 <div class="admin-correct-dot-slot"></div>
@@ -454,7 +454,7 @@ return { mounted, done, problem, show };
             </div>
             <div class="answer-wrapper" data-answer-value="0">
                 <button id="falso" aria-pressed="false" onclick="answer(0)" aria-label="Falso">
-                    <img src="icons/false.png" alt="">
+                    <img class="quiz-verdict" src="/icons/topic-falso.webp?v=2" alt="" hidden onload="this.hidden=false">
                     <span class="answer-label" data-i18n="false">Falso</span>
                 </button>
                 <div class="admin-correct-dot-slot"></div>

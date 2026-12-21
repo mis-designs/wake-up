@@ -145,6 +145,20 @@ body.quiz-workspace #progress .progress-dot { max-width: none; }
 body.quiz-workspace .quiz-voice-slot #quiz-audio-explanation { grid-row: 1; }
 body.quiz-workspace .quiz-voice-slot #quiz-audio-add { cursor: pointer; }
 
+/* Match Studia quiz. Keep the text for English and until the image loads. */
+body.quiz-workspace .controls :is(#vero,#falso) .quiz-verdict {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+}
+body.quiz-workspace .quiz-verdict[hidden],
+html.quiz-english-mode .quiz-verdict,
+html:not(.quiz-english-mode) .quiz-verdict:not([hidden]) + .answer-label {
+  display: none;
+}
 body.quiz-workspace .controls :is(#vero,#falso).is-locked {
   opacity: 1;
   color: var(--quiz-ink);
@@ -172,8 +186,13 @@ body.quiz-workspace .top-bar #text-size-reset:disabled {
   box-shadow: none; cursor: default;
 }
 body.quiz-workspace #text-size-reset:focus-visible { outline: 3px solid var(--soft-focus); outline-offset: 2px; }
-/* Same full-width header, numbered strip and reading column as All Books.
-   Only the vertical spacing tightens on shorter displays. */
+/* Keep the title and swipeable numbers together above a single divider. */
+body.quiz-workspace .top-bar { border-bottom: 0; }
+body.quiz-workspace #progress {
+  border-bottom: 1px solid var(--quiz-border);
+  scrollbar-width: none;
+}
+body.quiz-workspace #progress::-webkit-scrollbar { display: none; height: 0; }
 @media (min-width: 768px) {
   body.quiz-workspace .top-bar {
     grid-template-columns: minmax(252px, 1fr) minmax(0, 2.5fr) minmax(252px, 1fr);
@@ -237,12 +256,33 @@ html.is-standalone body.quiz-workspace .quiz-reading-space .question-area {
   body.quiz-workspace .quiz-question-tools { min-height: 0; padding-block: 0 6px; }
 }
 @media (max-width: 767px) {
-  body.quiz-workspace .quiz-reading-space:has(#quiz-help-workspace[aria-hidden="false"]) .question-area {
-    flex: 0 0 44%;
+  /* Use the thumbnail's existing margins and leave the A/B layout intact. */
+  body.quiz-workspace .quiz-reading-space .question-area:has(> #figure-wrap:not(.hidden, .figure-pair)) {
+    grid-template-columns: clamp(88px, 25vw, 100px) minmax(0, 1fr);
+    column-gap: 5px;
+    align-items: center;
+  }
+  body.quiz-workspace .quiz-reading-space #figure-wrap:not(.figure-pair) { width: 100%; }
+  body.quiz-workspace #figure-wrap:not(.figure-pair) .figure-detail-trigger--live { padding: 0; }
+}
+@media (max-width: 767px) and (min-height: 481px) {
+  /* Match the open help pane's cap from the first paint. Longer questions
+     can use the rest of the reading area while help is closed. */
+  body.quiz-workspace .quiz-reading-space .question-area,
+  html.is-standalone body.quiz-workspace .quiz-reading-space .question-area {
+    min-height: 44%;
   }
 }
 /* In phone landscape the two halves would be shorter than the help
    header plus a line of enlarged text. Keep both reachable in one scroll. */
+@media (max-width: 767px) and (max-height: 480px) {
+  body.quiz-workspace .quiz-reading-space .question-area:has(> #figure-wrap:not(.hidden, .figure-pair)) {
+    padding-block: 0;
+  }
+  body.quiz-workspace .quiz-reading-space #figure-wrap:not(.figure-pair) {
+    height: clamp(72px, 20dvh, 96px);
+  }
+}
 @media (max-height: 480px) {
   body.quiz-workspace .quiz-reading-space { overflow-y: auto; overscroll-behavior: contain; }
   body.quiz-workspace .quiz-reading-space .question-area,

@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v468-quiz-reading";
+const CACHE_NAME = "magicbook-pwa-v469-quiz-position";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=1-renewal",
@@ -197,7 +197,7 @@ const STATIC_ASSETS = [
   "/quiz-help.js?v=20261219-words&reading=2",
   "/quiz-surface.css?v=2-start",
   "/quiz-workspace.css?v=1-allbooks",
-  "/quiz-live.css?v=4-reading",
+  "/quiz-live.css?v=6-verdict",
   "/quiz-workspace.js?v=6-reading",
   "/quiz-word-labels.js?v=1",
   "/quiz-illustrations.js?v=1",
