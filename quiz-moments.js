@@ -386,6 +386,10 @@ function playCue(kind,ms,signal,output) {
   function fade() {
     if(stopping) return;
     stopping=true;
+    // Let a deliberate replay fade in while the previous sound tails off.
+    // The old source still disconnects on ended, without owning the next pass.
+    release?.();
+    release=null;
     if(!source || context.state!=="running") return dispose();
     try {
       const now=context.currentTime;
@@ -703,6 +707,10 @@ function overlay(kind,signal,cancel,complete,output,card,dock) {
   frame=requestAnimationFrame(paint);
   playCue(kind,durations[kind],signal,output);
   return true;
+}
+
+export function sceneFits(kind) {
+  return kind==="rain" || kind==="snow" || Boolean(area());
 }
 
 export function playScene(kind,signal,cancel,output) {

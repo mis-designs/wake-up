@@ -28,7 +28,7 @@ import { getExplanationFiguresFromObjectKeys, explanationListingMatchesAssets, e
 import { selectFigureStudyExamples } from "./figure-study.mjs";
 import { getVideoClassCatalog } from "./video-class-catalog.mjs";
 import { detectQuizAudioMimeType, normalizeQuizAudioMimeType } from "./audio-mime.mjs";
-import { fetchUpstream, publicApiError, withOperationalTimeout } from "./upstream-fetch.mjs";
+import { fetchServiceJson, fetchUpstreamJson, publicApiError, withOperationalTimeout } from "./upstream-fetch.mjs";
 import { normalizeStudyChapter, selectStudyChapterRows } from "./study-quiz.mjs";
 import { resolveDictionaryAudio, dictionarySpeechChunks } from "./dictionary-audio.mjs";
 import { quizAudioCatalog, quizAudioLegacyRegistry } from "./quiz-audio-catalog.mjs";
@@ -877,9 +877,7 @@ async function validateAccess(phone, deviceId, { bounded = false, signal } = {})
     })
   };
   const config = { service: "access_service", timeoutMs: 10_000 };
-  // Only QuizBank opts in: its pending entitlement work must have a deadline
-  // through JSON consumption as well as headers. Existing Magic Book behavior
-  // and account/device validation semantics remain unchanged.
+  // QuizBank additionally supports cancellation by the entitlement owner.
   if (bounded) {
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -906,28 +904,12 @@ async function validateAccess(phone, deviceId, { bounded = false, signal } = {})
       signal?.removeEventListener("abort", abort);
     }
   }
-  const response = await fetchUpstream(ACCESS_GAS_URL, request, config);
-
-  let data = null;
-  try {
-    data = await response.json();
-  } catch {
-    data = null;
+  const { response, data } = await fetchUpstreamJson(ACCESS_GAS_URL, request, config);
+  if ([401, 403].includes(response.status)) return { success: false, error: "unauthorized" };
+  if (!response.ok || !data || typeof data !== "object" || Array.isArray(data)) {
+    throw Object.assign(new Error("access_service_unavailable"), { statusCode: 503 });
   }
-
-  if (!response.ok && !data) return { success: false, error: "unauthorized" };
-  return data || { success: false, error: "unauthorized" };
-}
-
-async function readJsonResponse(response) {
-  const text = await response.text();
-  if (!text) return {};
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return { error: "invalid_quiz_response" };
-  }
+  return data;
 }
 
 function getRequestData(req) {
@@ -1012,10 +994,7 @@ async function forwardGetAction({ action, chapters, text, mode, limit, count, qu
   if (questionCount !== undefined && questionCount !== null) params.set("questionCount", String(questionCount));
 
   const url = `${QUIZ_GAS_URL}?${params.toString()}`;
-  const load = async () => {
-    const response = await fetchUpstream(url, {}, { service: "quiz_service" });
-    return withOperationalTimeout(readJsonResponse(response), { service: "quiz_media_body", timeoutMs: 12_000 });
-  };
+  const load = () => fetchServiceJson(url, {}, { service: "quiz_service", timeoutMs: 12_000 });
   return ["getItalianAudio", "getBengaliAudio", "getTTS"].includes(action)
     ? quizMediaRequests.run(JSON.stringify([action, text, chapters, mode, limit, count, questionCount]), load)
     : load();
@@ -1343,6 +1322,8 @@ export default async function handler(req, res) {
       audioDurationMs,
       audioBase64,
       audioMimeType,
+      video: requestVideo,
+      vocabulary = {},
       answers
     } = getRequestData(req);
 
@@ -1360,7 +1341,7 @@ export default async function handler(req, res) {
     const booksProof = req.headers?.['x-tmm-theory-video-proof'];
     if (req.method==='POST' && action==='playFigureCut' && booksProof !== undefined) {
       const bridge = require('../lib/classroom-bridge.cjs');
-      const video = getRequestData(req).video;
+      const video = requestVideo;
       const fields = {action,figure,video};
       if (!await bridge.verifyAtIssuer(bridge.video,booksProof,fields)) {
         return res.status(403).json({error:'unauthorized'});
@@ -1373,7 +1354,7 @@ export default async function handler(req, res) {
       }
       res.setHeader('Cache-Control','private, no-store');
       return res.status(200).json(await classroom.request(action,
-        {questionId,question,owner:phone,video:getRequestData(req).video},req,res,classroomTopics,booksProof));
+        {questionId,question,owner:phone,video:requestVideo},req,res,classroomTopics,booksProof));
     }
     if (!hasValidRequestShape({
       phone,
@@ -1419,7 +1400,7 @@ export default async function handler(req, res) {
       return await serveTopicPhoto(photo, res);
     }
 
-    if (action === 'getStudyWords') {
+    if (action === 'getStudyWords' || action === 'getStudyWordAudio') {
       if (req.method !== 'POST') return res.status(405).json({error: 'method_not_allowed'});
       const proof = verifySignedToken(accessToken, {phone, deviceId, purpose:'access'});
       if (!proof.ok) return res.status(401).json({error:'unauthorized'});
@@ -1427,7 +1408,23 @@ export default async function handler(req, res) {
       if (proof.payload.role !== "admin" || !isAdminPhone(phone)) {
         return res.status(403).json({error:'admin_forbidden'});
       }
-      const {section, page = 1, query = '', illustrated = false} = getRequestData(req).vocabulary || {};
+      if (!vocabulary || typeof vocabulary !== 'object' || Array.isArray(vocabulary)) {
+        return res.status(400).json({error:'invalid_lesson'});
+      }
+      const {section, page = 1, query = '', illustrated = false, speechToken} = vocabulary;
+      if (action === 'getStudyWordAudio') {
+        if (typeof speechToken !== 'string') return res.status(400).json({error:'invalid_study_word'});
+        // The catalogue can open before any quiz is issued. Authorize only a
+        // word returned to this device by the protected lesson, never free text.
+        const word = verifySignedToken(speechToken, {phone, deviceId, purpose:'study-word-it'});
+        if (!word.ok || !word.payload.spokenIt) return res.status(400).json({error:'invalid_study_word'});
+        const data = await forwardGetAction({action:'getItalianAudio',text:word.payload.spokenIt});
+        if (typeof data?.audio !== 'string' || !data.audio || data.audio.length > 1024 * 1024) {
+          return res.status(503).json({error:'word_audio_unavailable'});
+        }
+        const bytes = Buffer.from(data.audio.replace(/^data:[^,]+,/u, ''), 'base64');
+        return res.status(200).json({audio:data.audio,mimeType:detectQuizAudioMimeType(bytes,'audio/mpeg')});
+      }
       if ((section !== undefined && (typeof section !== 'string' || !/^(?:ch(?:0[1-9]|1\d|2[0-5])|indizi|simili|illustrate|schede)$/.test(section))) ||
           !Number.isSafeInteger(page) || page < 1 || typeof query !== 'string' || query.length > 100 || typeof illustrated !== 'boolean') {
         return res.status(400).json({error:'invalid_lesson'});
@@ -1439,6 +1436,18 @@ export default async function handler(req, res) {
       try {
         const words = await bridge.forward(bridge.vocabulary, {action:'wordLessons', section, page, query, illustrated},
           AbortSignal.any([cancel.signal, AbortSignal.timeout(18000)]));
+        if (section && Array.isArray(words.items)) {
+          for (const item of words.items) {
+            if (typeof item?.it !== 'string') continue;
+            const spokenIt = item.it.normalize('NFC').trim()
+              .replace(/\b(velocit|priorit|citt|visibilit|possibilit|necessit|stabilit|capacit|propriet|validit|unit|localit|facolt)a\b/giu, '$1à')
+              .replace(/\bpiu\b/giu,'più').replace(/\bkm\s*\/\s*h\b/giu,'chilometri orari');
+            if (!spokenIt || spokenIt.length > 180) continue;
+            item.spokenIt = spokenIt;
+            item.speechToken = createSignedToken({phone,deviceId,purpose:'study-word-it',
+              ttlMs:60*60*1000,claims:{spokenIt}}).token;
+          }
+        }
         return res.status(200).json(words);
       } catch (error) {
         // The member was already verified above. A refused service request must
@@ -1549,14 +1558,14 @@ export default async function handler(req, res) {
       if (!isAdmin || !isQuizVideoMaster({phone, deviceId, accessToken:access.accessToken || accessToken})) return res.status(403).json({error:'master_admin_required'});
       res.setHeader('Cache-Control','private, no-store');
       if (action === 'getStudyTopicVideoSources' && !figureVideos.resolveFigureVideoRow(questionId) && !studyTopicVideoRow(questionId)) return res.status(404).json({error:'invalid_study_selection'});
-      return res.status(200).json(await classroom.request(action, {entryId,questionId,video:getRequestData(req).video,owner:normalizePhoneNumber(phone)}, req, res,classroomTopics));
+      return res.status(200).json(await classroom.request(action, {entryId,questionId,video:requestVideo,owner:normalizePhoneNumber(phone)}, req, res,classroomTopics));
     }
     if(req.method==='POST' && (action==='getFigureVideo' || action==='playFigureCut')){
       const proof=verifySignedToken(accessToken,{phone,deviceId,purpose:'access'});
       if(!proof.ok&&!(proof.signatureValid&&proof.error==='token_expired'))return res.status(401).json({error:'unauthorized'});
       const {access}=await requireQuizAudioAccess({phone,deviceId,accessToken});
       res.setHeader('Cache-Control','private, no-store');
-      if (action==='playFigureCut') return await playFigureCut(figure,getRequestData(req).video,req,res);
+      if (action==='playFigureCut') return await playFigureCut(figure,requestVideo,req,res);
       return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
     }
     if (req.method === 'POST' && ['getMagicReels','getReelTheoryVideo','getReelTheoryPart'].includes(action)) {
@@ -1579,7 +1588,7 @@ export default async function handler(req, res) {
         const data = await quizVideo.runRequest({
           action:action === 'getReelTheoryVideo' ? 'getQuizVideo' : 'getTheoryVideoPart',
           row:{id:questionId,mediaType:'theory'}, allowTheoryRead:true,
-          data:getRequestData(req).video, signal
+          data:requestVideo, signal
         });
         return res.status(200).json(data);
       } finally {
@@ -1600,7 +1609,7 @@ export default async function handler(req, res) {
       const row = studyTopicVideoRow(questionId);
       if (!row) return res.status(404).json({error:'invalid_study_selection'});
       try {
-        return await serveQuizVideo({action,row,video:getRequestData(req).video},req,res);
+        return await serveQuizVideo({action,row,video:requestVideo},req,res);
       } catch (error) {
         if (res.destroyed || res.headersSent) { if (!res.writableEnded) res.destroy(); return; }
         throw error;
@@ -1622,7 +1631,7 @@ export default async function handler(req, res) {
       if (topicVideo) {
         const row = studyTopicVideoRow(questionId);
         if (!row) return res.status(404).json({error:'invalid_study_selection'});
-        const result = await serveQuizVideo({action, row, master, owner:normalizePhoneNumber(phone), video:getRequestData(req).video}, req, res);
+        const result = await serveQuizVideo({action, row, master, owner:normalizePhoneNumber(phone), video:requestVideo}, req, res);
         if (result.saved || result.removed) require('../lib/video-archive.cjs').invalidate('studyTopic');
         return res.status(200).json({...result, ...(access.accessToken ? {accessToken:access.accessToken, accessTokenExpiresAt:access.accessTokenExpiresAt} : {})});
       }
@@ -1635,7 +1644,7 @@ export default async function handler(req, res) {
       if (!sourceRow) return res.status(404).json({ error: 'video_question_unavailable' });
       const row = galleryRow || allRead ? sourceRow : normalizeQuestionRow(sourceRow);
       if (getQuizAudioIdentity(row.question, row.figure).quizKey !== getQuizAudioIdentity(question, figure).quizKey) return res.status(409).json({ error: 'video_question_changed' });
-      const result = await serveQuizVideo({ action, row, master, owner: normalizePhoneNumber(phone), video: getRequestData(req).video }, req, res);
+      const result = await serveQuizVideo({ action, row, master, owner: normalizePhoneNumber(phone), video: requestVideo }, req, res);
       if (action !== 'getQuizVideo') {if(figureRow)figureVideos.invalidateFigureVideos();else invalidateGallery();}
       return res.status(200).json({ ...result, ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
     }
@@ -1952,10 +1961,7 @@ export default async function handler(req, res) {
       } catch (error) {
         // Audio is optional: a temporary Neon/R2/catalog issue must not turn
         // every question navigation into a 500 or interrupt the quiz.
-        console.warn("[api/quiz] audio_status_unavailable", {
-          code: error?.message || "unknown",
-          questionId: String(questionId ?? "").slice(0, 80)
-        });
+        console.warn("[api/quiz] audio_status_unavailable", {statusCode:publicApiError(error).statusCode});
         return res.status(200).json({
           ok: true,
           available: false,
@@ -2249,12 +2255,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "invalid_action" });
   } catch (err) {
     const { statusCode, error: publicError } = publicApiError(err);
-    const log = statusCode >= 500 ? console.error : console.warn;
-    log("[api/quiz] server_error", {
-      code: err.message || "server_error",
-      statusCode,
-      details: err.details || null
-    });
+    if (statusCode >= 500) console.error("[api/quiz] request_failed", {statusCode,code:publicError});
     if (statusCode === 503) res.setHeader("Retry-After", "5");
     return res.status(statusCode).json({
       error: publicError

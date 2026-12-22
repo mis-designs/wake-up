@@ -5,6 +5,27 @@ import vm from "node:vm";
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const script = read("script.js");
+test("HTTP errors never create sessions, disclose provider contents or revoke access during an outage", async () => {
+  const requests = [];
+  let response;
+  const client = vm.createContext({
+    AUTH_API: "/api/auth", getCurrentAccessToken: () => "fixture", AbortController, setTimeout, clearTimeout,
+    fetch: async url => { requests.push(url); return response; }
+  });
+  vm.runInContext(script.slice(script.indexOf("async function validateLoginAccess("), script.indexOf("const PROMO_LOGIN_RETRYABLE_ERRORS")), client);
+  vm.runInContext(script.slice(script.indexOf("function getLoginErrorMessage("), script.indexOf("function getOtpErrorMessage(")), client);
+  response = Response.json({success:true, accessToken:"private"}, {status:503});
+  const attempt = await client.requestAuthAction({action:"login"});
+  assert.equal(attempt.success,false);
+  assert.equal(attempt.accessToken,undefined);
+  response = Response.json({error:"expired"}, {status:503});
+  assert.equal((await client.validateLoginAccess("fixture","device")).error,"temporary_error");
+  response = Response.json({error:"device_replaced"}, {status:403});
+  assert.equal((await client.validateLoginAccess("fixture","device")).error,"device_replaced");
+  assert.deepEqual(requests,["/api/auth","/api/getPages","/api/getPages"]);
+  assert.doesNotMatch(client.getLoginErrorMessage("service_unavailable"), /promozionale/);
+  assert.match(client.getLoginErrorMessage("service_unavailable",true), /promozionale/);
+});
 const loginSource = script.slice(script.indexOf("async function login(options = {})"), script.indexOf("function ensureAdminPasswordUI()"));
 
 function fixture(response) {

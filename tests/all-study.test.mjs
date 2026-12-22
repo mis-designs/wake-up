@@ -14,6 +14,7 @@ import { allAudioIdentity, studyChapters, studyPage } from "../lib/all-study.mjs
 
 const phone = "390000111222", deviceId = "fixture-device";
 Object.assign(process.env, {SESSION_SECRET: "study-test-signing", master_admin: "fixture-private-study-master", ADMIN_PHONE_NUMBERS: phone, GAS_ACCESS_URL: "https://fixture.invalid/", GAS_SECRET: "fixture"});
+Object.assign(process.env,{QUIZ_GAS_URL:'https://voice.invalid/',QUIZ_PROXY_SECRET:'fixture'});
 const {default: api} = await import("../api/quiz.js");
 function token(role, verified = false) {
   const payload = {phone, deviceId, purpose: "access", role, exp: Date.now()+600000};
@@ -112,6 +113,30 @@ test("visible questions skip only confirmed absences, including repeated mounts,
   mount({ ...rows[2] });
   await new Promise(setImmediate);
   assert.deepEqual(calls, [0, 1, 2]);
+});
+
+test("Italian word audio is on demand and limited to issued entries on the same admin device", async t=>{
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async url=>{
+    const u=new URL(url);
+    calls.push(u.hostname);
+    if (u.hostname==='www.tmmbooks.eu') return Response.json({items:[{it:'Velocita'},{it:'10 km/h'},{it:'Trova'}]});
+    assert.equal(u.searchParams.get('action'),'getItalianAudio');
+    assert.equal(u.searchParams.get('text'),'Velocità');
+    return Response.json({audio:'SUQzBAAAAAAA'});
+  });
+  const admin=token('admin');
+  const page=await request({action:'getStudyWords',vocabulary:{section:'ch02'}},admin,'POST');
+  assert.deepEqual(page.data.items.map(i=>i.spokenIt),['Velocità','10 chilometri orari','Trova']);
+  const {speechToken}=page.data.items[0];
+  const query={action:'getStudyWordAudio',vocabulary:{speechToken},text:'unrelated'};
+  for(const auth of ['',token('user')])assert.ok([401,403].includes((await request(query,auth,'POST')).code));
+  for(const proof of [null,speechToken+'invalid',admin])assert.equal((await request({...query,vocabulary:{speechToken:proof}},admin,'POST')).code,400);
+  assert.equal((await request({...query,deviceId:'different'},admin,'POST')).code,401);
+  assert.deepEqual(calls,['www.tmmbooks.eu']);
+  const result=await request(query,admin,'POST');
+  assert.equal(result.code,200);assert.equal(result.data.audio,'SUQzBAAAAAAA');
+  assert.deepEqual(calls,['www.tmmbooks.eu','voice.invalid']);
 });
 
 test("a refusal from the vocabulary service is retriable and cannot return private content", async t => {

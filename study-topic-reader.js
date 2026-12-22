@@ -142,9 +142,13 @@
       current = null;
     }
     lifetime.addEventListener("abort", stop, {once:true});
+    const enabled = () => window.MagicQuizPreferences?.enabled("animations") !== false;
+    window.addEventListener("magic-quiz-preferences", () => {
+      if (!enabled()) stop();
+    }, {signal:lifetime});
     function show(card,preview) {
       stop();
-      if (!preview || lifetime.aborted || reduced.matches || document.hidden) return;
+      if (!preview || !enabled() || lifetime.aborted || reduced.matches || document.hidden) return;
       const owner = current = new AbortController();
       const {signal} = owner;
       const cancel = () => owner.abort();
@@ -198,7 +202,7 @@
           } else if (!access.active()) return cancel();
           const gap = kind === "rain" || kind === "snow" ? 0 : 56;
           if (card.getBoundingClientRect().top < dock.getBoundingClientRect().bottom + gap) return cancel();
-          artwork ??= import("./quiz-moments.js?v=3-valley");
+          artwork ??= import("./quiz-moments.js?v=4-replay");
           const {playRowMoment} = await artwork;
           if (signal.aborted || !access.active()) return cancel();
           clearTimeout(timeout);

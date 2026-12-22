@@ -49,6 +49,21 @@ function setup(preview={active:()=>true,signal:new AbortController().signal,scen
   };
 }
 
+test("switching off during a crossing or the repeat delay cancels both animation and wake-up",async()=>{
+  for (const inDelay of [false,true]) {
+    let enabled=false,wakes=0;
+    const q=setup({active:()=>true,signal:new AbortController().signal,sceneFor,output:()=>wakes++});
+    q.window.MagicQuizPreferences={enabled:()=>enabled};
+    q.open("animali selvatici");await q.tick();
+    assert.equal(q.loads(),0);
+    enabled=true;q.open("animali selvatici");await q.tick();
+    if (inDelay) q.plays[0].complete();
+    enabled=false;q.window.dispatchEvent(new Event('magic-quiz-preferences'));
+    assert.ok(q.plays[0].signal.aborted);
+    await q.tick(32000);
+    assert.equal(q.plays.length,1);assert.equal(q.pending(),0);assert.equal(wakes,0);
+  }
+});
 test("study drawings require a live effects grant",async()=>{
   for (const role of [null,Promise.resolve(undefined),{active:()=>false}]) {
     const q=setup(role);

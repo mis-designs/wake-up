@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fetchUpstream, fetchUpstreamJson, publicApiError, withOperationalTimeout } from "../api/upstream-fetch.mjs";
+import { fetchServiceJson, fetchUpstream, fetchUpstreamJson, publicApiError, withOperationalTimeout } from "../api/upstream-fetch.mjs";
 
 test("public API errors do not expose upstream service names or internal details", () => {
+  assert.deepEqual(publicApiError({statusCode:400,message:"bad_device"}), {statusCode:400,error:"bad_device"});
+  assert.deepEqual(publicApiError({statusCode:400,message:"Invalid input: fixture@example.test"}), {statusCode:400,error:"invalid_request"});
   const internal = new Error("private_database_timeout");
   internal.statusCode = 503;
   internal.details = { service: "private_database", upstreamStatus: 502 };
@@ -87,13 +89,31 @@ test("fetchUpstreamJson returns parsed JSON and clears its timer on success", as
 });
 
 test("fetchUpstreamJson preserves 429 headers without waiting for a JSON error body", async t => {
-  t.mock.method(globalThis, "fetch", async () => ({
-    status: 429, ok: false, headers: new Headers({ "Retry-After": "15" }),
-    json() { throw new Error("error bodies must not be parsed"); }
-  }));
+  let signal;
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    signal = options.signal;
+    return {
+      status: 429, ok: false, headers: new Headers({ "Retry-After": "15" }),
+      json() { throw new Error("error bodies must not be parsed"); }
+    };
+  });
   const { response, data } = await fetchUpstreamJson("https://example.test");
   assert.equal(response.headers.get("Retry-After"), "15");
   assert.equal(data, null);
+  assert.equal(signal.aborted, true);
+});
+
+test("quiz and trial media use a single request and discard provider error documents", async t => {
+  let next;
+  const backend = t.mock.method(globalThis, "fetch", async () => next);
+  const load = () => fetchServiceJson("https://media.test", {}, {service:"audio"});
+  next = Response.json({audio:"fixture"});
+  assert.deepEqual(await load(),{audio:"fixture"});
+  for (const bad of [Response.json({audio:"private"},{status:403}), Response.json(null), Response.json("error")]) {
+    next = bad;
+    await assert.rejects(load(), e => e.statusCode === 503 && e.message === "audio_unavailable");
+  }
+  assert.equal(backend.mock.callCount(),4);
 });
 
 test("invalid upstream JSON fails safely and cleans up the deadline", async t => {

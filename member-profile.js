@@ -68,6 +68,40 @@
   }
 
   const root=document.documentElement;
+  // Two display choices per member on this device. No account data in the value.
+  let preferenceKey = '', preferences = {};
+  const enabled = name => preferences[name] !== false;
+  window.MagicQuizPreferences = Object.freeze({enabled});
+  function preferenceId(owner) {
+    let id = 2166136261;
+    for (const c of owner) id = Math.imul(id ^ c.charCodeAt(0), 16777619);
+    return 'magic.quiz.prefs.' + (id >>> 0).toString(36);
+  }
+  function syncPreferences(key, refresh=false) {
+    const next = key ? preferenceId(key) : '';
+    if (next === preferenceKey && !refresh) return;
+    preferenceKey = next;
+    preferences = {};
+    try {
+      const saved = next && JSON.parse(localStorage.getItem(next));
+      if (saved) preferences = {animations:saved.animations !== false, images:saved.images !== false};
+    } catch { /* Private storage may be unavailable. */ }
+    applyPreferences();
+  }
+  function applyPreferences() {
+    root.toggleAttribute('data-quiz-plain-words', !enabled('images'));
+    for (const button of surface.querySelectorAll('[data-preference]')) {
+      button.setAttribute('aria-checked', String(enabled(button.dataset.preference)));
+    }
+    window.dispatchEvent(new Event('magic-quiz-preferences'));
+  }
+  function togglePreference(name) {
+    if (!preferenceKey || !['animations','images'].includes(name)) return;
+    preferences[name] = !enabled(name);
+    try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)); }
+    catch { /* Keep this choice for the current page. */ }
+    applyPreferences();
+  }
   const style=document.createElement('style');
   style.textContent=`
 @font-face{font-family:AccountExo;src:url('/assets/fonts/exo2/exo2.woff2') format('woff2');font-weight:100 900}
@@ -157,6 +191,26 @@ svg{display:block;flex-shrink:0}
 .until .ico{width:4.6cqw;height:4.6cqw;margin-top:-.2cqw}
 .until b{font-family:AccountExo,sans-serif;font-weight:650;letter-spacing:.01em;font-size:4.2cqw}
 .profile-actions:empty{display:none}
+.choices{background:#ffffffef;border:1px solid #dce8e4;border-radius:20px;box-shadow:0 6px 22px -12px #17424b2b;overflow:hidden}
+.choice{--tone:#007660;--light:#e2f6ef;--end:#11a27c;display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;padding:14px;position:relative}
+.choice[data-preference=images]{--tone:#7042af;--light:#f2ecfc;--end:#9862da}
+.choice+.choice:before{content:"";position:absolute;inset:0 15px auto 64px;height:1px;background:var(--line)}
+.choice .symbol{display:grid;place-items:center;aspect-ratio:1;border-radius:13px;background:var(--light);color:var(--tone)}
+.choice .ico{width:24px;height:24px;stroke-width:1.9}
+.choice strong{display:block;font-weight:650;font-size:15px;line-height:1.23}
+.choice small{display:block;font-size:15px;line-height:1.3;color:var(--sub);margin-top:3px}
+.track{position:relative;width:58px;height:30px;border-radius:20px;background:linear-gradient(115deg,var(--tone),var(--end));box-shadow:inset 0 1px 3px #0001}
+.track:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:white;box-shadow:0 1px 4px #0004;transform:translateX(28px)}
+.track:before{content:"ON";color:white;font:700 11px/30px AccountExo,sans-serif;margin-left:9px}
+.choice[aria-checked=false] .symbol{background:#eff0f2;color:#596068}
+.choice[aria-checked=false] .track{background:#434950}
+.choice[aria-checked=false] .track:after{transform:none}
+.choice[aria-checked=false] .track:before{content:"OFF";margin-left:31px}
+.choice:focus-visible{outline:2px solid var(--tone);outline-offset:-4px;border-radius:16px}
+@media(hover:hover){.choice:hover{background:#f8fafb}}
+@media(prefers-reduced-motion:no-preference){.track:after{transition:transform .19s ease-out}.symbol{transition:color .18s,background .18s}}
+@media(forced-colors:active){.track{border:1px solid ButtonText}.track:after{background:ButtonText}}
+@container magic (max-width:375px){.choice{grid-template-columns:32px 1fr auto;padding:12px 10px;gap:8px}.choice strong,.choice small{font-size:14px}.choice+.choice:before{left:50px}}
 .primary{display:flex;align-items:center;justify-content:center;min-height:57px;padding:12px 19px;gap:10px;width:100%;color:white;background:linear-gradient(120deg,#0b7158,#055540);border-radius:17px;font-size:20px;font-weight:700;line-height:1.4;box-shadow:0 9px 20px -9px #0a644e68,inset 0 1px 1px #fff3;transition:box-shadow .16s,background .16s}
 .primary:hover{box-shadow:0 8px 26px -9px #004a3477;background:#005841}
 .primary[disabled]{background:#e8f0ed;box-shadow:none;color:#60746e;cursor:not-allowed}
@@ -230,6 +284,8 @@ svg{display:block;flex-shrink:0}
   const dialog=ui.querySelector('dialog');
   const warning=ui.querySelector('#warning');
   const icons={
+    runner:'<path d="M1.5 9H5M1 12.5h2.5M7 10l2.8-3.1 4.1.9 2.4 4 4.7-.7M14 8l-3.6 6 4.9 1.9 1.6 5M10.4 14l-2.8 4.5-5 .3"/><circle cx="16.3" cy="4" r="1.9"/>',
+    picture:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-4 3 2 5-6 4 4"/>',
   "arrow": "<path d=\"M3 12h17m-7-7 7 7-7 7\"/>",
   "back": "<path d=\"M7.5 6 3 10.5 7.5 15M4 10.5h11.25q5 0 5 5.5v1.5\"/>",
   "user": "<circle cx=\"12\" cy=\"7.5\" r=\"4.25\"/><path d=\"M4.6 21a7.4 7.6 0 0 1 14.8 0\"/>",
@@ -249,6 +305,11 @@ svg{display:block;flex-shrink:0}
   const trigger=document.getElementById('profileBtn');
   const header=name=>'<header class="header"><div class="top"><button type="button" class="back" aria-label="Indietro">'+icon('back')+'</button><h1 id="accountTitle" tabindex="-1">'+name+'</h1></div></header>';
   const motion=()=>document.querySelector('#profilePanel .native-motion-toggle');
+  function choice(name, symbol, label, bnLabel) {
+    return '<button class="choice" type="button" role="switch" aria-checked="'+enabled(name)+'" data-preference="'+name+'">'+
+      '<span class="symbol">'+icon(symbol)+'</span><span><strong>'+label+'</strong><small lang="bn">'+bnLabel+'</small></span>'+
+      '<span class="track" aria-hidden="true"></span></button>';
+  }
   function profile({display,admin,info}){
     const {unknown,unlimited,expired,days}=info;
     const title=unlimited?(admin||'সীমাহীন'):unknown?'মেয়াদ যাচাই করুন':expired?'মেয়াদ শেষ':days===0?'আজই শেষ দিন':'<b>'+bn(days)+'</b> দিন বাকি';
@@ -260,7 +321,10 @@ svg{display:block;flex-shrink:0}
       '<div class="pass '+(expired||unknown?'expired':'')+'"><div class="pass-core"><div class="pass-art"></div>'+lines+
       '<div class="passtop"><span class="brand">Magic Book</span><span class="state">'+state+'</span></div>'+
       '<div class="leftcount '+(days>0?'':'phrase')+'" lang="'+(unlimited&&admin?'it':'bn')+'">'+title+'</div><div class="until" lang="bn">'+detail+'</div></div></div>'+
-      '<div class="profile-actions">'+action+(motion()?'<button class="motion"></button>':'')+'</div></div>'+
+      '<div class="profile-actions">'+action+'<div class="choices" role="group" aria-label="Preferenze quiz">'+
+      choice('animations','runner','Animazioni quiz','কুইজের অ্যানিমেশন')+
+      choice('images','picture','Evidenzia parole con immagini','ছবিযুক্ত শব্দ রঙিন দেখান')+
+      '</div>'+(motion()?'<button class="motion"></button>':'')+'</div></div>'+
       '<footer class="profile-footer"><button type="button" class="logout" lang="en">'+icon('logout')+'Log out</button>'+foot+'</footer></div></main>';
   }
   function plans(){
@@ -272,7 +336,7 @@ svg{display:block;flex-shrink:0}
   function syncMotion(){
     const button=surface.querySelector('.motion');
     if (!button || !motion()) return;
-    button.textContent=motion().textContent;
+    button.textContent=motion().getAttribute('aria-pressed')==='true' ? 'Attiva movimento della Home' : 'Disattiva movimento della Home';
     button.setAttribute('aria-pressed',motion().getAttribute('aria-pressed'));
   }
   function paint(user,next){
@@ -293,6 +357,7 @@ svg{display:block;flex-shrink:0}
   }
   function reset(){
     clearTimeout(timer);
+    syncPreferences('');
     owner='';
     close();
     warning.replaceChildren();
@@ -303,6 +368,7 @@ svg{display:block;flex-shrink:0}
     const user=account();
     if (!user || (owner && owner!==user.key)) {reset();return;}
     owner=user.key;
+    syncPreferences(owner);
     const {days}=user.info;
     const enabled=main ? document.body.classList.contains('app-mode') && !document.body.classList.contains('guest-trial-mode') :
       !document.body.classList.contains('study-trial-mode');
@@ -326,6 +392,7 @@ svg{display:block;flex-shrink:0}
     const user=account();
     if(!user || (owner && user.key!==owner) || dialog.open)return;
     owner=user.key;
+    syncPreferences(owner);
     if(!direct) push('profile');
     else history.replaceState({...history.state,memberProfile:'profile',profilePushed:false},'',location.href);
     root.setAttribute('data-member-profile-open','');
@@ -390,6 +457,7 @@ svg{display:block;flex-shrink:0}
       }
       return;
     }
+    if(button.matches('[data-preference]'))return togglePreference(button.dataset.preference);
     if(button.matches('.motion')){motion()?.click();syncMotion();return;}
     if(button.matches('[data-retry]'))return retry(button);
     if(!Number.isInteger(user.info.days)){paint(user,'profile');return;}
@@ -407,6 +475,7 @@ svg{display:block;flex-shrink:0}
 
   window.MagicMemberProfile=Object.freeze({open,sync,reset,isOpen:()=>dialog.open});
   window.addEventListener('storage',e=>{
+    if(e.key===preferenceKey)syncPreferences(owner,true);
     if(!e.key || ['user_session','session','phone','loggedIn','expiry','accessToken'].includes(e.key))sync();
   });
   document.addEventListener('visibilitychange',()=>{
@@ -414,7 +483,10 @@ svg{display:block;flex-shrink:0}
     else sync();
   });
   window.addEventListener('pagehide',()=>{clearTimeout(timer);controller?.abort();});
-  window.addEventListener('pageshow',sync);
+  window.addEventListener('pageshow',event=>{
+    sync();
+    if(event.persisted && owner)syncPreferences(owner,true);
+  });
   if(main)new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
   sync();
 })();

@@ -1,4 +1,4 @@
-import { animalSceneFor, bindEffects } from "./quiz-effects.mjs?v=1-animals";
+import { animalSceneFor, bindEffects } from "./quiz-effects.mjs?v=2-preferences";
 
 const labels = { all: "Quiz Book", magic: "Magic Book", bank: "QuizBank" };
 const cleanId = value => /^[\w-]{1,100}$/.test(String(value ?? "")) && !Object.hasOwn(Object.prototype, value);

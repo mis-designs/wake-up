@@ -1,7 +1,7 @@
-const CACHE_NAME = "magicbook-pwa-v470-animal-crossings";
+const CACHE_NAME = "magicbook-pwa-v472-public-cache";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
-  "/member-profile.js?v=1-renewal",
+  "/member-profile.js?v=2-preferences",
   "/member-library.js?v=1",
   "/home-library-preview.css?v=16-book-taps",
   "/success-book.css?v=3-centered",
@@ -168,28 +168,28 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder&paint=1",
   "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261220-profile",
+  "/script.js?v=20261221-private",
   "/study-quiz.html",
-  "/study-word-reader.js?v=3-recall",
-  "/study-word-reader.css?v=2-recall",
+  "/study-word-reader.js?v=4-voice",
+  "/study-word-reader.css?v=3-voice",
   "/icons/word-lessons-italian-audio.svg",
   "/study-quiz.css?v=64-study-tools",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/italian_audio.svg",
   "/study-topic-reader.css?v=21-soft-dock",
-  "/study-topic-reader.js?v=16-valley",
+  "/study-topic-reader.js?v=17-preferences",
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=4-bn",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=107-study-admin&art=2e0d6787e201&moments=4",
+  "/study-quiz.js?v=107-study-admin&art=2e0d6787e201&moments=5",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight-paths1",
   "/figure-study-catalog.mjs?v=2",
   "/figure-study-data.mjs?v=2",
   "/figure-study-notes.mjs?v=1",
   "/quiz-audio-identity.js?v=2-live-catalog-reconcile",
-  "/quiz.js?v=20261219-admin-dot&index=1&local=1&paint=1&moments=4",
+  "/quiz.js?v=20261219-admin-dot&index=1&local=1&paint=1&moments=5",
   "/icons/help-ascolta.webp",
   "/icons/help-ascolta-still.webp",
   "/icons/help-bangla-flag.webp",
@@ -197,8 +197,8 @@ const STATIC_ASSETS = [
   "/quiz-help.js?v=20261219-words&reading=2",
   "/quiz-surface.css?v=2-start",
   "/quiz-workspace.css?v=1-allbooks",
-  "/quiz-live.css?v=6-verdict",
-  "/quiz-workspace.js?v=7-valley",
+  "/quiz-live.css?v=7-preferences",
+  "/quiz-workspace.js?v=8-replay",
   "/quiz-word-labels.js?v=1",
   "/quiz-illustrations.js?v=1",
   "/patenteGlossaryResolver.js?v=1.0.0",
@@ -231,21 +231,30 @@ const STATIC_ASSETS = [
   "/assets/fonts/ekushey-lal-sabuj/ekushey-lal-sabuj-regular.woff2?v=1"
 ];
 
-// Only explicitly versioned, bundled public files are immutable for a release.
-// HTML, APIs, manifests, mutable images and explicit reload/no-store requests
-// keep their existing network-first behavior.
-const VERSIONED_STATIC_ASSETS = new Set(STATIC_ASSETS.filter(asset => {
-  const url = new URL(asset, self.location.origin);
-  return url.searchParams.has("v") && /\.(?:js|mjs|css|woff2?|ttf|png|jpe?g|svg|webp|gif)$/i.test(url.pathname);
-}));
-function reusableStaticResponse(response) {
-  return response?.ok && !/\b(?:private|no-store)\b/i.test(response.headers.get("Cache-Control") || "");
+// Cache Storage does not enforce HTTP caching directives. Only public, bundled
+// resources with an exact manifest URL may be read, written or migrated.
+const PUBLIC_FILES = new Set(STATIC_ASSETS.filter(asset =>
+  /\.(?:js|mjs|css|woff2?|ttf|png|jpe?g|svg|webp|gif)$/i.test(new URL(asset, self.location.origin).pathname)));
+const VERSIONED_STATIC_ASSETS = new Set([...PUBLIC_FILES].filter(asset =>
+  new URL(asset, self.location.origin).searchParams.has("v")));
+function bypassStorage(request) {
+  return ["no-store","no-cache","reload"].includes(request.cache) ||
+    ["Authorization","X-Quiz-Session","Range"].some(name => request.headers.has(name)) ||
+    /\b(no-store|no-cache)\b/i.test(request.headers.get("Cache-Control") || "");
+}
+function reusableStaticResponse(response, asset) {
+  if (response?.status !== 200 || response.redirected) return false;
+  if (response.url && response.url !== new URL(asset, self.location.origin).href) return false;
+  const h = response.headers;
+  return !/\b(private|no-store|no-cache)\b/i.test(h.get("Cache-Control") || "")
+    && !/(?:^|,)\s*(?:\*|authorization|cookie|x-quiz-session)\s*(?:,|$)/i.test(h.get("Vary") || "")
+    && !/^(?:text\/html|application\/(?:json|xhtml\+xml))\b/i.test(h.get("Content-Type") || "")
+    && !h.has("Content-Range") && !h.has("Set-Cookie");
 }
 
-// The full manifest is a cache allowlist, not a download queue. Only the public
-// entry shell is installed up front. Other resources are cached as they are used.
+// The browser already loaded the no-store document. Do not fetch it again.
 const ENTRY_PATHS = new Set([
-  "/index.html", "/app-routes.js", "/android-webview-mode.js", "/account-role.js",
+  "/app-routes.js", "/android-webview-mode.js", "/account-role.js",
   "/app-popup.js", "/screen-protection.js", "/screen-protection.css",
   "/script.js", "/style.css", "/assets/daisyui.css", "/mobile-experience.css",
   "/loading-ui.js", "/loading-ui.css", "/login-experience.css", "/welcome-page.css"
@@ -254,34 +263,47 @@ const ENTRY_PATHS = new Set([
 async function installStaticAssets() {
   const cache = await caches.open(CACHE_NAME);
   const previous = (await caches.keys()).filter(key => key.startsWith("magicbook-pwa-") && key !== CACHE_NAME);
-  const warm = await Promise.all(previous.map(key => caches.open(key)));
-  const entries = STATIC_ASSETS.filter(asset => ENTRY_PATHS.has(asset.split("?")[0]));
+  const warm = new Map();
+  for (const key of previous) {
+    try {
+      const oldCache = await caches.open(key);
+      for (const request of await oldCache.keys()) {
+        const url = new URL(request.url);
+        const asset = url.pathname + url.search;
+        if (url.origin === self.location.origin && VERSIONED_STATIC_ASSETS.has(asset) &&
+            !bypassStorage(request) && !warm.has(asset)) warm.set(asset,oldCache);
+      }
+    } catch { /* An unavailable old cache cannot block the new release. */ }
+  }
+  const entries = [...PUBLIC_FILES].filter(asset => ENTRY_PATHS.has(asset.split("?")[0]));
   const copy = async asset => {
-    if (VERSIONED_STATIC_ASSETS.has(asset)) {
-      for (const oldCache of warm) {
+    const oldCache = warm.get(asset);
+    if (oldCache) {
+      try {
         const saved = await oldCache.match(asset);
-        if (reusableStaticResponse(saved)) {
+        if (reusableStaticResponse(saved, asset)) {
           await cache.put(asset, saved);
           return;
         }
-      }
+      } catch { /* Fetch entry files normally when migration fails. */ }
     }
-    if (ENTRY_PATHS.has(asset.split("?")[0])) await cache.add(asset);
+    if (!ENTRY_PATHS.has(asset.split("?")[0])) return;
+    const fresh = await fetch(asset);
+    if (reusableStaticResponse(fresh, asset)) await cache.put(asset, fresh);
   };
-  // Limit concurrent requests, and never fetch optional assets to migrate a cache.
   for (let i = 0; i < entries.length; i += 3) {
     await Promise.allSettled(entries.slice(i, i + 3).map(copy));
   }
-  if (warm.length) {
-    const optional = [...VERSIONED_STATIC_ASSETS].filter(asset => !ENTRY_PATHS.has(asset.split("?")[0]));
-    await Promise.allSettled(optional.map(copy));
+  // Inspect only URLs actually present. Keep the memory footprint bounded
+  // even when a previous installation contains hundreds of public images.
+  const available = [...warm.keys()].filter(asset => !ENTRY_PATHS.has(asset.split("?")[0]));
+  for (let i = 0; i < available.length; i += 6) {
+    await Promise.allSettled(available.slice(i, i + 6).map(copy));
   }
 }
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    installStaticAssets().catch(() => {})
-  );
+  event.waitUntil(installStaticAssets().catch(() => {}));
   self.skipWaiting();
 });
 
@@ -296,84 +318,62 @@ self.addEventListener("activate", event => {
   self.clients.claim();
 });
 
+// Never re-open a previous user's page on a failed navigation. This response
+// contains no account data, URL interpolation or dependencies on the network.
+function offlinePage() {
+  return new Response(`<!doctype html><html lang="it"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Magic Book · Connessione</title>
+    <style>body{display:grid;place-items:center;min-height:100svh;margin:0;text-align:center;background:#f4faf7;color:#123e34;font:16px/1.5 system-ui,sans-serif}
+    main{max-width:23em;padding:24px}strong{letter-spacing:.15em}h1{font-size:1.55em}a{display:block;margin:24px auto;padding:13px;border-radius:14px;color:#fff;background:#07634d;font-weight:650;text-decoration:none}</style>
+    <main><strong>MAGIC BOOK</strong><h1>Connessione interrotta</h1>
+    <p>Controlla la rete e riprova.</p><p lang="bn">ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</p>
+    <a href="">Riprova · <span lang="bn">আবার চেষ্টা করুন</span></a></main>
+    <script>addEventListener("online",()=>location.reload(),{once:true})</script></html>`, {
+    status:503,
+    headers:{
+      "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "Referrer-Policy":"no-referrer",
+      "Content-Security-Policy":"default-src 'none'; script-src 'sha256-f+Im3F4BDl8Iep+E++XvuZw/VTakbC7LtbflgjJ6T1g='; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    }
+  });
+}
+
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
-
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
-
-  if (url.origin === self.location.origin && request.mode !== "navigate"
-    && !["reload", "no-store", "no-cache"].includes(request.cache)
-    && !request.headers.has("Authorization")
-    && VERSIONED_STATIC_ASSETS.has(url.pathname + url.search)) {
-    event.respondWith((async () => {
-      let cache;
-      let saved;
-      try {
-        cache = await caches.open(CACHE_NAME);
-        saved = await cache.match(request);
-      } catch (_) { /* Private mode/quota errors must not prevent an online load. */ }
-      if (reusableStaticResponse(saved)) return saved;
-      const response = await fetch(request);
-      if (cache && reusableStaticResponse(response)) {
-        event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
-      }
-      return response;
-    })());
+  if (request.mode === "navigate") {
+    if (url.pathname === "/index.html" || url.pathname === "/quiz.html") {
+      event.respondWith(Response.redirect(self.location.origin + "/", 302));
+      return;
+    }
+    // Preserve the server's status and Permissions-Policy, including admin recording.
+    event.respondWith(fetch(request, {cache:"no-store"}).catch(offlinePage));
     return;
   }
 
-  if (request.mode === "navigate" && (url.pathname === "/index.html" || url.pathname === "/quiz.html")) {
-    event.respondWith(Response.redirect("/", 302));
-    return;
-  }
-
-  const route = url.pathname;
-  const fallbackPage = /^\/(?:quiz-book|quizbank)\/.+\/quiz$/.test(route) || /^\/quiz-book\/quiz(?:\/|$)/.test(route) || route==='/quizbank/quiz'
-    ? "/quiz.html"
-    : /^\/quizbank\//.test(route) ? "/quizbank.html"
-    : route==='/quiz-book' ? "/index.html"
-    : /^\/(?:quiz-book\/|magic-book\/studia(?:\/|$)|studia(?:\/|$)|video(?:\/|$)|figure(?:\/|$))/.test(route)
-    ? "/study-quiz.html"
-    : route==='/admin/aula' || route==='/aula' ? '/aula.html'
-    : url.pathname === "/quizbank" || url.pathname === "/quizbank.html"
-    ? "/quizbank.html"
-    : url.pathname.startsWith("/privacypolicy")
-    ? "/privacypolicy.html"
-    : url.pathname.startsWith("/libreria-font")
-      ? "/libreria-font.html"
-    : url.pathname.startsWith("/studia-quiz")
-      ? "/study-quiz.html"
-      : url.pathname.startsWith("/quiz")
-        ? "/quiz.html"
-        : "/index.html";
-
-  // The admin recorder must always receive the current Permissions-Policy
-  // header. Never serve or store an older cached copy of this page.
-  if (/^\/admin\/audio(?:\/|$)/.test(url.pathname) || url.pathname === "/aggiungi-spiegazioni" || url.pathname === "/aggiungi-spiegazioni.html") {
-    event.respondWith(fetch(request, { cache: "no-store" }));
-    return;
-  }
-
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (request.mode === "navigate" && !response.ok) {
-          return caches.match(fallbackPage)
-            .then(cached => cached || response);
-        }
-
-        if (url.origin === self.location.origin && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
-        }
-        return response;
-      })
-      .catch(() => {
-        if (request.mode === "navigate") {
-          return caches.match(fallbackPage).then(cached => cached || Response.error());
-        }
-        return caches.match(request).then(cached => cached || Response.error());
-      })
-  );
+  const asset = url.pathname + url.search;
+  if (!PUBLIC_FILES.has(asset) || bypassStorage(request)) return;
+  event.respondWith((async () => {
+    let cache, saved;
+    try {
+      cache = await caches.open(CACHE_NAME);
+      saved = await cache.match(request);
+    } catch { /* Quota errors must not block an online load. */ }
+    const usable = reusableStaticResponse(saved,asset);
+    if (usable && VERSIONED_STATIC_ASSETS.has(asset)) return saved;
+    let response;
+    try { response = await fetch(request); }
+    catch (error) {
+      if (usable) return saved;
+      throw error;
+    }
+    if (cache && reusableStaticResponse(response,asset)) {
+      const copy = response.clone();
+      event.waitUntil(cache.put(request,copy).catch(()=>{}));
+    } else if (cache && saved) {
+      event.waitUntil(cache.delete(request).catch(()=>{}));
+    }
+    return response;
+  })());
 });

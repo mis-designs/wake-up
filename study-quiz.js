@@ -346,6 +346,13 @@
       syncWordEntries();
       showToast(status === 401 ? "Sessione scaduta. Accedi di nuovo per aprire le parole."
         : "Impara parole è riservato agli amministratori.");
+    }, {
+      request: (speechToken, signal) => fetch(API, {
+        method:"POST", headers:authHeaders({json:true}), cache:"no-store", signal,
+        body:JSON.stringify({action:"getStudyWordAudio", phone:session.phone, deviceId:session.deviceId,
+          vocabulary:{speechToken}})
+      }),
+      audioUrl: base64AudioUrl
     });
   function studyAdmin() {
     const current = getSession();
@@ -978,8 +985,8 @@
           identity:()=>ownRequest === loadRequestId ? studyVideoIdentity() : ''
         };
         driveReady = animals
-          ? import('/quiz-effects.mjs?v=1-animals').then(ui=>ui.startAnimals(readerSession)).catch(()=>{})
-          : import('/master-drive.mjs?v=5-animals').then(ui=>ui.startReader({
+          ? import('/quiz-effects.mjs?v=2-preferences').then(ui=>ui.startAnimals(readerSession)).catch(()=>{})
+          : import('/master-drive.mjs?v=6-preferences').then(ui=>ui.startReader({
           ...readerSession, approval:data.masterDrive, quizMoments:data.quizMoments
         }, {
           bank:allStudy ? 'all' : QUIZBANK_MODE ? 'bank' : 'magic', ch:chapter,

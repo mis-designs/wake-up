@@ -114,6 +114,29 @@ test('quiz session refresh preserves current roles and downgrades removed admini
     assert.equal(res.headers['vercel-cdn-cache-control'], 'no-store');
   }
 });
+test('lesson audio only requests a word issued to the current account and reuses concurrent reads',async t=>{
+  const media = t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(new URL(url).searchParams.get('text'),'Velocità');
+    return Response.json({audio:'SUQzAAAA'});
+  });
+  const speechToken = sign({phone,deviceId,purpose:'study-word-it',spokenIt:'Velocità',exp:Date.now()+60000});
+  const play = {action:'getStudyWordAudio', ...session(), vocabulary:{speechToken}};
+  for (const [options,code] of [
+    [{...session(phone,'user')},403], [{...session(removedPhone)},403],
+    [{accessToken:''},401], [{vocabulary:[]},400], [{vocabulary:{speechToken:[speechToken]}},400],
+    [{vocabulary:{speechToken:play.accessToken}},400]
+  ]) {
+    assert.equal((await call(quiz,{...play,...options})).code,code);
+  }
+  assert.equal(media.mock.callCount(),0);
+  const results = await Promise.all([call(quiz,play),call(quiz,JSON.stringify(play))]);
+  for(const res of results){
+    assert.equal(res.code,200);
+    assert.equal(res.body.audio,'SUQzAAAA');
+    assert.match(res.headers['cache-control'],/no-store/);
+  }
+  assert.equal(media.mock.callCount(),1);
+});
 test('malformed and oversized JSON is rejected before contacting any service', async t => {
   t.mock.method(globalThis, 'fetch', async () => { assert.fail('invalid body contacted upstream'); });
   for (const handler of [admin, auth, pages]) {

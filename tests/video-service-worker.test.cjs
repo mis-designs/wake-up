@@ -14,7 +14,11 @@ test('worker leaves external media/fonts, signed PUTs and authenticated APIs to 
   const run = worker();
   for (const [url, method] of [['https://fonts.googleapis.com/css2', 'GET'], ['https://banglawebfonts.pages.dev/css/tiro-bangla.css', 'GET'], ['https://bucket.account.r2.cloudflarestorage.com/video.mp4', 'GET'], ['https://bucket.account.r2.cloudflarestorage.com/video.mp4', 'PUT'], ['https://qa.local/api/quiz?action=getQuizVideo', 'GET'], ['https://qa.local/api/quiz', 'POST']]) assert.equal((await run(url, method)).intercepted, false);
 });
-test('uncached offline navigation returns an error Response instead of undefined', async () => {
+test('uncached offline navigation returns the private-data-free retry page', async () => {
   const result = await worker()('https://qa.local/quiz', 'GET', 'navigate');
-  assert.equal(result.intercepted, true); assert.ok(result.response instanceof Response); assert.equal(result.response.type, 'error');
+  assert.equal(result.intercepted, true);
+  assert.ok(result.response instanceof Response);
+  assert.equal(result.response.status, 503);
+  assert.equal(result.response.headers.get('Cache-Control'), 'no-store');
+  assert.match(await result.response.text(), /Riprova/);
 });

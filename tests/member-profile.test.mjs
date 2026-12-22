@@ -41,12 +41,39 @@ test('Contact is opt-in and uses the selected Bangla package and current remaini
     assert.match(draft({days:0},plan),/আজ/);
     assert.match(draft({expired:true,days:-1},plan),/শেষ হয়ে গেছে/);
   }
-  assert.doesNotMatch(source,/\bfetch\(|localStorage\.setItem/);
+  assert.doesNotMatch(source,/\bfetch\(/);
+  assert.deepEqual(source.match(/localStorage\.setItem\(.+?\);/g),['localStorage.setItem(preferenceKey, JSON.stringify(preferences));']);
   assert.equal(source.match(/window\.open\(/g)?.length,1);
   assert.match(source,/button\.matches\('\.p-cta'\) && plan/);
 });
+test('switches are independent, per device and member, and default on',()=>{
+  const stored=new Map(),events=[],attributes=new Map();
+  const localStorage={getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)};
+  const window={dispatchEvent:e=>events.push(e.type)};
+  const code=source.slice(source.indexOf('let preferenceKey'),source.indexOf('const style=document'));
+  const {syncPreferences:sync,togglePreference:toggle,enabled}=vm.runInNewContext(
+    code+';({syncPreferences,togglePreference,enabled})',
+    {localStorage,window,Event,surface:{querySelectorAll:()=>[]},root:{toggleAttribute:(attr,v)=>attributes.set(attr,v)}});
+  const a='member-a/device-1';
+  sync(a);
+  assert.ok(enabled('animations') && enabled('images'));
+  toggle('images');
+  assert.ok(enabled('animations') && !enabled('images'));
+  assert.equal(attributes.get('data-quiz-plain-words'),true);
+  toggle('animations');
+  assert.equal(stored.size,1);
+  assert.ok(!JSON.stringify([...stored]).includes(a));
+  for (const other of ['member-b/device-1','member-a/device-2','']) {
+    sync(other);assert.ok(enabled('animations') && enabled('images'));
+  }
+  sync(a);assert.ok(!enabled('animations') && !enabled('images'));
+  assert.ok(events.every(e=>e==='magic-quiz-preferences'));
+  stored.clear();sync(a,true);assert.ok(enabled('animations') && enabled('images'));
+  localStorage.setItem=()=>{throw Error('blocked');};
+  toggle('animations');assert.equal(enabled('animations'),false);
+});
 test('Member-only activation and versioned files on all four entry points',()=>{
-  const src='/member-profile.js?v=1-renewal';
+  const src='/member-profile.js?v=2-preferences';
   for(const file of ['quiz.html','quizbank.html','study-quiz.html','index.html','service-worker.js']){
     assert.equal(read(file).split(src).length,2);
   }

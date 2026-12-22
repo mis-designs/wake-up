@@ -771,10 +771,10 @@ function prepareQuizDisplay({masterDrive, quizMoments, animalMoments, quizSessio
     }
   };
   if (animals) {
-    driveReady = import('/quiz-effects.mjs?v=1-animals').then(ui=>ui.startAnimals(session)).catch(()=>{});
+    driveReady = import('/quiz-effects.mjs?v=2-preferences').then(ui=>ui.startAnimals(session)).catch(()=>{});
     return;
   }
-  driveReady = import('/master-drive.mjs?v=5-animals').then(ui => ui.startQuiz({
+  driveReady = import('/master-drive.mjs?v=6-preferences').then(ui => ui.startQuiz({
     ...session, approval:masterDrive, quizMoments
   }, preview=>{
     driveQuiz = preview;

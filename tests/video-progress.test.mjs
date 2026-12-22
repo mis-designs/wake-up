@@ -110,7 +110,9 @@ test('autoplay is explicit Watch-only; provider API origin and public-cache boun
   const clicked=new URL(embedSource(lesson,'https://test.invalid',{autoplay:true}));
   assert.equal(clicked.searchParams.get('autoplay'),'1');assert.equal(clicked.searchParams.get('enablejsapi'),'1');
   const read=x=>readFileSync(new URL(`../${x}`,import.meta.url),'utf8');
-  const csp=JSON.parse(read('vercel.json')).headers[0].headers.find(x=>x.key==='Content-Security-Policy').value;
+  const globalHeaders=JSON.parse(read('vercel.json')).headers.find(entry=>entry.source==='/(.*)');
+  const csp=globalHeaders?.headers.find(x=>x.key==='Content-Security-Policy')?.value;
+  assert.ok(csp,'global Content-Security-Policy required');
   assert.match(csp,/script-src[^;]* https:\/\/www.youtube.com;/);assert.doesNotMatch(csp,/\*\.youtube/);
   for(const file of ['video-player.mjs','video-progress.mjs'])for(const lesson of getVideoClassCatalog().lessons)assert.ok(!read(file).includes(lesson.id));
 });

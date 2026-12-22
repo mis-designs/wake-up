@@ -1,5 +1,9 @@
 # Magic Book learning insights UX contract
 
+Keep quiz animations and image-word color independent and enabled by default per member on this device. Turning animations off stops the scene, its sound and scheduled study passes. System reduced motion still wins. The desktop runner repeats only the current authorized scene, leaving the draw, answers, timer and automatic limits intact. Plain words still open photos.
+
+Word Meaning plays only on explicit request. Only the current voice can play. Stop on change of entry, lesson, filter, page, visibility or access. Offer a visible retry beside the word if Italian playback fails. Never preload audio for a list.
+
 Use the Studia quiz V and F artwork as the only visible labels for the Italian answer buttons. Keep the full accessible names, pressed state, touch targets and admin-only hints. Retain the text while images are unavailable and for English questions.
 
 In the live quiz, place the sole header divider below the horizontally scrollable numbers. Hide the scrollbar and keep the current step highlighted. On portrait phones, opening or closing Bangla must keep the position of a question and its sign unchanged when they fit the upper pane. Use the same 44% of the reading area before opening help, allowing longer questions to expand when closed. Keep the whole sign visible, preserve tap to enlarge and keep paired figures above the text.

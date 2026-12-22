@@ -55,7 +55,7 @@ function workspace(sceneRuntime, preferences=[]){
   let started=0;
   const choose=(canCheck=true,count=30)=>api.choose({canCheck,count,start(){started++;api.show({id:"first"},0,count,false);}});
   choose();
-  return {el,api,calls,pending,choose,stored,started:()=>started};
+  return {el,api,calls,pending,choose,stored,events,window:context.window,started:()=>started};
 }
 
 function scenes({reduce=false,loader,preview={active:()=>true,signal:new AbortController().signal,sceneFor}}={}) {
@@ -157,6 +157,43 @@ test("motion preferences, abandoned questions and missing artwork never block an
   assert.equal(offline.plays.length,0);
 });
 
+test("a manual replay always belongs to the current eligible question, without another draw",async()=>{
+  const q=scenes(),button=q.el("quiz-replay-btn"), grant=new AbortController();
+  q.show("Animali selvatici"); await q.fire();
+  assert.equal(button.hidden,false);
+  for(let n=1;n<4;n++){
+    button.onclick(); await q.fire(0);
+    assert.ok(q.plays[n-1].signal.aborted);
+    assert.equal(q.plays[n].kind,"deer");
+  }
+  q.show("Segnale di precedenza");await q.fire();
+  assert.equal(button.hidden,true);
+  button.onclick();await q.fire(0);
+  assert.equal(q.plays.length,4);
+  q.api.show({question:"Animali selvatici"},0,30,false,{signal:grant.signal,active:()=>!grant.signal.aborted,sceneFor});
+  await q.fire();
+  assert.equal(button.hidden,false);
+  assert.equal(q.plays.length,4);
+  button.onclick();await q.fire(0);
+  grant.abort();assert.ok(q.plays.at(-1).signal.aborted);
+  assert.equal(button.hidden,true);
+  assert.equal(q.requests(),1);
+  assert.equal(q.started(),1);
+  assert.equal(q.calls.length,0);
+});
+test("preferences stop an active pass and suppress loading while off",async()=>{
+  const q=scenes(),button=q.el("quiz-replay-btn");
+  let on=false;
+  q.window.MagicQuizPreferences={enabled:()=>on};
+  q.show("Animali domestici");await q.fire();await Promise.resolve();
+  assert.equal(q.requests(),0);assert.equal(button.hidden,true);
+  on=true;q.events['magic-quiz-preferences']();
+  button.onclick();await q.fire(0);assert.equal(q.plays.length,1);
+  on=false;q.events['magic-quiz-preferences']();
+  assert.equal(button.hidden,true);assert.ok(q.plays[0].signal.aborted);
+  q.show("Animali selvatici");await q.fire();button.onclick();await q.fire(0);
+  assert.equal(q.plays.length,1);
+});
 test("the clock and quiz stay idle until exactly one mode is chosen",()=>{
   const {el,started,api,choose}=workspace();
   assert.equal(started(),0);

@@ -77,6 +77,18 @@ test("voice, media or navigation start one soft release and never cut the source
   }
 });
 
+test("replay during the short release has its own sound and still yields to speech",()=>{
+  const {start,focus,plays}=setup();
+  start().abort();
+  start();
+  assert.equal(plays.length,2);
+  plays[0].onended();
+  focus.beginTransient({key:"it"});
+  assert.equal(plays[1].release.length,.24);
+  start();
+  assert.equal(plays.length,2);
+});
+
 test("speech has priority, delayed audio stays silent and an unavailable output cannot block study",()=>{
   const {plays,start,focus,context,timers}=setup();
   const token=focus.beginTransient({key:"bn"});

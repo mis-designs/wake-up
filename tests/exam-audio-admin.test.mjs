@@ -33,6 +33,11 @@ function setup() {
     QuizAudioIdentity: { normalizeFigure: identityTools.normalizeQuizAudioFigure, normalizeQuestion: identityTools.normalizeQuizAudioQuestion, VERSION: 2 },
     URLSearchParams, URL, console, clearInterval, setTimeout
   });
+  Object.assign(context.window, {
+    document: { addEventListener() {} }, history: context.history,
+    location: new URL("https://test.invalid/admin/audio")
+  });
+  vm.runInContext(readFileSync(new URL("../app-routes.js", import.meta.url), "utf8"), context);
   const source = readFileSync(new URL("../aggiungi-spiegazioni.js", import.meta.url), "utf8").replace(/load\(\);\s*$/, "");
   vm.runInContext(source, context);
   context.fixtureRows = quizAudioCatalog.rows.map(row => ({ ...row, identity: quizAudioCatalog.identityFor(row), quizKey: quizAudioCatalog.identityFor(row).quizKey }));
@@ -87,7 +92,7 @@ test("Exam 80 button opens all 80 real questions, figures and the shared recorde
   assert.equal(buttons.length, 27); // Review + 25 chapters + Exam.
   assert.equal(buttons.at(-1).children[0].textContent, "Exam 80");
   await buttons.at(-1).click();
-  assert.equal(context.url, "/aggiungi-spiegazioni?exam=80");
+  assert.equal(context.url, "/admin/audio/esame-80");
   const section = nodes.get("audioAdminQuestions");
   assert.equal(section.children[0].children[0].textContent, "Exam 80");
   assert.equal(section.children[2].children.length, 80);
@@ -104,7 +109,7 @@ test("Exam 80 button opens all 80 real questions, figures and the shared recorde
   vm.runInContext('state.audioKeys.add(state.chapters[25].questions[0].quizKey); renderChapter();', context);
   assert.ok(section.children[2].children[0].className.includes("audio-admin-question"));
   await context.closeChapter();
-  assert.equal(context.url, "/aggiungi-spiegazioni");
+  assert.equal(context.url, "/admin/audio");
 });
 
 test("section changes preserve a recording when cancelled and block navigation during upload", async () => {
@@ -112,11 +117,11 @@ test("section changes preserve a recording when cancelled and block navigation d
   await context.openChapter(25);
   vm.runInContext('state.inline = { saving: true };', context);
   await context.closeChapter();
-  assert.equal(context.url, "/aggiungi-spiegazioni?exam=80");
+  assert.equal(context.url, "/admin/audio/esame-80");
   context.openDialog = async () => false;
   vm.runInContext('state.inline = { saving: false, phase: "paused", chunks: [] };', context);
   await context.openChapter(0);
-  assert.equal(context.url, "/aggiungi-spiegazioni?exam=80");
+  assert.equal(context.url, "/admin/audio/esame-80");
   assert.equal(vm.runInContext("state.selected", context), 25);
 });
 

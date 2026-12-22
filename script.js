@@ -1084,7 +1084,7 @@ async function ensureAccessToken(options = {}) {
 
     return isAccessTokenUsable();
   } catch (err) {
-    console.warn("Access token refresh unavailable, keeping current session", err);
+    console.warn("Access token refresh unavailable, keeping current session");
     return isAccessTokenUsable();
   }
 }
@@ -1116,10 +1116,10 @@ async function validateRestoredSession(phone, deviceId) {
         return true;
       }
 
-      console.warn("Auto-login validation inconclusive, keeping stored session", data);
+      console.warn("Auto-login validation inconclusive, keeping stored session");
       return false;
     } catch (error) {
-      console.warn("Auto-login validation unavailable, keeping stored session", error);
+      console.warn("Auto-login validation unavailable, keeping stored session");
       return false;
     }
   })();
@@ -1152,11 +1152,13 @@ async function validateLoginAccess(phone, deviceId, options = {}) {
   try {
     data = await response.json();
   } catch (err) {
-    console.warn("Risposta validazione non leggibile", err);
+    console.warn("Risposta validazione non leggibile");
   }
 
   if (response.status !== 200) {
-    return data || { error: "temporary_error", statusCode: response.status };
+    // A temporary outage must neither refresh nor revoke a valid session.
+    const reason = response.status < 500 && response.status !== 429 && (data?.error || data?.status);
+    return { success: false, error: typeof reason === "string" ? reason : "temporary_error", statusCode: response.status };
   }
 
   return data;
@@ -1177,11 +1179,12 @@ async function requestAuthAction(payload) {
     try {
       data = await response.json();
     } catch (err) {
-      console.warn("Risposta autenticazione non leggibile", err);
+      console.warn("Risposta autenticazione non leggibile");
     }
 
     if (response.status !== 200) {
-      return data || { success: false, error: "server_error", statusCode: response.status };
+      const reason = data?.error || data?.status;
+      return { success: false, error: typeof reason === "string" ? reason : "server_error", statusCode: response.status };
     }
 
     return data || { success: false, error: "server_error" };
@@ -1423,7 +1426,7 @@ async function login(options = {}) {
         }
         return;
       }
-      if (err) err.textContent = getLoginErrorMessage(loginError);
+      if (err) err.textContent = getLoginErrorMessage(loginError, Boolean(authPayload.promoCode));
       if (!fromPromoCard && (loginError === "not_found" || loginError === "bad_phone")) {
         setLoginFieldInvalid(phoneInput, true);
         phoneInput?.focus();
@@ -1437,7 +1440,7 @@ async function login(options = {}) {
 
     completeLogin(phone, deviceId, data);
   } catch (error) {
-    console.error("Login validation error", error);
+    console.error("Login validation error");
     if (err) err.textContent = "Verifica non riuscita. Riprova tra poco.";
   } finally {
     if (loginButton) {
@@ -1746,13 +1749,9 @@ async function resendOtp() {
       return;
     }
 
-    if (error === "otp_send_failed") {
-      logOtpSendFailure(data, "resendOtp");
-    }
-
     if (err) err.textContent = getOtpErrorMessage(error);
   } catch (error) {
-    console.error("OTP resend error", error);
+    console.error("OTP resend error");
     if (err) err.textContent = "Non siamo riusciti a inviare il codice OTP. Riprova più tardi.";
   } finally {
     setOtpResendLoading(false);
@@ -1796,7 +1795,7 @@ async function verifyOtp() {
 
     completeLogin(pendingOtpLogin.phone, pendingOtpLogin.deviceId, data);
   } catch (error) {
-    console.error("OTP verification error", error);
+    console.error("OTP verification error");
     if (err) err.textContent = "Verifica non riuscita. Riprova tra poco.";
   } finally {
     setOtpLoading(false);
@@ -1808,7 +1807,7 @@ function isValidPhoneNumber(input) {
   return phone.length >= 10 && phone.length <= 15;
 }
 
-function getLoginErrorMessage(error) {
+function getLoginErrorMessage(error, promo = false) {
   if (error === "otp_required") return "Inserisci il codice OTP inviato al tuo telefono.";
   if (error === "device_reset_required") return "Questo numero è già associato a un altro dispositivo. Contatta l’amministratore per autorizzare questo dispositivo.";
   if (error === 'master_admin_invalid') return 'Codice master non corretto. Riprova oppure lascia il campo vuoto per accedere come admin.';
@@ -1828,7 +1827,10 @@ function getLoginErrorMessage(error) {
   if (error === "promo_host_forbidden") return "Promozione disponibile soltanto sul sito ufficiale.";
   if (error === "request_expired" || error === "request_replayed") return "Richiesta promozionale scaduta. Riprova.";
   if (error === "promo_users_sheet_missing" || error === "promo_user_columns_missing") return "Promozione temporaneamente non disponibile.";
-  if (["service_unavailable", "auth_backend_error", "bad_action", "unauthorized", "invalid_request"].includes(error)) return "Servizio promozionale momentaneamente non disponibile. Riprova tra poco.";
+  if (["service_unavailable", "auth_backend_error", "bad_action", "unauthorized", "invalid_request"].includes(error)) {
+    return promo ? "Servizio promozionale momentaneamente non disponibile. Riprova tra poco."
+      : "Verifica dell’accesso non disponibile. Riprova tra poco.";
+  }
   if (error === "expired") return "Accesso scaduto. Contatta il supporto per rinnovare.";
   if (error === "not_found") return "Numero non autorizzato.";
   if (error === "device_replaced") return "Questo dispositivo non è più autorizzato perché l’accesso è stato spostato su un altro dispositivo.";
@@ -1846,15 +1848,6 @@ function getOtpErrorMessage(error) {
   if (error === "otp_send_failed") return "Non siamo riusciti a inviare il codice OTP. Riprova più tardi.";
   if (error === "missing_twilio_config") return "Servizio OTP non configurato correttamente.";
   return "Verifica non riuscita. Riprova tra poco.";
-}
-
-function logOtpSendFailure(data, context) {
-  console.warn("OTP send failed", {
-    context,
-    twilioStatus: data?.twilioStatus || null,
-    twilioErrorCode: data?.twilioErrorCode || null,
-    twilioMessage: data?.twilioMessage || null
-  });
 }
 
 function updateLoginButtonState() {

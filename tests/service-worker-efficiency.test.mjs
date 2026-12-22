@@ -1,17 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
-function harness({ cacheBroken = false } = {}) {
+function harness({ cacheBroken = false, network } = {}) {
   const origin = "https://magic.test";
   const stores = new Map();
   const handlers = new Map();
   const requests = [];
   const keyOf = input => new URL(typeof input === "string" ? input : input.url, origin).href;
   const fresh = text => new Response(text, { headers: { "Cache-Control": "public, max-age=0" } });
-  const fetch = async input => { requests.push(keyOf(input)); return fresh(`network:${keyOf(input)}`); };
+  const fetch = async input => {
+    requests.push(keyOf(input));
+    return network ? network(input) : fresh(`network:${keyOf(input)}`);
+  };
   const caches = {
     async keys() { return [...stores.keys()]; },
     async delete(key) { return stores.delete(key); },
@@ -23,6 +27,8 @@ function harness({ cacheBroken = false } = {}) {
       if (!stores.has(name)) stores.set(name, new Map());
       const store = stores.get(name);
       return {
+        async keys() { return [...store.keys()].map(url=>new Request(url)); },
+        async delete(input) { return store.delete(keyOf(input)); },
         async match(input) { return store.get(keyOf(input))?.clone(); },
         async put(input, response) { store.set(keyOf(input), response.clone()); },
         async add(input) { store.set(keyOf(input), await fetch(input)); }
@@ -68,12 +74,15 @@ test("new versions, explicit reloads and unversioned assets still use the networ
   const asset = h.versioned.find(url => url.startsWith("/learning-sync.js?"));
   assert.ok(asset);
   await h.dispatch(asset);
-  await h.dispatch("/learning-sync.js?v=4-new-release");
-  await h.dispatch(asset, { cache: "reload" });
-  await h.dispatch(asset, { cache: "no-store" });
-  await h.dispatch("/icons/mg_logo.png");
-  await h.dispatch("/icons/mg_logo.png");
-  assert.equal(h.requests.length, 6);
+  // An unhandled event goes straight to the browser. The worker must not
+  // duplicate, cache, or substitute one of those responses.
+  assert.equal(await h.dispatch("/learning-sync.js?v=4-new-release"),undefined);
+  assert.equal(await h.dispatch(asset, { cache: "reload" }),undefined);
+  assert.equal(await h.dispatch(asset, { cache: "no-store" }),undefined);
+  const icon = "/icons/figure-video-thinking.png";
+  await h.dispatch(icon);
+  await h.dispatch(icon);
+  assert.equal(h.requests.length, 3);
 });
 
 test("API traffic bypasses the worker and HTML remains network-first", async () => {
@@ -89,7 +98,7 @@ test("API traffic bypasses the worker and HTML remains network-first", async () 
 
 test("Cache Storage failures never break an online versioned resource", async () => {
   const h = harness({ cacheBroken: true });
-  const response = await h.dispatch("/learning-sync.js?v=7-queue-pause");
+  const response = await h.dispatch(h.versioned.find(url=>url.startsWith("/learning-sync.js?")));
   assert.equal(response.status, 200);
   assert.equal(h.requests.length, 1);
 });
@@ -101,9 +110,10 @@ test("new SW releases reuse unchanged versioned public files, not HTML or privat
   const denied = h.versioned[0];
   await previous.put(denied, new Response("private", { headers: { "Cache-Control": "private, no-store" } }));
   await h.lifecycle("install");
-  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests.length, 1);
   assert.ok(h.requests.some(url => url.endsWith(denied)));
-  assert.ok(h.requests.some(url => url.endsWith("/index.html")));
+  assert.ok(!h.requests.some(url => url.endsWith("/index.html")));
+  assert.equal(await (await h.caches.open(h.name)).match("/index.html"),undefined);
   assert.equal(await (await (await h.caches.open(h.name)).match(h.versioned[1])).text(), `saved:${h.versioned[1]}`);
   await h.caches.open("unrelated-feature-cache");
   await h.lifecycle("activate");
@@ -114,7 +124,7 @@ test("a fresh install only loads the entry shell and fetches each optional versi
   const h = harness();
   await h.lifecycle("install");
   assert.deepEqual(h.requests.map(url => new URL(url).pathname).sort(), h.entry.sort());
-  assert.ok(h.requests.length <= 15);
+  assert.ok(h.requests.length <= 14);
   for (const file of ["/magic-dictionary.js", "/master-library.js", "/src/learning-insights.js", "/quiz-video.js"]) {
     const asset = h.versioned.find(url => url.split("?")[0] === file);
     assert.ok(asset);
@@ -122,4 +132,53 @@ test("a fresh install only loads the entry shell and fetches each optional versi
     await h.dispatch(asset);
     assert.equal(h.requests.filter(url => url.endsWith(asset)).length, 1);
   }
+});
+
+test("no page, account, unknown URL, range or reload enters public storage",async()=>{
+  const h=harness(), asset=h.versioned[0];
+  await h.dispatch(asset);
+  for(const name of ["Authorization","X-Quiz-Session","Range","Cache-Control"]) {
+    assert.equal(await h.dispatch(asset,{headers:new Headers({[name]:"no-store"})}),undefined);
+  }
+  for(const path of ["/profilo","/api/quiz","/admin/audio","/custom.mp4",asset+"&private=1"]) {
+    assert.equal(await h.dispatch(path),undefined);
+  }
+  for (const path of ["/profilo","/home","/admin/audio","/quiz"]) await h.dispatch(path,{mode:"navigate"});
+  assert.equal(h.stores.get(h.name).size,1);
+  assert.equal(h.requests.length,5);
+});
+
+test("only reusable public responses can enter storage during install or runtime",async()=>{
+  for(const headers of [
+    {"Cache-Control":"private"}, {"Cache-Control":"no-store"}, {"Cache-Control":"no-cache"},
+    {"Vary":"Accept-Encoding, Cookie"}, {"Vary":"Authorization"}, {"Content-Type":"text/html; charset=utf-8"}
+  ]){
+    const h=harness({network:()=>new Response("restricted",{headers})});
+    await h.lifecycle("install");
+    const file=h.versioned[0];
+    await h.dispatch(file);await h.dispatch(file);
+    assert.equal(h.requests.length,h.entry.length+2);
+    assert.equal(h.stores.get(h.name).size,0);
+  }
+});
+
+test("a refusal stays a refusal and a network outage never restores an old account page",async()=>{
+  let online=true;
+  const h=harness({network:()=>{
+    if (online) return new Response("denied",{status:403});
+    throw Error("offline");
+  }});
+  const old=await h.caches.open("magicbook-pwa-old");
+  await old.put("/index.html",h.fresh("previous user"));
+  const visit=()=>h.dispatch("/profilo",{mode:"navigate"});
+  assert.equal((await visit()).status,403);
+  online=false;
+  const response=await visit();
+  assert.equal(response.status,503);
+  assert.equal(response.headers.get("Cache-Control"),"no-store");
+  const html=await response.text();
+  assert.doesNotMatch(html,/previous user/);
+  assert.match(html,/Riprova/);
+  const script=html.match(/<script>(.*?)<\/script>/)[1];
+  assert.ok(response.headers.get("Content-Security-Policy").includes(createHash('sha256').update(script).digest('base64')));
 });

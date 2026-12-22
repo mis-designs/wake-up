@@ -4,7 +4,8 @@ export function publicApiError(error) {
   const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : 500;
   if (statusCode === 503) return { statusCode, error: "service_unavailable" };
   if (statusCode >= 400 && statusCode < 500) {
-    return { statusCode, error: String(error?.message || "invalid_request") };
+    const code = error?.message;
+    return { statusCode, error: typeof code === "string" && /^[a-z][a-z0-9_]{0,80}$/.test(code) ? code : "invalid_request" };
   }
   return { statusCode: 500, error: "server_error" };
 }
@@ -26,6 +27,16 @@ export async function fetchUpstreamJson(url, options = {}, config = {}) {
   return fetchUpstreamResponse(url, options, config, true);
 }
 
+// For service-to-service requests, upstream HTTP errors describe our service
+// dependency. Never forward the provider's error document as app content.
+export async function fetchServiceJson(url, options = {}, config = {}) {
+  const { response, data } = await fetchUpstreamJson(url, options, config);
+  if (!response.ok || !data || typeof data !== "object") {
+    throw upstreamError(config.service || "upstream", "unavailable", { upstreamStatus: response.status });
+  }
+  return data;
+}
+
 async function fetchUpstreamResponse(url, options, config, readJson) {
   const service = String(config.service || "upstream");
   const timeoutMs = Math.max(1, Number(config.timeoutMs) || DEFAULT_TIMEOUT_MS);
@@ -35,12 +46,13 @@ async function fetchUpstreamResponse(url, options, config, readJson) {
   try {
     const response = await fetch(url, { ...options, signal: controller.signal });
     if (response.status >= 500) {
+      controller.abort();
       throw upstreamError(service, "unavailable", { upstreamStatus: response.status });
     }
     // Error responses need only their status/Retry-After, not an unbounded body.
     if (readJson) {
       const data = response.ok ? await response.json() : null;
-      if (!response.ok) await response.body?.cancel();
+      if (!response.ok) controller.abort();
       return { response, data };
     }
     return response;

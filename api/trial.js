@@ -6,7 +6,7 @@ import {
   GUEST_TRIAL_DURATION_MS,
   verifyGuestTrialToken
 } from "./trialAccess.js";
-import { fetchUpstream, publicApiError } from "./upstream-fetch.mjs";
+import { fetchServiceJson, publicApiError } from "./upstream-fetch.mjs";
 import {
   applyCuratedQuizTranslation,
   getCuratedQuizTranslation
@@ -76,22 +76,19 @@ async function callQuizBackend(action, options = {}) {
       questionCount: "30",
       draw: crypto.randomUUID()
     });
-    const response = await fetchUpstream(`${QUIZ_GAS_URL}?${params}`, {}, { service: "trial_quiz", timeoutMs: 15_000 });
-    return response.json();
+    return fetchServiceJson(`${QUIZ_GAS_URL}?${params}`, {}, { service: "trial_quiz", timeoutMs: 15_000 });
   }
 
   if (isAllowedTrialService(action)) {
     const params = new URLSearchParams({ action, token: QUIZ_PROXY_SECRET, text: options.text });
-    const response = await fetchUpstream(`${QUIZ_GAS_URL}?${params}`, {}, { service: "trial_audio", timeoutMs: 15_000 });
-    return response.json();
+    return fetchServiceJson(`${QUIZ_GAS_URL}?${params}`, {}, { service: "trial_audio", timeoutMs: 15_000 });
   }
 
-  const response = await fetchUpstream(`${QUIZ_GAS_URL}?action=checkQuiz`, {
+  return fetchServiceJson(`${QUIZ_GAS_URL}?action=checkQuiz`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token: QUIZ_PROXY_SECRET, answers: options.answers })
   }, { service: "trial_grading", timeoutMs: 15_000 });
-  return response.json();
 }
 
 function getRows(data) {
@@ -210,8 +207,8 @@ export default async function handler(req, res) {
 
     return res.status(400).json({ error: "invalid_action" });
   } catch (error) {
-    console.error("[api/trial]", error);
     const { statusCode, error: publicError } = publicApiError(error);
+    if (statusCode >= 500) console.error("[api/trial] request_failed", {statusCode, code:publicError});
     if (statusCode === 503) res.setHeader("Retry-After", "5");
     return res.status(statusCode).json({ error: publicError });
   }

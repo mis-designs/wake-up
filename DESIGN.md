@@ -52,6 +52,8 @@ design_context:
 
 # Magic Book design context
 
+Profile quiz preferences follow the renewal action. Use two bilingual full-row switches, a running figure for quiz animations and a picture for word highlighting. Active switches use emerald and violet respectively. Inactive switches use charcoal, with ON/OFF text and thumb position distinguishing the states. Keep Log out separate. Reuse the runner beside the desktop quiz font controls, with no additional toolbar row.
+
 ## Spazio di lettura del quiz
 
 I pulsanti di risposta mostrano al centro la V verde e la F rossa di Studia quiz. Le etichette Vero e Falso restano disponibili per i lettori di schermo e si vedono se manca l'immagine. In inglese restano True e False.

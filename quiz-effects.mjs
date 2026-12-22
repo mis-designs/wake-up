@@ -14,7 +14,7 @@ function momentOutput(signal, active, sceneFor) {
   if (!Audio || !window.MagicAudioFocus?.tryBackground) return;
   let context, idle;
   function getOutput() {
-    if (signal.aborted || document.hidden || !active() ||
+    if (signal.aborted || document.hidden || !active() || window.MagicQuizPreferences?.enabled("animations") === false ||
         matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     try {
       if (!context || context.state === "closed") context = new Audio();

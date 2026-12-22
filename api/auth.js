@@ -1,7 +1,7 @@
 import masterAdmin from '../lib/master-admin.cjs';
 import { readRequestObject } from "../lib/request-json.mjs";
 import crypto from "crypto";
-import { fetchUpstream, publicApiError } from "./upstream-fetch.mjs";
+import { fetchUpstreamJson, publicApiError } from "./upstream-fetch.mjs";
 import {
   createPromoCodeId,
   createPromoRedeemProof,
@@ -13,9 +13,6 @@ import {
 
 const GAS_ACCESS_URL = process.env.GAS_ACCESS_URL;
 const GAS_SECRET = process.env.GAS_SECRET;
-const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID;
-const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN;
-const TWILIO_VERIFY_SERVICE_SID = process.env.TWILIO_VERIFY_SERVICE_SID;
 const SESSION_SECRET = process.env.SESSION_SECRET;
 const ADMIN_LOGIN_PASSWORD = process.env.ADMIN_LOGIN_PASSWORD || "";
 const PROMO_CODE_5_DAYS = process.env.PROMO_CODE_5_DAYS || "";
@@ -23,7 +20,6 @@ const PROMO_CODE_5_DAYS_EXPIRES_AT = process.env.PROMO_CODE_5_DAYS_EXPIRES_AT ||
 const PROMO_ALLOWED_HOSTS = process.env.PROMO_ALLOWED_HOSTS || "";
 
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
-const OTP_COOLDOWN_SECONDS = 120;
 const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const ADMIN_LOGIN_MAX_FAILURES = 5;
 const adminLoginFailures = new Map();
@@ -183,10 +179,6 @@ function hasCoreConfig() {
   return Boolean(GAS_ACCESS_URL && GAS_SECRET && SESSION_SECRET);
 }
 
-function hasTwilioConfig() {
-  return Boolean(TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && TWILIO_VERIFY_SERVICE_SID);
-}
-
 function normalizePhone(input) {
   let phone = String(input || "").trim();
   phone = phone.replace(/\s+/g, "").replace(/^\+/, "").replace(/\D+/g, "");
@@ -265,17 +257,6 @@ function createAccessToken(phone, deviceId, role = "user", masterClaims = {}) {
   };
 }
 
-async function readJsonResponse(response) {
-  const text = await response.text();
-  if (!text) return null;
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
 function isAuthSuccess(data) {
   return data?.success === true || data?.status === "success";
 }
@@ -284,42 +265,8 @@ function getAuthError(data) {
   return data?.error || data?.status || "unauthorized";
 }
 
-function getPhoneLast4(phone) {
-  return String(phone || "").slice(-4) || "unknown";
-}
-
-function formatPhoneForTwilio(phone) {
-  const digits = String(phone || "").replace(/\D+/g, "");
-  if (!digits) return "";
-  if (digits.startsWith("00")) return "+" + digits.slice(2);
-  if (digits.startsWith("39")) return "+" + digits;
-  return "+39" + digits;
-}
-
-function logFormattedTwilioPhone(formattedPhone) {
-  console.log("[twilio] formatted phone", {
-    phoneLast4: formattedPhone.slice(-4),
-    hasPlus: formattedPhone.startsWith("+"),
-    length: formattedPhone.length
-  });
-}
-
-function logAuthEvent({ action, phone, event, twilioStatus, twilioErrorCode }) {
-  const parts = [
-    "[api/auth]",
-    `action=${action}`,
-    `phoneLast4=${getPhoneLast4(phone)}`,
-    `event=${event}`
-  ];
-
-  if (twilioStatus) parts.push(`twilioStatus=${twilioStatus}`);
-  if (twilioErrorCode) parts.push(`twilioErrorCode=${twilioErrorCode}`);
-
-  console.info(parts.join(" "));
-}
-
 async function callAccessBackend(action, phone, deviceId, extra = {}) {
-  const response = await fetchUpstream(GAS_ACCESS_URL, {
+  const { response, data } = await fetchUpstreamJson(GAS_ACCESS_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -331,9 +278,10 @@ async function callAccessBackend(action, phone, deviceId, extra = {}) {
     })
   }, { service: "access_service", timeoutMs: 10_000 });
 
-  const data = await readJsonResponse(response);
-  if (!response.ok && !data) return { success: false, error: "auth_backend_error" };
-  return data || { success: false, error: "auth_backend_error" };
+  if (!response.ok || !data || typeof data !== "object" || Array.isArray(data)) {
+    throw Object.assign(new Error("access_service_unavailable"), { statusCode: 503 });
+  }
+  return data;
 }
 
 async function callPromoAccessBackend(action, phone, deviceId, extra = {}) {
@@ -353,86 +301,6 @@ async function callPromoAccessBackend(action, phone, deviceId, extra = {}) {
   }
 }
 
-function getTwilioAuthHeader() {
-  const credentials = Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString("base64");
-  return `Basic ${credentials}`;
-}
-
-async function startTwilioVerification(phone) {
-  const to = formatPhoneForTwilio(phone);
-  const params = new URLSearchParams();
-  params.append("To", to);
-  params.append("Channel", "sms");
-
-  logFormattedTwilioPhone(to);
-
-  const response = await fetchUpstream(
-    `https://verify.twilio.com/v2/Services/${encodeURIComponent(TWILIO_VERIFY_SERVICE_SID)}/Verifications`,
-    {
-      method: "POST",
-      headers: {
-        "Authorization": getTwilioAuthHeader(),
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: params.toString()
-    },
-    { service: "twilio_verify", timeoutMs: 12_000 }
-  );
-
-  const data = await readJsonResponse(response) || {};
-  console.log("[twilio] start verification result", {
-    httpStatus: response.status,
-    ok: response.ok,
-    twilioStatus: data.status || null,
-    twilioCode: data.code || null,
-    twilioMessage: data.message || null
-  });
-
-  return {
-    ok: response.ok,
-    httpStatus: response.status,
-    verifyStatus: data.status || null,
-    errorCode: data.code || data.error_code || data.errorCode || null,
-    message: data.message || null
-  };
-}
-
-async function checkTwilioVerification(phone, code) {
-  const to = formatPhoneForTwilio(phone);
-  const params = new URLSearchParams();
-  params.append("To", to);
-  params.append("Code", code);
-
-  logFormattedTwilioPhone(to);
-
-  const response = await fetchUpstream(
-    `https://verify.twilio.com/v2/Services/${encodeURIComponent(TWILIO_VERIFY_SERVICE_SID)}/VerificationCheck`,
-    {
-      method: "POST",
-      headers: {
-        "Authorization": getTwilioAuthHeader(),
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: params.toString()
-    },
-    { service: "twilio_verify", timeoutMs: 12_000 }
-  );
-
-  const data = await readJsonResponse(response) || {};
-  console.log("[twilio] check verification result", {
-    httpStatus: response.status,
-    twilioStatus: data.status || null,
-    twilioCode: data.code || null
-  });
-
-  return {
-    ok: response.ok,
-    httpStatus: response.status,
-    verifyStatus: data.status || null,
-    errorCode: data.code || data.error_code || data.errorCode || null
-  };
-}
-
 function sendSuccessfulLogin(res, { phone, deviceId, authData, role = "user", masterClaims = {}, extra = {} }) {
   const safeRole = role === "admin" ? "admin" : "user";
   const tokenData = createAccessToken(phone, deviceId, safeRole, masterClaims);
@@ -446,80 +314,6 @@ function sendSuccessfulLogin(res, { phone, deviceId, authData, role = "user", ma
     accessToken: tokenData.accessToken,
     accessTokenExpiresAt: tokenData.accessTokenExpiresAt,
     ...extra
-  });
-}
-
-async function sendOtpForDevice({ res, phone, deviceId, action }) {
-  const otpState = await callAccessBackend("otp_start", phone, deviceId);
-  const retryAfterSeconds = Number(otpState?.retryAfterSeconds) || OTP_COOLDOWN_SECONDS;
-
-  if (otpState?.otpAlreadySent) {
-    logAuthEvent({ action, phone, event: "otp_skipped_cooldown" });
-    return res.status(200).json({
-      success: false,
-      error: "otp_required",
-      otpAlreadySent: true,
-      retryAfterSeconds
-    });
-  }
-
-  if (!otpState?.otpStartAllowed) {
-    const error = getAuthError(otpState);
-    logAuthEvent({ action, phone, event: `otp_not_started_${error}` });
-    return res.status(200).json({
-      success: false,
-      error,
-      ...(otpState?.retryAfterSeconds ? { retryAfterSeconds: otpState.retryAfterSeconds } : {})
-    });
-  }
-
-  let verification;
-  try {
-    verification = await startTwilioVerification(phone);
-  } catch {
-    verification = {
-      ok: false,
-      httpStatus: null,
-      verifyStatus: null,
-      errorCode: "network_error",
-      message: "Twilio send failed"
-    };
-  }
-
-  if (!verification.ok) {
-    logAuthEvent({
-      action,
-      phone,
-      event: "otp_send_failed",
-      twilioStatus: verification.httpStatus,
-      twilioErrorCode: verification.errorCode
-    });
-
-    await callAccessBackend("otp_mark_failed", phone, deviceId);
-
-    return res.status(502).json({
-      success: false,
-      error: "otp_send_failed",
-      twilioStatus: verification.httpStatus,
-      twilioErrorCode: verification.errorCode || null,
-      twilioMessage: verification.message || "Twilio send failed"
-    });
-  }
-
-  await callAccessBackend("otp_mark_sent", phone, deviceId);
-
-  logAuthEvent({
-    action,
-    phone,
-    event: "otp_sent",
-    twilioStatus: verification.verifyStatus
-  });
-
-  return res.status(200).json({
-    success: false,
-    error: "otp_required",
-    otpSent: true,
-    retryAfterSeconds: OTP_COOLDOWN_SECONDS
   });
 }
 
@@ -687,7 +481,12 @@ export default async function handler(req, res) {
         return res.status(403).json({ success: false, error: "device_reset_required" });
       }
 
-      const authError = getAuthError(authData);
+      // Only learner-facing reason codes can leave the access service.
+      const reason = getAuthError(authData);
+      const authError = ["expired", "not_found", "device_replaced", "device_mismatch", "device_limit",
+        "device_reset_required", "unauthorized", "busy", "temporary_error", "server_error",
+        "service_unavailable", "auth_backend_error", "too_many_attempts"].includes(reason)
+        ? reason : "unauthorized";
       if (shouldCountUserLoginFailure(authError)) {
         recordUserLoginFailure(userLimit.ipKey, phone);
       }

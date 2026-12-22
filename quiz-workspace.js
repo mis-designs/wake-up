@@ -14,40 +14,90 @@
   const checks = new Map();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const seenScenes = new Set();
-  let scene, artwork;
-
+  const replay = el("quiz-replay-btn");
+  const animationsOn = () => !reducedMotion.matches && window.MagicQuizPreferences?.enabled("animations") !== false;
+  let scene, artwork, cue, fits;
   function stopScene() {
     scene?.abort();
     scene = null;
   }
-  function cueScene(question, preview) {
+  function forgetCue() {
     stopScene();
-    if (!preview) return;
-    if (reducedMotion.matches || document.hidden ||
-        typeof AbortController !== "function" || !reducedMotion.addEventListener) return;
+    cue?.life.abort();
+    cue = null;
+    replay.hidden = true;
+  }
+  function refreshReplay() {
+    if (!animationsOn()) stopScene();
+    replay.hidden = !(cue?.kind && animationsOn() && cue.access.active() && !document.hidden &&
+      (!fits || fits(cue.kind)));
+  }
+  function watchRoom(target) {
+    if (target.observer || !fits || typeof ResizeObserver !== "function") return;
+    const observer = target.observer = new ResizeObserver(refreshReplay);
+    for (const selector of [".quiz-reading-space",".quiz-question-content","#quiz-help-workspace","#quiz-theory-slot"]) {
+      const node = document.querySelector(selector);
+      if (node) observer.observe(node);
+    }
+    target.life.signal.addEventListener("abort",()=>observer.disconnect(),{once:true});
+  }
+  window.addEventListener("magic-quiz-preferences",refreshReplay);
+  reducedMotion.addEventListener?.("change",refreshReplay);
+  document.addEventListener?.("visibilitychange",refreshReplay);
+  window.addEventListener("pageshow",refreshReplay);
+
+  // The replay belongs to this sentence, independently of the shorter lifetime
+  // of a single pass. It never advances the quiz or grants a new effect.
+  function cueScene(question, preview) {
+    forgetCue();
+    if (!preview || typeof AbortController !== "function" || !reducedMotion.addEventListener) return;
+    const target = cue = {life:new AbortController()};
+    target.ready = Promise.resolve(preview).then(access => {
+      if (target !== cue || !access?.active()) return;
+      const kind = access.sceneFor(question.question);
+      if (!kind) return;
+      Object.assign(target,{kind,access});
+      access.signal.addEventListener("abort", forgetCue, {once:true,signal:target.life.signal});
+      watchRoom(target);
+      refreshReplay();
+    }).catch(()=>{ /* No scene without a live grant. */ });
+    if (animationsOn() && !document.hidden) startScene(target,false);
+  }
+  replay.onclick = () => {
+    refreshReplay();
+    if (replay.hidden || !cue) return;
+    cue.access.output?.();
+    startScene(cue,true);
+  };
+  function startScene(target, manual) {
+    stopScene();
     const owner = scene = new AbortController();
     const {signal} = owner;
     const cancel = () => owner.abort();
     for (const event of ["pointerdown","keydown","wheel","resize","pagehide","visibilitychange"]) {
       window.addEventListener(event,cancel,{capture:true, passive:true, signal});
     }
-    reducedMotion.addEventListener("change", cancel, {signal});
     const expiry = setTimeout(cancel, 1350);
     const dwell = setTimeout(async () => {
       try {
-        const access = await preview;
-        if (signal.aborted || !access?.active()) return cancel();
-        const kind = access.sceneFor(question.question);
-        if (!kind || seenScenes.has(kind)) return cancel();
-        access.signal.addEventListener("abort", cancel, {once:true,signal});
-        artwork ??= import("./quiz-moments.js?v=3-valley");
-        const {playScene} = await artwork;
-        if (signal.aborted || !access.active()) return cancel();
+        await target.ready;
+        const {kind,access} = target;
+        if (signal.aborted || !kind || !access.active() || !animationsOn() ||
+            (!manual && seenScenes.has(kind))) return cancel();
+        artwork ??= import("./quiz-moments.js?v=4-replay");
+        const {playScene,sceneFits} = await artwork;
+        if (signal.aborted || !access.active() || !animationsOn()) return cancel();
         clearTimeout(expiry);
+        fits = sceneFits;
+        watchRoom(target);
+        refreshReplay();
         if (playScene(kind, signal, cancel, access.output)) seenScenes.add(kind);
         else cancel();
-      } catch { cancel(); }
-    }, 170);
+      } catch {
+        if (target === cue) replay.hidden = true;
+        cancel();
+      }
+    }, manual ? 0 : 170);
     signal.addEventListener("abort", () => { clearTimeout(dwell); clearTimeout(expiry); }, {once:true});
   }
   let theme = "system", mode = "", index = -1;
@@ -91,7 +141,7 @@
   system.addEventListener("change", () => { if (theme === "system") setTheme(theme); });
 
   function reset() {
-    stopScene();
+    forgetCue();
     seenScenes.clear();
     for (const value of checks.values()) value.controller?.abort();
     checks.clear();

@@ -1,8 +1,132 @@
-window.createStudyWordReader = function createStudyWordReader(request, onDenied) {
+// One owner for network, player and local speech. A late callback must never
+// start a different row or cancel another player's voice.
+function createLessonPronunciation(service, denied) {
+  const cache = new Map();
+  const focus = window.MagicAudioFocus;
+  let active;
+  function release(job, resume=false) {
+    if (active !== job) return;
+    active = null;
+    clearTimeout(job.timer);
+    job.controller.abort();
+    job.audio?.pause();
+    if (job.url) URL.revokeObjectURL(job.url);
+    if (job.utterance) window.speechSynthesis?.cancel();
+    job.update('idle');
+    if (job.token && focus.isCurrent(job.token)) void focus.completeTransient(job.token,{resume});
+  }
+  function stop(clear=false) {
+    if (active) release(active);
+    if (clear) cache.clear();
+  }
+  function deadline(job, delay, work) {
+    clearTimeout(job.timer);
+    job.timer = setTimeout(()=>{ if (active === job) work(); },delay);
+  }
+  function fail(job, ready=false) {
+    if (job !== active) return;
+    release(job,true);
+    job.update(ready ? 'ready' : 'error');
+  }
+  function playing(job) {
+    if (job !== active) return;
+    job.update('playing');
+    deadline(job,30000,()=>release(job,true));
+  }
+  function fallback(job) {
+    if (job !== active || job.local) return;
+    job.local = true;
+    job.controller.abort();
+    job.audio?.pause();
+    if (job.url) { URL.revokeObjectURL(job.url); job.url = null; }
+    cache.delete(job.text);
+    const synth = window.speechSynthesis;
+    if (!synth?.getVoices || !window.SpeechSynthesisUtterance) return fail(job);
+    job.controller = new AbortController();
+    const speak = () => {
+      if (active !== job || job.utterance) return;
+      try {
+        const voices = synth.getVoices().filter(v=>/^it(?:[-_]|$)/i.test(v.lang));
+        const score = v => (/^it[-_]IT$/i.test(v.lang) ? 2 : 0) + Number(!!v.localService);
+        const voice = voices.sort((a,b)=>score(b)-score(a))[0];
+        if (!voice) return; // Several engines populate the list asynchronously.
+        const u = job.utterance = new window.SpeechSynthesisUtterance(job.text);
+        u.voice = voice; u.lang = voice.lang.replace('_','-'); u.rate = .93;
+        u.onstart = ()=>playing(job);
+        u.onend = ()=>{ job.utterance=null; release(job,true); };
+        u.onerror = ()=>{ job.utterance=null; fail(job); };
+        deadline(job,4000,()=>fail(job));
+        if (synth.paused) synth.resume();
+        synth.speak(u);
+      } catch { fail(job); }
+    };
+    synth.addEventListener?.('voiceschanged',speak,{signal:job.controller.signal});
+    deadline(job,1400,()=>fail(job));
+    speak();
+  }
+  function play(job, clip) {
+    if (job !== active || job.local) return;
+    const rejected = err => {
+      if (job !== active || job.local) return;
+      if (err?.name === 'NotAllowedError') fail(job,true);
+      else fallback(job);
+    };
+    try {
+      job.url = service.audioUrl(clip.audio,clip.mimeType);
+      const audio = job.audio = new Audio(job.url);
+      const options = {signal:job.controller.signal};
+      audio.addEventListener('playing',()=>playing(job),options);
+      audio.addEventListener('ended',()=>release(job,true),options);
+      audio.addEventListener('error',rejected,options);
+      deadline(job,4000,()=>fallback(job));
+      audio.play()?.catch(rejected);
+    } catch (error) { rejected(error); }
+  }
+  async function listen(item, update) {
+    if (document.hidden) return;
+    const text = item.spokenIt || item.it;
+    if (active?.listener === update) {
+      if (active.started) stop();
+      return;
+    }
+    const job = {text, listener:update, controller:new AbortController(), update:state=>{
+      job.started = state === 'playing';
+      update(state);
+    }};
+    if (focus) job.token = focus.beginTransient({key:'study-word-it',stop:()=>release(job)});
+    else stop();
+    active = job;
+    job.update('loading');
+    const saved = cache.get(text);
+    if (saved?.until > Date.now()) return play(job,saved);
+    if (!service || !item.speechToken) return fallback(job);
+    deadline(job,6500,()=>fallback(job));
+    try {
+      const result = await service.request(item.speechToken,job.controller.signal);
+      if (active !== job || job.local) return;
+      if (result.status === 401 || result.status === 403) {
+        stop(true); denied(result.status); return;
+      }
+      if (!result.ok) return fallback(job);
+      const clip = await result.json();
+      if (active !== job || job.local) return;
+      if (!clip?.audio || typeof clip.audio !== 'string' || clip.audio.length > 1024*1024) return fallback(job);
+      cache.delete(text);
+      if (cache.size >= 24) cache.delete(cache.keys().next().value);
+      cache.set(text,{audio:clip.audio,mimeType:clip.mimeType,until:Date.now()+600000});
+      play(job,clip);
+    } catch { fallback(job); }
+  }
+  return {listen,stop};
+}
+
+window.createStudyWordReader = function createStudyWordReader(request, onDenied, voiceService) {
   'use strict';
   const el = id => document.getElementById(id);
   const dialog = el('wordLessons'), viewer = el('wlViewer');
   const results = el('wlResults'), input = el('wlSearch'), modes = el('wlModes');
+  const pronunciation = createLessonPronunciation(voiceService,status=>{closeReader();onDenied(status);});
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) pronunciation.stop(); });
   let debounce, controller, backingOut = false;
   let sections = [], section, response, page = 1, extras = false, recall = false, illustrated = false;
   const validChapter = id => /^ch(?:0[1-9]|1\d|2[0-5])$/.test(id);
@@ -18,9 +142,10 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
   }
   function stop() {
     clearTimeout(debounce); controller?.abort(); controller = null;
-    if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel();
+    pronunciation.stop();
   }
   function reset() {
+    pronunciation.stop(true);
     stop(); if (viewer.open) viewer.close();
     el('wlPhoto').removeAttribute('src'); el('wlCaption').replaceChildren();
     results.replaceChildren(); results.setAttribute('aria-busy','false'); modes.replaceChildren(); input.value = '';
@@ -100,20 +225,24 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
     im.src = sources[0]; im.alt = ''; btn.append(im);
     return btn;
   }
-  function sound(text) {
-    const b = button('', () => {
-      const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'it-IT'; utterance.rate = .9;
-      utterance.onerror = e => { if (!['interrupted','canceled'].includes(e.error)) el('wlStatus').textContent = 'Voce italiana non disponibile su questo dispositivo.'; };
-      const onError = utterance.onerror;
-      utterance.onstart = () => b.classList.add('is-playing');
-      utterance.onend = () => b.classList.remove('is-playing');
-      utterance.onerror = event => { b.classList.remove('is-playing'); if (b.isConnected) onError(event); };
-      speechSynthesis.cancel(); speechSynthesis.speak(utterance);
-    }, 'wl-sound');
-    b.setAttribute('aria-label','Ascolta '+text+' in italiano');
+  function sound(item,copy) {
+    const note = node('span','','wl-voice-note');
+    note.setAttribute('role','status');
+    copy.append(note);
+    const b = button('',()=>pronunciation.listen(item,update),'wl-sound');
+    function update(state) {
+      note.replaceChildren();
+      b.classList.toggle('is-playing',state==='playing');
+      b.setAttribute('aria-busy',String(state==='loading'));
+      b.setAttribute('aria-label',(state==='playing' ? 'Ferma ' : 'Ascolta ')+item.it+' in italiano');
+      if (state==='ready') note.append('Audio pronto. Tocca di nuovo.',bangla('আবার চাপুন।'));
+      if (state==='error') note.append('Audio non disponibile. Tocca per riprovare.',bangla('আবার চেষ্টা করুন।'));
+    }
+    update('idle');
     const icon = node('img'); icon.src = '/icons/word-lessons-italian-audio.svg'; icon.alt = ''; b.append(icon); return b;
   }
   function rows() {
+    pronunciation.stop();
     const data = response; results.replaceChildren(); results.className = 'wl-rows';
     const start = (data.page - 1) * 12 + 1;
     const range = data.total > data.items.length ? start + '–' + (start + data.items.length - 1) + ' di ' : '';
@@ -157,7 +286,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied)
       else for (const source of originals) side.append(photo([source],item));
       if (side.childElementCount) card.prepend(side);
       const actions = node('div', '', 'wl-actions');
-      if ('speechSynthesis' in window) actions.append(sound(item.it));
+      actions.append(sound(item,copy));
       actions.append(reveal);
       card.append(actions); results.append(card);
     }

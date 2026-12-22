@@ -62,6 +62,17 @@
 #wordLessons .wl-actions button { width:44px; height:44px; display:grid; place-items:center; border-radius:14px; color:#176153; background:#ecf6f3 }
 #wordLessons .wl-eye[aria-expanded=false] { background:#e9f0fd; color:#2556a5 }
 #wordLessons .wl-sound.is-playing { background:#b8ebe1 }
+#wordLessons .wl-sound[aria-busy=true] img { display:none }
+#wordLessons .wl-sound[aria-busy=true]::after {
+  content:""; width:18px; height:18px; border-radius:50%;
+  border:2px solid #aacfc5; border-top-color:#106a58;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #wordLessons .wl-sound[aria-busy=true]::after { animation:wl-voice-wait .8s linear infinite }
+  @keyframes wl-voice-wait { to { transform:rotate(360deg) } }
+}
+#wordLessons .wl-voice-note:not(:empty) { display:block; font-size:14px; color:#815019; margin-top:5px; line-height:1.35 }
+#wordLessons .wl-voice-note [lang=bn] { display:block; font-size:15px }
 .wl-sound img { width:24px; height:24px; object-fit:contain }
 .wl-details summary { cursor:pointer; padding:7px 0 }
 .wl-details li { margin:8px 0 }
