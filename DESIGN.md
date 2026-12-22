@@ -52,6 +52,10 @@ design_context:
 
 # Magic Book design context
 
+The mobile shelf shows Magic Book, Quiz Book 2027 and Success Book from left to right. Use the supplied quizbookmockup.svg exported as a transparent WebP for the middle cover. Preserve its perspective and guide the user with one hand at a time.
+
+The quiz header reserves a fixed width for the clock and a cell for each digit. Leave more space between replay, text size and time than between A−, reset and A+.
+
 The Quiz menu pairs each book name with an Anek Bangla explanation across a short rule. Use a floating white capsule for the chapter count and the start button. A violet glow signals that a selection is ready.
 
 Profile quiz preferences follow the renewal action. Use two bilingual full-row switches, a running figure for quiz animations and a picture for word highlighting. Active switches use emerald and violet respectively. Inactive switches use charcoal, with ON/OFF text and thumb position distinguishing the states. Keep Log out separate. Reuse the runner beside the quiz font controls on phones and desktop, with no additional toolbar row. The reset between A− and A+ shows a single green circular arrow, with the percentage available to screen readers.

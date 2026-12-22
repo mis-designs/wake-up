@@ -38,6 +38,11 @@ test('Success Book is available on three shelves, with all chapter thumbnails an
   assert.deepEqual([...desktop.matchAll(/<button class="([^"]+)"/g)].map(m=>m[1]),
     ['book-cover-success','member-quiz-open','book-cover-magic']);
   const buttons = desktop.match(/<button[^]*?<\/button>/g);
+  assert.match(buttons[1],/new_quiz_book_cover_2027\.webp/);
+  const mockup = '/assets/success-book/quiz-cover.webp';
+  const digest = crypto.createHash('sha256').update(readFileSync(new URL('..'+mockup,import.meta.url))).digest('hex').slice(0,12);
+  const mobileCover = mockup + '?v=' + digest;
+  assert.ok(readFileSync(new URL('../service-worker.js',import.meta.url),'utf8').includes(mobileCover));
   assert.doesNotMatch(buttons[0], /<small|১৮টি অধ্যায়/);
   for (const button of buttons) {
     assert.equal((button.match(/class="book-tap" aria-hidden="true"/g) || []).length,1);
@@ -46,9 +51,16 @@ test('Success Book is available on three shelves, with all chapter thumbnails an
   for (const start of ['<div class="native-books">','<section class="member-library phone-books" aria-label="Libri">']) {
     const shelf = home.split(start)[1].split(start.includes('native') ? '</div>' : '</section>')[0];
     assert.equal(shelf.replace(/<[^>]+>/g,'').trim(),'');
-    assert.equal((shelf.match(/class="book-tap"/g) || []).length,2);
+    assert.equal((shelf.match(/class="book-tap"/g) || []).length,3);
     assert.equal((shelf.match(/width="319" height="237"/g) || []).length,2);
-    assert.equal((shelf.match(/<button[^>]+aria-label=/g) || []).length,2);
+    assert.equal((shelf.match(/<button[^>]+aria-label=/g) || []).length,3);
+    const covers = shelf.match(/<button[^]*?<\/button>/g);
+    assert.match(covers[0],/magic-cover\.webp/);
+    assert.match(covers[1],/onclick="openQuizBookStudy\(\)"/);
+    const source = start.includes('native') ? 'src' : 'data-src';
+    assert.ok(covers[1].includes(' '+source+'="'+mobileCover+'"'));
+    assert.match(covers[1],/width="575" height="439"[^>]+loading="lazy"/);
+    assert.match(covers[2],/showSuccessBook\(\)/);
   }
   const chapters = [...home.matchAll(/data-success-chapter="(\d+)"/g)].map(m=>Number(m[1]));
   assert.deepEqual(chapters,Array.from({length:18},(_,i)=>i+1));

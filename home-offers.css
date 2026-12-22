@@ -207,8 +207,8 @@ html[data-native-motion-paused] .member-book { animation: none; transform: none;
 
 /* The book itself is the target. Each hand points to the lower edge of its cover. */
 #home .phone-books {
-  grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(12px,3vw,18px);
-  padding: clamp(16px,4vw,25px) clamp(10px,3vw,18px) clamp(21px,5vw,26px);
+  grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(6px,1.8vw,16px);
+  padding: clamp(15px,4vw,25px) clamp(8px,2.4vw,18px) clamp(22px,5vw,26px);
   background: radial-gradient(ellipse at 85% 4%,#fff8e9,transparent 58%),linear-gradient(120deg,#f9fcfb,#eaf5ee);
 }
 #home .phone-books > button {
@@ -221,7 +221,7 @@ html:not(.android-webview) #home .member-study .phone-books > button.member-entr
 #home .phone-books > button::before, #home .phone-books > button::after { content:none; }
 #home .phone-books > button:focus-visible { outline:3px solid #1c785d; outline-offset:3px; }
 html:not(.android-webview) #home .phone-books > button > :is(img,.member-book-fallback) {
-  display:block; width:100%; height:clamp(86px,min(32vw,17.5dvh),184px); object-fit:contain;
+  display:block; width:100%; height:auto; aspect-ratio:319 / 237; object-fit:contain;
   animation:none; filter:drop-shadow(0 6px 5px #163a3020);
 }
 html:not(.android-webview) #home .phone-books > button > [hidden] {display:none}
@@ -236,15 +236,16 @@ html:not(.android-webview) #home .phone-books > button > [hidden] {display:none}
   #home .phone-books > button > img { transition:scale .18s ease; }
   #home[data-home-motion="running"] .phone-books .book-tap,
   html:not([data-native-motion-paused]) .native-books .book-tap {
-    animation:book-touch 4.8s ease-in-out infinite;
+    animation:book-touch 7.2s ease-in-out infinite;
     animation-delay:var(--touch-delay,0s);
   }
-  :is(.phone-books,.native-books) > button + button {--touch-delay:-2.4s}
+  :is(.phone-books,.native-books) > button:nth-child(2) {--touch-delay:-4.8s}
+  :is(.phone-books,.native-books) > button:nth-child(3) {--touch-delay:-2.4s}
 }
 @keyframes book-touch {
-  0%,48%,100% { opacity:0; transform:translate(18%,24%) rotate(-18deg); }
-  9%,37% { opacity:1; transform:translate(0,0) rotate(-18deg); }
-  20%,30% { opacity:1; transform:translate(-12%,-26%) rotate(-18deg); }
-  25% { opacity:1; transform:translate(-12%,-22%) rotate(-18deg) scale(.83); }
+  0%,32%,100% { opacity:0; transform:translate(18%,24%) rotate(-18deg); }
+  6%,25% { opacity:1; transform:translate(0,0) rotate(-18deg); }
+  13%,20% { opacity:1; transform:translate(-12%,-26%) rotate(-18deg); }
+  17% { opacity:1; transform:translate(-12%,-22%) rotate(-18deg) scale(.83); }
 }
 @media (forced-colors:active) { #home .phone-books > button { border:1px solid ButtonText; } }

@@ -3809,7 +3809,20 @@ function paintQuizTimer() {
   const timer = document.getElementById("timer");
   if (!timer) return;
   const presentation = getQuizTimerPresentation(time, isAdmin);
-  timer.innerText = presentation.text.replace(/^(\+?)(\d+):/, (_, sign, minutes) => sign + minutes.padStart(2, "0") + " : ");
+  const clock = presentation.text.replace(/^(\+?)(\d+):/, (_, sign, minutes) => sign + minutes.padStart(2, "0") + ":");
+  // Norwester has proportional digits. Reuse fixed cells on every tick.
+  if (timer.childElementCount !== clock.length || timer.classList.contains("is-overtime") !== presentation.isOvertime) {
+    timer.replaceChildren(...Array.from(clock, character => {
+      const cell = document.createElement("span");
+      if (character === ":") cell.className = "timer-separator";
+      if (character === "+") cell.className = "timer-plus";
+      return cell;
+    }));
+  }
+  for (let i = 0; i < clock.length; i++) {
+    const cell = timer.children[i];
+    if (cell.textContent !== clock[i]) cell.textContent = clock[i];
+  }
   timer.setAttribute("aria-label", presentation.ariaLabel);
   timer.classList.toggle("is-overtime", presentation.isOvertime);
 }

@@ -44,6 +44,38 @@ test("Admin timer changes from the normal countdown to explicit elapsed overtime
   });
 });
 
+test("the header reuses digit cells across ticks and keeps the overtime sign separate", () => {
+  const timer = {
+    children: [], get childElementCount() { return this.children.length; },
+    replaceChildren(...cells) { this.children = cells; },
+    classList: {
+      contains(name) { return this[name] === true; },
+      toggle(name, on) { this[name] = on; }
+    },
+    setAttribute(name, value) { this[name] = value; }
+  };
+  const paint = Function("document", "time", "isAdmin",
+    functionSource("formatTimer", "parseStoredQuizSession") +
+    functionSource("paintQuizTimer", "getTimerExpiryCopy") + "\npaintQuizTimer();");
+  const document = { getElementById: () => timer, createElement: () => ({}) };
+  const tick = (time, admin = false) => {
+    paint(document, time, admin);
+    return timer.children.map(cell => cell.textContent).join("");
+  };
+  assert.equal(tick(1048), "17:28");
+  const slots = timer.children;
+  assert.equal(tick(671), "11:11");
+  assert.equal(tick(59), "00:59");
+  assert.equal(tick(0), "00:00");
+  assert.equal(timer.children, slots);
+  assert.equal(slots[2].className, "timer-separator");
+  assert.equal(tick(0, true), "+00:00");
+  assert.equal(timer.children[0].className, "timer-plus");
+  assert.equal(tick(-6000, true), "+100:00");
+  assert.equal(tick(1200), "20:00");
+  assert.equal(timer.children[2].className, "timer-separator");
+});
+
 test("only a server-authorized Admin enters uninterrupted overtime", () => {
   const elapsed = functionSource("getElapsedQuizSeconds", "paintQuizTimer");
   const timer = functionSource("startTimer", "allAnswered");

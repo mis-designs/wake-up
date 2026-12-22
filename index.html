@@ -321,9 +321,9 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="english"><link rel="stylesheet" href="/quiz-english.css?v=1"></template>
 <template data-part-style="skin"><link rel="stylesheet" href="/android-study-atlas.css?v=5"></template>
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
-<template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=1"></template>
+<template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=2"></template>
 <template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=5-bn"></template>
-<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=2"></template>
+<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=4"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-mode-screens.css?v=3-headlight"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption"></template>
 <template data-part-style="library"><link rel="stylesheet" href="/home-library-preview.css?v=16-book-taps"></template>
@@ -402,7 +402,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <script defer onerror="MagicPaint.problem()" src="screen-protection.js?v=1.2.0-paths1"></script>
 <script defer onerror="MagicPaint.problem()" src="app-popup.js?v=2"></script>
 <script defer onerror="MagicPaint.problem()" src="/account-role.js?v=3-study-admin"></script>
-<script defer onerror="MagicPaint.problem()" src="script.js?v=20261221-private"></script>
+<script defer onerror="MagicPaint.problem()" src="script.js?v=20261221-private&books=4"></script>
 </head>
 <body>
 <!-- first-frame:start -->
@@ -1004,6 +1004,10 @@ gtag('config', 'G-C5JPY9HFHD', {
         <img class="native-book-art" src="/assets/success-book/magic-cover.webp?v=1" width="319" height="237" alt="Magic Book" decoding="async">
         <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
       </button>
+      <button class="native-book" type="button" onclick="openQuizBookStudy()" aria-label="Quiz Book · Apri All Quiz">
+        <img class="phone-quiz-cover" src="/assets/success-book/quiz-cover.webp?v=4d1ad1be03b1" width="575" height="439" alt="Quiz Book 2027" decoding="async" loading="lazy">
+        <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+      </button>
       <button class="native-book" type="button" onclick="showSuccessBook()" aria-label="Apri Success Book">
         <img class="success-cover" src="/assets/success-book/cover.webp?v=1" width="319" height="237" decoding="async" loading="lazy" alt="Success Book">
         <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
@@ -1146,6 +1150,10 @@ gtag('config', 'G-C5JPY9HFHD', {
         <section class="member-library phone-books" aria-label="Libri">
           <button type="button" class="member-cover" onclick="showChapters()" aria-label="Magic Book · ম্যাজিক বুক: apri il libro">
             <img class="member-book" src="/assets/success-book/magic-cover.webp?v=1" width="319" height="237" alt="Magic Book" decoding="async">
+            <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
+          </button>
+          <button type="button" onclick="openQuizBookStudy()" aria-label="Quiz Book · Apri All Quiz">
+            <img class="phone-quiz-cover" data-src="/assets/success-book/quiz-cover.webp?v=4d1ad1be03b1" width="575" height="439" alt="Quiz Book 2027" decoding="async" loading="lazy">
             <span class="book-tap" aria-hidden="true"><img src="/icons/clich_here.svg" width="36" height="36" alt="" draggable="false"></span>
           </button>
           <button class="member-entry" type="button" onclick="showSuccessBook()" aria-label="Apri Success Book">

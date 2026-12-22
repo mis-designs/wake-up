@@ -59,12 +59,30 @@ function features(native = false) {
     getElementById:name => parts.get(name), querySelectorAll:() => [],
     createElement:() => ({remove(){}}), head:{appendChild(node){requests.push(node);}}
   };
-  const window = {};
+  const window = new EventTarget();
   vm.runInNewContext(app.slice(app.indexOf("window.MagicFeatures ="), app.indexOf("async function startMagicBook")), {
     window, document, URL, location, currentScreen:"home"
   });
-  return {api:window.MagicFeatures, requests};
+  return {api:window.MagicFeatures, requests, window, document};
 }
+
+test("the web shelf requests the flat cover only when present and reuses it on return", () => {
+  const {window, document} = features();
+  const loads = [];
+  const cover = {dataset:{src:"quiz-cover.webp"}, set src(value){ loads.push(value); }};
+  let visible = false;
+  document.querySelector = selector => {
+    assert.match(selector, /\.phone-books .*:not\(\[src\]\)/);
+    return visible && !loads.length ? cover : null;
+  };
+  const syncShelf = () => window.dispatchEvent(new Event("magicbook:library-preview"));
+  syncShelf();
+  assert.deepEqual(loads, []);
+  visible = true;
+  syncShelf();
+  syncShelf();
+  assert.deepEqual(loads, [cover.dataset.src]);
+});
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 for (const name of ["web", "android"]) {

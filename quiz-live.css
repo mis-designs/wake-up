@@ -206,14 +206,21 @@ body.quiz-workspace #quiz-replay-btn { display: none; }
   body.quiz-workspace #quiz-replay-btn:focus-visible { outline: 3px solid #099577; outline-offset: 2px; }
   body.quiz-workspace #quiz-replay-btn:active svg { transform: translateX(2px); }
 }
-@media (min-width: 768px) {
-  body.quiz-workspace .top-bar:has(#quiz-replay-btn:not([hidden])) {
-    grid-template-columns: minmax(268px,1fr) minmax(0,2.5fr) minmax(268px,1fr);
-  }
-  body.quiz-workspace .top-bar:has(#quiz-replay-btn:not([hidden])) h2 {
-    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
+/* Keep the clock and its separator steady even while an admin runs overtime. */
+body.quiz-workspace #timer {
+  position: relative; flex: 0 0 3.7em; min-width: 0; height: 1.3em;
+  display: flex;
+  align-items: center; padding-inline: .35em; box-sizing: border-box;
+  letter-spacing: normal; text-align: center;
 }
+body.quiz-workspace #timer > span { flex: 1 1 0; min-width: 0; }
+body.quiz-workspace #timer .timer-separator,
+body.quiz-workspace #timer .timer-separator ~ span { flex: 0 0 20%; }
+body.quiz-workspace #timer .timer-plus {
+  position: absolute; right: calc(100% - .35em); font-size: .8em;
+}
+body.quiz-workspace #timer:has(> :nth-child(7)) > span:nth-last-child(n+4) { font-size: .73em; }
+body.quiz-workspace #timer:has(> :nth-child(8)) > span:nth-last-child(n+4) { font-size: .55em; }
 body.quiz-workspace #progress {
   border-bottom: 1px solid var(--quiz-border);
   scrollbar-width: none;
@@ -221,16 +228,19 @@ body.quiz-workspace #progress {
 body.quiz-workspace #progress::-webkit-scrollbar { display: none; height: 0; }
 @media (min-width: 768px) {
   body.quiz-workspace .top-bar {
-    grid-template-columns: minmax(252px, 1fr) minmax(0, 2.5fr) minmax(252px, 1fr);
-    gap: 10px;
+    --tools-space: clamp(296px, 26.5vw, 340px);
+    grid-template-columns: minmax(var(--tools-space), 1fr) minmax(0, 2.5fr) minmax(var(--tools-space), 1fr);
+    gap: 12px;
   }
-  body.quiz-workspace .top-bar-side { gap: 12px; }
-  body.quiz-workspace #timer { min-width: 5ch; }
+  body.quiz-workspace .top-bar h2 {
+    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  body.quiz-workspace .top-bar-side { gap: clamp(16px, 1.5vw, 24px); }
+  body.quiz-workspace .top-bar .quiz-font-controls { gap: clamp(9px, .85vw, 14px); }
 }
 @media (max-height: 840px), (max-width: 767px) {
   body.quiz-workspace .top-bar { padding: 3px 0; min-height: 52px; }
   body.quiz-workspace #progress { margin: 0; padding: 5px 3px 7px; gap: 6px; }
-  body.quiz-workspace .top-bar .quiz-font-controls { gap: 5px; }
   body.quiz-workspace #question { line-height: 1.35; }
 }
 @media (max-width: 767px) {
@@ -241,8 +251,9 @@ body.quiz-workspace #progress::-webkit-scrollbar { display: none; height: 0; }
     font-size: clamp(12px, 3.8vw, 14px); line-height: 1.2;
   }
   body.quiz-workspace #question { font-size: calc(18px * var(--quiz-text-scale)); }
-  body.quiz-workspace .top-bar .quiz-font-controls { gap: 4px; }
-  body.quiz-workspace .top-bar-side { gap: 5px; }
+  body.quiz-workspace .top-bar .quiz-font-controls { gap: clamp(6px, 1.6vw, 10px); }
+  body.quiz-workspace .top-bar-side { gap: clamp(8px, 2.5vw, 16px); }
+  body.quiz-workspace #timer { font-size: 16px; }
   body.quiz-workspace .top-bar #text-size-reset { width: 34px; }
   body.quiz-workspace #quiz-replay-btn:not([hidden]) {
     flex-basis: 36px; width: 36px; height: 40px; border-radius: 10px;
@@ -250,7 +261,8 @@ body.quiz-workspace #progress::-webkit-scrollbar { display: none; height: 0; }
 }
 @media (max-width: 359px) {
   body.quiz-workspace .top-bar #text-size-reset { width: 30px; }
-  body.quiz-workspace .top-bar-side { gap: 4px; }
+  body.quiz-workspace .top-bar-side { gap: 6px; }
+  body.quiz-workspace #timer { font-size: 15px; }
 }
 
 /* Keep the All Books upper pane even for a two-line question. An auto

@@ -869,6 +869,14 @@ window.MagicFeatures = (() => {
   function cancel() { generation++; }
 
   const wideShelf = window.matchMedia?.("(min-width: 821px)");
+  // Only request the flat cover if this is the shelf that stayed on screen.
+  function loadPhoneCover() {
+    const cover = document.querySelector("#home .phone-books .phone-quiz-cover[data-src]:not([src])");
+    if (cover) cover.src = cover.dataset.src;
+  }
+  window.addEventListener("magicbook:library-preview", () => {
+    if (!native && currentScreen === "home") loadPhoneCover();
+  });
   wideShelf?.addEventListener?.("change", () => {
     if (!native && currentScreen === "home" && wideShelf?.matches && !document.documentElement.hasAttribute("data-library-preview")) present("home");
   });
@@ -896,7 +904,8 @@ window.MagicFeatures = (() => {
       const tasks = dependencies.flatMap(name => styles(name));
       if (screen === "home" && !native) {
         tasks.push(load("web"));
-        if (wideShelf?.matches) tasks.push(load("library"));
+        if (wideShelf?.matches) tasks.push(load("library").then(loadPhoneCover));
+        else loadPhoneCover();
       }
       if (screen === "quizMode" || (native && screen === "examMode")) {
         tasks.push(load(native ? "android" : "web"));
@@ -3400,6 +3409,14 @@ function showHome() {
     window.MagicBookAndroidStudy?.show("home");
     window.MagicQuizEnglish?.home();
   });
+}
+
+function openQuizBookStudy() {
+  if (trialGuestMode) return openTrialPaywall("All Quiz");
+  if (!getCurrentSessionPhone()) return;
+  return scheduleExclusiveAppNavigation("quiz-book-study", null, () => {
+    window.location.href = "/quiz-book/studia";
+  }, 0);
 }
 
 function showSuccessBook(selected = 0) {

@@ -1,5 +1,9 @@
 # Magic Book learning insights UX contract
 
+On phones the center book opens the All Quiz chapter list directly with the existing access rules. Keep the two neighboring books and the desktop shelf on their original routes.
+
+In the quiz header, the replay button, text controls and timer keep their positions as the time changes, including when an admin enters overtime.
+
 In the Quiz menu, show “সবচেয়ে বেশি ভুল হওয়া কুইজ” beside Magic Book and “সমস্ত কুইজ” beside All Quiz. Keep the chapter count and start button together during scrolling. Give the button a gentle pulse only when an empty selection becomes ready, respecting motion preferences. Leave the final chapter reachable.
 
 Keep quiz animations and image-word color independent and enabled by default per member on this device. Turning animations off stops the scene, its sound and scheduled study passes. System reduced motion still wins. On phone and desktop the runner lets every role repeat the current authorized scene, leaving the draw, answers, timer and automatic limits intact. The arrow between the text size controls restores the default size in one tap. Plain words still open photos.
