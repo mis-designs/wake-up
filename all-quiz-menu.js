@@ -7,9 +7,19 @@
     return node;
   }
 
+  function groupTitle(name, bangla) {
+    const title = element('legend');
+    const line = element('span', '', 'quiz-hub-title');
+    const meaning = element('span', bangla);
+    meaning.lang = 'bn';
+    line.append(element('span', name), meaning);
+    title.append(line);
+    return title;
+  }
+
   function createMagic(practice, study) {
     const group = element('fieldset', '', 'quiz-hub-group');
-    group.append(element('legend', 'Magic Book'));
+    group.append(groupTitle('Magic Book', 'সবচেয়ে বেশি ভুল হওয়া কুইজ'));
     for (const [label, translation, icon, activate] of [
       ['Fai il quiz', 'কুইজ করুন', '/icons/do_quiz.svg', practice],
       ['Studia i quiz', 'কুইজ শিখুন', '/icons/study_quiz.svg', study]
@@ -34,7 +44,7 @@
 
   function create(names, allowStart = () => true) {
     const all = element('fieldset', '', 'quiz-hub-group');
-    all.append(element('legend', 'All Quiz'));
+    all.append(groupTitle('All Quiz', 'সমস্ত কুইজ'));
     const caption = element('p', 'Accesso extra', 'quiz-hub-caption');
     const mix = element('a', '', 'quiz-hub-mode');
     mix.href = '/quiz-book/quiz';
@@ -54,8 +64,9 @@
     const start = element('button', 'Inizia il quiz', 'quiz-hub-start');
     start.type = 'button';
     start.disabled = true;
-    const count = element('span', '', 'quiz-hub-count');
+    const count = element('span', '0 capitoli', 'quiz-hub-count');
     count.setAttribute('role', 'status');
+    count.setAttribute('aria-atomic', 'true');
     function chapterOption(name, index) {
       const number = index + 1;
       const label = element('label');
@@ -66,6 +77,11 @@
         if (box.checked) checked.add(number);
         else checked.delete(number);
         count.textContent = checked.size === 1 ? '1 capitolo' : checked.size + ' capitoli';
+        if (start.disabled && checked.size && window.MagicQuizPreferences?.enabled('animations') !== false) {
+          start.setAttribute('data-ready-motion', '');
+        } else if (!checked.size) {
+          start.removeAttribute('data-ready-motion');
+        }
         start.disabled = !checked.size;
       };
       label.append(box, element('b', String(number).padStart(2, '0')), element('span', name),
@@ -80,9 +96,12 @@
       const params = new URLSearchParams({ source: 'all', chapters: [...checked].sort((a,b) => a-b).join(',') });
       location.assign(window.MagicRoutes?.visit('/quiz?' + params) || '/quiz?' + params);
     };
+    start.addEventListener('animationend', () => start.removeAttribute('data-ready-motion'));
+    const dock = element('div', '', 'quiz-hub-dock');
     const footer = element('div', '', 'quiz-hub-footer');
     footer.append(count, start);
-    chapters.append(summary, options, footer);
+    dock.append(footer);
+    chapters.append(summary, options, dock);
     all.append(caption, mix, chapters);
     return all;
   }

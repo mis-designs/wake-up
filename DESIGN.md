@@ -52,7 +52,9 @@ design_context:
 
 # Magic Book design context
 
-Profile quiz preferences follow the renewal action. Use two bilingual full-row switches, a running figure for quiz animations and a picture for word highlighting. Active switches use emerald and violet respectively. Inactive switches use charcoal, with ON/OFF text and thumb position distinguishing the states. Keep Log out separate. Reuse the runner beside the desktop quiz font controls, with no additional toolbar row.
+The Quiz menu pairs each book name with an Anek Bangla explanation across a short rule. Use a floating white capsule for the chapter count and the start button. A violet glow signals that a selection is ready.
+
+Profile quiz preferences follow the renewal action. Use two bilingual full-row switches, a running figure for quiz animations and a picture for word highlighting. Active switches use emerald and violet respectively. Inactive switches use charcoal, with ON/OFF text and thumb position distinguishing the states. Keep Log out separate. Reuse the runner beside the quiz font controls on phones and desktop, with no additional toolbar row. The reset between A− and A+ shows a single green circular arrow, with the percentage available to screen readers.
 
 ## Spazio di lettura del quiz
 

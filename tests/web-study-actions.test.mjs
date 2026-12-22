@@ -12,8 +12,8 @@ test('three ordered web actions preserve direct quiz study and video destination
   const html=read('index.html'), actions=html.slice(html.indexOf('<div class="lesson-actions">'),html.indexOf('<!-- MENU OVERLAY'));
   assert.ok(actions.indexOf('id="quizButton"')<actions.indexOf('id="webStudyButton"'));
   assert.ok(actions.indexOf('id="webStudyButton"')<actions.indexOf('id="webClassButton"'));
-  assert.match(actions,/href="\/studia-quiz\?view=chapters"/);
-  assert.match(actions,/href="\/studia-quiz\?view=videos"/);
+  assert.match(actions,/<a id="webStudyButton"[^>]+href="\/studia"/);
+  assert.match(actions,/<a id="webClassButton"[^>]+href="\/video"/);
   assert.equal((actions.match(/class="lesson-new"/g)||[]).length,1);
   assert.match(actions,/assets\/video-class\/teacher\.webp/);
   assert.match(read('web-study-actions.css'),/html:not\(\.android-webview\) #chapters #examButton/);

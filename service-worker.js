@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v472-public-cache";
+const CACHE_NAME = "magicbook-pwa-v473-quiz-menu";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=2-preferences",
@@ -11,7 +11,7 @@ const STATIC_ASSETS = [
   "/android-home-compact.css?v=8&hub=1",
   "/android-home-compact.js?v=8",
   "/study-chapter-art.js?v=1",
-  "/all-quiz-menu.js?v=3-paths1&hub=1",
+  "/all-quiz-menu.js?v=3-paths1&hub=2",
   "/icons/native-home-outline.svg?v=1",
   "/icons/figure-video-thinking.png",
   "/icons/figure-video-meaning.svg",
@@ -65,7 +65,7 @@ const STATIC_ASSETS = [
   "/assets/daisyui.css?v=2-learning-shell",
   "/loading-ui.css?v=4-context&paint=1",
   "/loading-ui.js?v=2-context&paint=1",
-  "/style.css?v=78-reader-retry&hub=1",
+  "/style.css?v=78-reader-retry&hub=2",
   "/admin-user-editor.css?v=1",
   "/admin-panel.css?v=2-spacing",
   "/web-study-actions.css?v=16-balanced-home&hub=1",
@@ -197,7 +197,7 @@ const STATIC_ASSETS = [
   "/quiz-help.js?v=20261219-words&reading=2",
   "/quiz-surface.css?v=2-start",
   "/quiz-workspace.css?v=1-allbooks",
-  "/quiz-live.css?v=7-preferences",
+  "/quiz-live.css?v=8-mobile-replay",
   "/quiz-workspace.js?v=8-replay",
   "/quiz-word-labels.js?v=1",
   "/quiz-illustrations.js?v=1",

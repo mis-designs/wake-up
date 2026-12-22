@@ -175,14 +175,14 @@ body.quiz-workspace #question { overflow-wrap: anywhere; }
 body.quiz-workspace .quiz-reading-space .quiz-question-copy { align-self: safe center; }
 body.quiz-workspace .question-meta { grid-column: auto; }
 body.quiz-workspace .top-bar #text-size-reset {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  width: 72px; padding: 0; border-radius: 9px;
-  font: 800 13px/1 Manrope, sans-serif;
-  color: var(--quiz-answered-ink); background: var(--quiz-help);
-  box-shadow: var(--soft-raised);
+  display: grid; place-items: center;
+  padding: 0; border-radius: 9px;
+  color: #fff; background: #087457; box-shadow: var(--soft-raised);
 }
+body.quiz-workspace .top-bar #text-size-reset:enabled:hover { background: #05634b; }
+body.quiz-workspace .top-bar #text-size-reset:active { box-shadow: var(--soft-inset); }
 body.quiz-workspace .top-bar #text-size-reset:disabled {
-  color: var(--quiz-muted); background: transparent; opacity: 1;
+  color: #27735e; background: #e5f5ee; opacity: 1;
   box-shadow: none; cursor: default;
 }
 body.quiz-workspace #text-size-reset:focus-visible { outline: 3px solid var(--soft-focus); outline-offset: 2px; }
@@ -195,7 +195,7 @@ html[data-quiz-plain-words] body.quiz-workspace #question .quiz-image-word {
 }
 html[data-quiz-plain-words] body.quiz-workspace #question .quiz-image-word:hover { text-decoration: underline; }
 body.quiz-workspace #quiz-replay-btn { display: none; }
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   body.quiz-workspace #quiz-replay-btn:not([hidden]) {
     display: grid; place-items: center; flex: 0 0 44px; height: 44px;
     padding: 0; border-radius: 12px; color: #05604e; cursor: pointer;
@@ -205,8 +205,10 @@ body.quiz-workspace #quiz-replay-btn { display: none; }
   body.quiz-workspace #quiz-replay-btn:hover { background:#b9f1dd; }
   body.quiz-workspace #quiz-replay-btn:focus-visible { outline: 3px solid #099577; outline-offset: 2px; }
   body.quiz-workspace #quiz-replay-btn:active svg { transform: translateX(2px); }
+}
+@media (min-width: 768px) {
   body.quiz-workspace .top-bar:has(#quiz-replay-btn:not([hidden])) {
-    grid-template-columns: minmax(296px,1fr) minmax(0,2.5fr) minmax(296px,1fr);
+    grid-template-columns: minmax(268px,1fr) minmax(0,2.5fr) minmax(268px,1fr);
   }
   body.quiz-workspace .top-bar:has(#quiz-replay-btn:not([hidden])) h2 {
     min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -229,20 +231,25 @@ body.quiz-workspace #progress::-webkit-scrollbar { display: none; height: 0; }
   body.quiz-workspace .top-bar { padding: 3px 0; min-height: 52px; }
   body.quiz-workspace #progress { margin: 0; padding: 5px 3px 7px; gap: 6px; }
   body.quiz-workspace .top-bar .quiz-font-controls { gap: 5px; }
-  body.quiz-workspace .top-bar #text-size-reset { width: 64px; }
   body.quiz-workspace #question { line-height: 1.35; }
 }
 @media (max-width: 767px) {
   body.quiz-workspace .top-bar { gap: 0 6px; padding: 1px 0; }
-  body.quiz-workspace .top-bar h2 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  body.quiz-workspace .top-bar h2 {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; white-space: normal; text-wrap: balance; overflow-wrap: anywhere;
+    font-size: clamp(12px, 3.8vw, 14px); line-height: 1.2;
+  }
   body.quiz-workspace #question { font-size: calc(18px * var(--quiz-text-scale)); }
   body.quiz-workspace .top-bar .quiz-font-controls { gap: 4px; }
-  body.quiz-workspace .top-bar #text-size-reset { width: 56px; gap: 2px; font-size: 11px; }
-  body.quiz-workspace #text-size-reset svg { width: 13px; }
+  body.quiz-workspace .top-bar-side { gap: 5px; }
+  body.quiz-workspace .top-bar #text-size-reset { width: 34px; }
+  body.quiz-workspace #quiz-replay-btn:not([hidden]) {
+    flex-basis: 36px; width: 36px; height: 40px; border-radius: 10px;
+  }
 }
 @media (max-width: 359px) {
-  body.quiz-workspace .top-bar #text-size-reset { width: 40px; }
-  body.quiz-workspace #text-size-reset svg { display: none; }
+  body.quiz-workspace .top-bar #text-size-reset { width: 30px; }
   body.quiz-workspace .top-bar-side { gap: 4px; }
 }
 

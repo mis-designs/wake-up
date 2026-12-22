@@ -1,6 +1,8 @@
 # Magic Book learning insights UX contract
 
-Keep quiz animations and image-word color independent and enabled by default per member on this device. Turning animations off stops the scene, its sound and scheduled study passes. System reduced motion still wins. The desktop runner repeats only the current authorized scene, leaving the draw, answers, timer and automatic limits intact. Plain words still open photos.
+In the Quiz menu, show “সবচেয়ে বেশি ভুল হওয়া কুইজ” beside Magic Book and “সমস্ত কুইজ” beside All Quiz. Keep the chapter count and start button together during scrolling. Give the button a gentle pulse only when an empty selection becomes ready, respecting motion preferences. Leave the final chapter reachable.
+
+Keep quiz animations and image-word color independent and enabled by default per member on this device. Turning animations off stops the scene, its sound and scheduled study passes. System reduced motion still wins. On phone and desktop the runner lets every role repeat the current authorized scene, leaving the draw, answers, timer and automatic limits intact. The arrow between the text size controls restores the default size in one tap. Plain words still open photos.
 
 Word Meaning plays only on explicit request. Only the current voice can play. Stop on change of entry, lesson, filter, page, visibility or access. Offer a visible retry beside the word if Italian playback fails. Never preload audio for a list.
 

@@ -22,6 +22,18 @@ test("study and quiz load matching cached entry points and never precache option
     }
   }
   assert.doesNotMatch(worker,/quiz-moments\.js|master-drive\.mjs/);
+  const live=read("quiz.html").match(/href="(quiz-live\.css\?[^"]+)"/);
+  assert.ok(live && worker.includes('"/'+live[1]+'"'));
+});
+
+test("the mobile runner shares the motion guard and the reset is a labelled icon at every width",()=>{
+  const html=readFileSync(new URL("../quiz.html",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../quiz-live.css",import.meta.url),"utf8");
+  const reset=html.match(/<button id="text-size-reset"([^>]*)>([\s\S]*?)<\/button>/);
+  assert.match(reset[1],/aria-label="Ripristina testo al 100%"/);
+  assert.match(reset[2],/^\s*<svg[^>]*aria-hidden="true"[^>]*>.*<\/svg>\s*$/);
+  assert.doesNotMatch(css,/#text-size-reset svg\s*\{[^}]*display:\s*none/);
+  assert.match(css,/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*body\.quiz-workspace #quiz-replay-btn:not\(\[hidden\]\)\s*\{\s*display: grid/);
 });
 
 function workspace(sceneRuntime, preferences=[]){
@@ -314,6 +326,11 @@ test("each new paper starts at 100% and reset works without restarting or changi
   assert.equal(api.canAnswer(),true);
   el("text-size-decrease").onclick();
   assert.equal(scale(),.9);
+  el("text-size-reset").onclick();
+  assert.equal(scale(),1);
+  assert.equal(el("text-size-reset").disabled,true);
+  assert.equal(started(),1);
+  el("text-size-decrease").onclick();
   choose();
   assert.equal(scale(),1);
   assert.equal(stored.get("magicph-reader-size"),"xlarge");
