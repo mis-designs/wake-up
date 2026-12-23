@@ -366,11 +366,6 @@ html[data-library-preview] #home .member-links .lesson-class-copy { display: fle
 html[data-library-preview] #home .member-links .lesson-class-copy strong { font-size: clamp(18px,1.6vw,24px); }
 #home .member-links .lesson-class-link { font-size: clamp(13px,1.05vw,16px); }
 #home .member-links .lesson-class-link img { display: none; }
-#home .library-admin-tools { display: contents; }
-#home .library-admin-tools:not(:has(> :not([hidden]))) { display: none; }
-#home .library-admin-tools :is(#classroomEntry,#videoGalleryEntry) { width: auto; max-width: 100%; align-self: center !important; margin: 0 !important; min-height: 44px; padding: 7px clamp(8px,1vw,16px); font: 650 clamp(13px,1.1vw,16px)/1.3 Inter,sans-serif; text-align: center; }
-#home .library-admin-tools #classroomEntry { grid-area: 1 / 1; justify-self: end !important; }
-#home .library-admin-tools #videoGalleryEntry { grid-area: 1 / 3; justify-self: start; }
 @media (max-height: 680px) {
   #home > .member-home { --library-gap: 12px; }
   #home .member-library { --shelf-cover-height: clamp(148px,27svh,182px); padding-block: 10px; }

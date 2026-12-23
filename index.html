@@ -305,7 +305,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <meta name="apple-mobile-web-app-title" content="MagicBook">
 <link rel="stylesheet" href="assets/daisyui.css?v=2-learning-shell" media="print" onload="this.media='all'" fetchpriority="high" data-mb-css="base">
 <link rel="stylesheet" href="loading-ui.css?v=4-context&paint=1" media="print" onload="this.media='all'" data-mb-css="base">
-<link rel="stylesheet" href="style.css?v=78-reader-retry&hub=2" media="print" onload="this.media='all'" fetchpriority="high" data-start-css data-mb-css="base">
+<link rel="stylesheet" href="style.css?v=78-reader-retry&hub=2&offer=1" media="print" onload="this.media='all'" fetchpriority="high" data-start-css data-mb-css="base">
 <template data-part-style="home"><link rel="stylesheet" href="homebg.css?v=5-home-offers"></template>
 <template data-part-style="dictionary"><link rel="stylesheet" href="magic-dictionary.css?v=1.4.1-dictionary-cleanup&button=wordbook-pairs"></template>
 <link rel="stylesheet" href="screen-protection.css?v=1.1.0" media="print" onload="this.media='all'" data-mb-css="base">
@@ -322,11 +322,11 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="skin"><link rel="stylesheet" href="/android-study-atlas.css?v=5"></template>
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
 <template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=2"></template>
-<template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=5-bn"></template>
-<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=4"></template>
+<template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=5-bn&offer=1"></template>
+<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=5"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-mode-screens.css?v=3-headlight"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption"></template>
-<template data-part-style="library"><link rel="stylesheet" href="/home-library-preview.css?v=16-book-taps"></template>
+<template data-part-style="library"><link rel="stylesheet" href="/home-library-preview.css?v=16-book-taps&tools=2"></template>
 <template data-part-style="success"><link rel="stylesheet" href="/success-book.css?v=3-centered"></template>
 <template data-part-style="members"><link rel="stylesheet" href="/account-role.css?v=1"></template>
 <template data-part-style="reels"><link rel="stylesheet" href="/magic-reels-entry.css?v=1"></template>
@@ -336,7 +336,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="tools"><link rel="stylesheet" href="/tmm-controls.css?v=1"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-home-compact.css?v=8&hub=1"></template>
 <template id="part-welcome">
-<script type="module" src="welcome-page.js?v=3-guide"></script>
+<script type="module" src="welcome-page.js?v=3-guide&offer=1"></script>
 </template>
 <template id="part-login">
 <script type="module" src="login-experience.js?v=3-clean"></script>
@@ -344,7 +344,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template id="part-home">
 <script type="module" src="home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1&join=2"></script>
 </template>
-<template id="part-profile"><script src="/member-profile.js?v=2-preferences"></script></template>
+<template id="part-profile"><script src="/member-profile.js?v=3-starter"></script></template>
 <template id="part-members">
 <script src="/classroom-entry.js?v=2" defer></script>
 </template>
@@ -359,7 +359,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template id="part-skin"></template>
 <template id="part-android" data-after="study">
 <script src="android-mode-screens.js?v=2-thumb"></script>
-<script type="module" src="android-study-shell.js?v=20-home-motion&local=1"></script>
+<script type="module" src="android-study-shell.js?v=20-home-motion&local=1&tools=2"></script>
 <script src="/android-home-compact.js?v=8" defer></script>
 </template>
 <template id="part-english">
@@ -381,10 +381,10 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template id="part-admin">
 </template>
 <template id="part-library">
-<script type="module" src="/member-library.js?v=1"></script>
+<script type="module" src="/member-library.js?v=2-tools"></script>
 </template>
 <template id="part-master">
-<script type="module" src="/master-library.js?v=16-master-panorama&books=1"></script>
+<script type="module" src="/master-library.js?v=17-percorso"></script>
 </template>
 <template id="part-gallery">
 <script src="/quiz-video-optimizer.js?v=3-reduction"></script>
@@ -402,7 +402,8 @@ gtag('config', 'G-C5JPY9HFHD', {
 <script defer onerror="MagicPaint.problem()" src="screen-protection.js?v=1.2.0-paths1"></script>
 <script defer onerror="MagicPaint.problem()" src="app-popup.js?v=2"></script>
 <script defer onerror="MagicPaint.problem()" src="/account-role.js?v=3-study-admin"></script>
-<script defer onerror="MagicPaint.problem()" src="script.js?v=20261221-private&books=4"></script>
+<script defer src="/starter-offer.js?v=1"></script>
+<script defer onerror="MagicPaint.problem()" src="script.js?v=20261221-private&books=4&reels=2&offer=1"></script>
 </head>
 <body>
 <!-- first-frame:start -->
@@ -477,6 +478,7 @@ gtag('config', 'G-C5JPY9HFHD', {
     <nav class="welcome-actions" aria-label="Scegli come entrare">
       <a class="welcome-action welcome-action--login" href="/login" data-public-route="login"><span lang="bn">ফোন নম্বর দিয়ে প্রবেশ করুন</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <a class="welcome-action welcome-action--join" href="/join" data-public-route="join"><span lang="en">Pial Sir WhatsApp</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a class="starter-ticket" href="/join" data-starter-link><b lang="en">BIG OFFER</b><span lang="bn">10€-এ ৯০ দিন</span><small lang="bn">৩১ ডিসেম্বর পর্যন্ত</small></a>
     </nav>
     <section class="promo-access-card hidden" id="promoAccessCard" aria-labelledby="promoAccessTitle" aria-hidden="true" hidden>
       <span class="promo-access-glow" aria-hidden="true"></span>
@@ -604,7 +606,7 @@ gtag('config', 'G-C5JPY9HFHD', {
       <span><b>✓</b> Spiegazioni</span>
     </div>
     <div class="trial-offer-plans">
-      <button type="button" onclick="openTrialJoinOffer()"><small>30 GIORNI</small><strong>10€</strong></button>
+      <button type="button" onclick="openTrialJoinOffer()"><small><span class="starter-standard">30 GIORNI</span><span class="starter-special">90 GIORNI</span></small><strong>10€</strong></button>
       <button type="button" onclick="openTrialJoinOffer()"><small>90 GIORNI</small><strong>20€</strong></button>
       <button type="button" onclick="openTrialJoinOffer()"><small>365 GIORNI</small><strong>40€</strong></button>
     </div>
@@ -823,7 +825,7 @@ gtag('config', 'G-C5JPY9HFHD', {
   <div class="pricing-frame" aria-label="Magic Book প্যাকেজ">
     <div class="pricing-content">
       <header class="pricing-header">
-        <button class="pricing-back-btn" type="button" onclick="showLandingScreen()" aria-label="ফিরে যান"></button>
+        <button class="pricing-back-btn" type="button" onclick="leavePackages()" aria-label="ফিরে যান"></button>
         <span lang="en">Magic Book</span>
         <a href="/login" data-public-route="login">প্রবেশ করুন</a>
       </header>
@@ -833,6 +835,11 @@ gtag('config', 'G-C5JPY9HFHD', {
           <p>কত দিনের জন্য পড়তে চান?</p>
         </section>
         <section class="plans-choices" aria-labelledby="joinPackagesTitle">
+          <div class="starter-special starter-pitch">
+            <small><span lang="en">LIMITED OFFER</span> · ৩১ ডিসেম্বর পর্যন্ত</small>
+            <strong>10€-এ ৯০ দিনের অ্যাক্সেস</strong>
+            <span>স্টার্টার প্যাকেজে ৩০ দিনের বদলে ৯০ দিন</span>
+          </div>
           <div class="plans-list">
             <button type="button" class="plan-choice" aria-pressed="false" data-days="30">
               <span><strong>৩০ দিন</strong><small>স্টার্টার</small></span><b>10€</b>
@@ -855,7 +862,7 @@ gtag('config', 'G-C5JPY9HFHD', {
               <path d="M4.1 16.9A9.4 9.4 0 1 1 7.3 20L2 21.6z" stroke-linejoin="round"/>
               <path d="M8.2 7.6Q7 9 8.6 11.6q2.2 3.3 5.2 4.2 2 .6 2.8-1.6l-2.7-1.3-1.1 1A9 9 0 0 1 10 11l.9-1.1-1.1-2.5z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/>
             </svg>
-            সরাসরি হোয়াটসঅ্যাপে লিখুন
+            <span>সরাসরি হোয়াটসঅ্যাপে লিখুন<small class="starter-special" dir="ltr">+39 366 358 4525</small></span>
           </button>
           <button type="button" class="pial-group" onclick="openWhatsAppGroupLink()">ফ্রি হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</button>
           <details class="plans-more">
@@ -1144,8 +1151,13 @@ gtag('config', 'G-C5JPY9HFHD', {
       <span class="qb-entry-copy"><span class="qb-entry-name">Quiz Bank <span class="qb-entry-tag" aria-hidden="true"><span class="qb-entry-new">NEW</span><img src="/icons/New%20tag%20button.svg?v=26186f6f0240" width="60" height="60" alt="" decoding="async"></span></span><span class="qb-entry-caption" lang="bn">৫০টি পরীক্ষার প্রশ্নপত্র বাংলায়.</span></span>
       <span class="qb-entry-arrow" aria-hidden="true"><img src="/icons/next.png" width="25" height="25" alt=""></span>
     </a>
-    <a href="/admin/aula" id="classroomEntry" hidden style="display:none;align-items:center;min-height:44px;align-self:start;justify-self:start;padding:8px 18px;margin:8px 0 14px;border-radius:9px;background:#163e32;color:#fff;font-weight:700;text-decoration:none">Aula di teoria</a>
-    <button id="videoGalleryEntry" type="button" hidden>Video Gallery · Master admin</button>
+    <div class="home-shortcuts">
+    <a class="starter-ticket" href="/join" data-starter-link><b lang="en">BIG OFFER</b><span lang="bn">10€-এ ৯০ দিন</span><small lang="bn">৩১ ডিসেম্বর পর্যন্ত</small></a>
+    <nav class="home-admin-pair" aria-label="Strumenti Master admin">
+      <a href="/admin/aula" id="classroomEntry" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8M7 9h10m-10 4h6"/></svg>Aula di teoria</a>
+      <button id="videoGalleryEntry" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Video Gallery</button>
+    </nav>
+    </div>
     <div class="member-layout">
         <section class="member-library phone-books" aria-label="Libri">
           <button type="button" class="member-cover" onclick="showChapters()" aria-label="Magic Book · ম্যাজিক বুক: apri il libro">

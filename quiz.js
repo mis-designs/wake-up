@@ -774,7 +774,7 @@ function prepareQuizDisplay({masterDrive, quizMoments, animalMoments, quizSessio
     driveReady = import('/quiz-effects.mjs?v=2-preferences').then(ui=>ui.startAnimals(session)).catch(()=>{});
     return;
   }
-  driveReady = import('/master-drive.mjs?v=6-preferences').then(ui => ui.startQuiz({
+  driveReady = import('/master-drive.mjs?v=7-clean').then(ui => ui.startQuiz({
     ...session, approval:masterDrive, quizMoments
   }, preview=>{
     driveQuiz = preview;

@@ -33,6 +33,15 @@ test('Renewal and public offers agree on every price, duration, name and contact
   assert.ok(source.includes('https://wa.me/'+contact+'?text='));
 });
 
+test('The promotion changes the Starter renewal draft alone and leaves existing expiry intact',()=>{
+  const info=Object.freeze({days:11});
+  const message=draft(info,packages[0],true);
+  assert.match(message,/১১ দিন বাকি/);
+  assert.match(message,/৩১ ডিসেম্বরের অফারে ৯০ দিনের স্টার্টার প্যাকেজ \(১০ ইউরো\)/);
+  assert.match(draft(info,packages[0],false),/৩০ দিনের স্টার্টার/);
+  for (const plan of packages.slice(1)) assert.equal(draft(info,plan,true),draft(info,plan,false));
+});
+
 test('Contact is opt-in and uses the selected Bangla package and current remaining time',()=>{
   for (const [i,price] of ['১০','২০','৪০'].entries()){
     const plan=packages[i];
@@ -73,7 +82,7 @@ test('switches are independent, per device and member, and default on',()=>{
   toggle('animations');assert.equal(enabled('animations'),false);
 });
 test('Member-only activation and versioned files on all four entry points',()=>{
-  const src='/member-profile.js?v=2-preferences';
+  const src='/member-profile.js?v=3-starter';
   for(const file of ['quiz.html','quizbank.html','study-quiz.html','index.html','service-worker.js']){
     assert.equal(read(file).split(src).length,2);
   }

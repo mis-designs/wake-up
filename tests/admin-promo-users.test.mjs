@@ -120,9 +120,10 @@ test("promo metadata is lazy, gets enough time and never appears as a false empt
 });
 
 test("promo admin UI ships with fresh PWA assets", () => {
-  assert.match(page, /style\.css\?v=77-admin-editor/u);
-  assert.match(page, /script\.js\?v=88-slant-pagination/u);
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/u);
-  assert.match(worker, /style\.css\?v=77-admin-editor/u);
-  assert.match(worker, /script\.js\?v=88-slant-pagination/u);
+  for (const file of ['style.css', 'script.js']) {
+    const asset = [...page.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).find(url=>url.startsWith(file+'?v='));
+    assert.ok(asset?.includes('&offer=1'));
+    assert.ok(worker.includes('"/'+asset+'"'));
+  }
+  assert.ok(Number(worker.match(/magicbook-pwa-v(\d+)/)?.[1]) >= 475);
 });

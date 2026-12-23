@@ -986,7 +986,7 @@
         };
         driveReady = animals
           ? import('/quiz-effects.mjs?v=2-preferences').then(ui=>ui.startAnimals(readerSession)).catch(()=>{})
-          : import('/master-drive.mjs?v=6-preferences').then(ui=>ui.startReader({
+          : import('/master-drive.mjs?v=7-clean').then(ui=>ui.startReader({
           ...readerSession, approval:data.masterDrive, quizMoments:data.quizMoments
         }, {
           bank:allStudy ? 'all' : QUIZBANK_MODE ? 'bank' : 'magic', ch:chapter,

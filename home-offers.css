@@ -205,6 +205,48 @@ html[data-native-motion-paused] .member-book { animation: none; transform: none;
   .member-home :is(button, a):focus-visible, #offerPopupOverlay :is(button, a):focus-visible, .join-offer :is(button, a, iframe):focus-visible { outline-color: Highlight; }
 }
 
+/* Keep the tools in their own slots while the two permissions resolve. */
+#home .home-shortcuts {
+  display:flex; flex-wrap:wrap; gap:12px; align-items:stretch; width:100%;
+  min-width:0; flex:none; grid-column:1/-1; justify-content:center;
+}
+#home .home-shortcuts .starter-ticket {flex:1 1 400px}
+#home .home-admin-pair {
+  flex:1 1 315px; min-width:0; max-width:540px; display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+}
+#home .home-admin-pair #videoGalleryEntry {grid-column:2}
+#home .home-admin-pair:not(:has(> :not([hidden]))),
+html:not([data-starter-offer]) #home .home-shortcuts:not(:has(.home-admin-pair > :not([hidden]))),
+#home .home-admin-pair > [hidden] {display:none!important}
+html body #home .home-admin-pair :is(#classroomEntry,#videoGalleryEntry):not([hidden]) {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  border:1px solid #c9ded6; border-radius:14px; margin:0; padding:10px 6px;
+  width:100%; min-width:0; min-height:48px; height:auto; box-sizing:border-box;
+  background:linear-gradient(115deg,#fff,#f4faf7); color:#124737;
+  box-shadow:0 3px 8px #18372e0a; text-align:center; text-decoration:none;
+  font:650 clamp(13px,3.45vw,16px)/1.24 Inter,sans-serif; text-transform:none; letter-spacing:-.02em;
+}
+#home .home-admin-pair svg {width:21px;height:21px;flex:none;stroke:#087962;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#home .home-admin-pair :is(a,button):focus-visible {outline:3px solid #10765b;outline-offset:2px}
+html body #home .home-admin-pair :is(#classroomEntry,#videoGalleryEntry):is(:hover,:active) {border-color:#72af99;background:#e6f5ee}
+@media (max-width:820px) {
+  #home .home-shortcuts {flex-direction:column;gap:10px}
+  #home .home-shortcuts :is(.starter-ticket,.home-admin-pair) {flex:auto;max-width:none}
+}
+@media (min-width:621px) and (max-width:820px), (max-width:620px) and (orientation:landscape) {
+  #home .member-study .home-shortcuts {margin-bottom:14px}
+}
+@media (max-width:620px) and (orientation:portrait) {
+  html:not(.android-webview) #home > .member-home:has(.home-admin-pair > :not([hidden])),
+  html[data-starter-offer]:not(.android-webview) #home > .member-home {row-gap:10px}
+}
+@media (max-width:352px) {
+  #home .home-admin-pair {gap:7px}
+  #home .home-admin-pair svg {width:17px;height:17px}
+  html body #home .home-admin-pair :is(#classroomEntry,#videoGalleryEntry):not([hidden]) {gap:5px;font-size:12px}
+}
+
 /* The book itself is the target. Each hand points to the lower edge of its cover. */
 #home .phone-books {
   grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(6px,1.8vw,16px);

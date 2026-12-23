@@ -13,7 +13,6 @@ const scope = identity => {
 const clock = seconds => Math.floor(seconds/60) + ":" + String(Math.floor(seconds%60)).padStart(2, "0");
 const count = (n, total) => n + "/" + total;
 const left = n => !n ? "Completato" : n === 1 ? "Ne manca 1" : "Ne mancano " + n;
-const sectionName = (bank, ch) => (bank === "bank" ? "Scheda " : "Capitolo ") + String(ch).padStart(2, "0");
 const titleOf = v => String(v || "").slice(0, 100);
 
 function chapterStats(record, topic = "", total = 0) {
@@ -353,78 +352,12 @@ function openLog(store, trigger) {
     focusable:()=>modal.querySelectorAll("button:not([tabindex=\"-1\"]),a"),onDismiss:()=>modal.close()});
   modal.addEventListener("close",()=>{ if (detach) detach(); else { modal.remove(); trigger.focus(); } },{once:true});
 }
-// Overlay in the coordinates of the supplied 1080 x 1350 photo.
-// The wheel and console stay together at every viewport width.
-function dashboard() {
-  const scene = el("span","driver-scene");
-  scene.setAttribute("aria-hidden","true");
-  scene.innerHTML = `<span class="driver-photo">
-    <svg viewBox="0 0 1080 1350" focusable="false">
-      <defs>
-        <linearGradient id="driver-glass" x1="0" x2="0.8" y1="0" y2="1">
-          <stop stop-color="#fcfefe"/><stop offset="0.59" stop-color="#d8e9eb"/><stop offset="1" stop-color="#afc7d2"/>
-        </linearGradient>
-      </defs>
-      <path d="M682 567 926 590 861 823 643 728Z" fill="url(#driver-glass)"/>
-      <path d="M682 567 926 590 905 666 654 681Z" fill="#fff" opacity=".32"/>
-      <g transform="translate(781 681) rotate(13) skewX(-2)">
-        <path d="M-46 46a65 65 0 1 1 92 0" fill="none" stroke="#c3dada" stroke-width="10" stroke-linecap="round"/>
-        <path class="driver-sweep" d="M-46 46a65 65 0 1 1 92 0" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" pathLength="100"/>
-        <text text-anchor="middle" fill="#123b41" y="12" font-size="39" font-weight="650"></text>
-        <path d="M-106 0h19M-101 8h14M-98 16h11M87 0h19M87 8h14M87 16h11" stroke="#75a49f" stroke-width="3"/>
-      </g>
-    </svg></span>`;
-  return scene;
-}
-function driverView(identity, store) {
-  const native = document.documentElement.classList.contains("android-webview");
-  const host = document.querySelector(native ? "#home .native-home" : "#home .member-home");
-  if (!host) return;
-  host.querySelector(".driver-view")?.remove();
-  if (!store) return;
-  const view = el("section","driver-view");
-  view.setAttribute("aria-label","Posto di guida");
-  const display = el("button","driver-resume");
-  display.type = "button";
-  const scene = dashboard();
-  const line = el("span","driver-text");
-  const last = Object.keys(labels).map(k=>store.read("last."+k)).filter(p=>
-    p && p.at && Object.hasOwn(labels,p.bank) && path(p) && Number.isInteger(p.total) &&
-    p.total>0 && p.total<=10000 && Number.isInteger(p.n) && p.n>0 && p.n<=p.total
-  ).sort((a,b)=>b.at-a.at)[0];
-  let percent = 0;
-  if (last) {
-    const stats = chapterStats(store.chapter(last.bank,last.ch),last.topic,last.total);
-    const done = Math.min(stats.positions.size,last.total);
-    const index = done===last.total ? last.n : stats.next;
-    const verb = done===last.total ? "Rivedi" : "Riprendi";
-    percent = done===last.total ? 100 : Math.min(99,Math.round(done/last.total*100));
-    const title = titleOf(last.title) || sectionName(last.bank,last.ch);
-    line.append(el("small","",labels[last.bank]+" · "+sectionName(last.bank,last.ch)),
-      el("strong","",title),el("span","driver-detail",done+" di "+last.total+" viste"),
-      el("span","driver-action",verb+" dalla "+index));
-    display.setAttribute("aria-label",title+". "+done+" di "+last.total+" viste. "+verb+" dalla domanda "+index);
-    display.onclick=()=>{
-      const id=identity();
-      if (id && scope(id)===store.key) jump(store,{...last,n:index,page:last.bank==="all" && !last.topic ? Math.ceil(index/25):1});
-    };
-  } else {
-    line.append(el("small","","Quiz Book"),el("strong","","Scegli un capitolo"),el("span","driver-action","Inizia a studiare"));
-    display.onclick=()=>location.assign(window.MagicRoutes?.visit("/studia-quiz?bank=all") || "/studia-quiz?bank=all");
-  }
-  scene.querySelector("text").textContent=last ? percent+"%" : "VIA";
-  scene.querySelector(".driver-sweep").setAttribute("stroke-dasharray",percent+" 100");
-  display.append(scene,line,glyph("next"));
-  view.append(display);
-  if (native && host.querySelector("#nativeHomeTitle")) host.querySelector("#nativeHomeTitle").after(view);
-  else host.prepend(view);
-}
+// The header is the single entry to the study history.
 function home(identity) {
   const header = document.documentElement.classList.contains("android-webview") ? document.body : document.getElementById("appHeader");
   if (!header) return;
   header.querySelector(".mt-entry")?.remove();
   const store = connect(identity());
-  driverView(identity,store);
   if (!store) return;
   const entry = el("button","mt-entry");
   entry.type = "button"; entry.setAttribute("aria-label","Il tuo percorso · Riprendi lo studio");
@@ -481,7 +414,7 @@ async function activate({ approval, quizMoments, token, currentToken, identity, 
     dispose?.();
   },{once:true});
   link.rel='stylesheet';
-  link.href='/master-drive.css?v=1';
+  link.href='/master-drive.css?v=2-clean';
   link.media='not all';
   link.onerror=stop;
   link.onload=()=>{
@@ -497,7 +430,7 @@ export function startHome(options) {
   return activate({...options,moments:false,mount(store,active) {
     home(()=>active() ? options.identity() : '');
     return ()=>{
-      document.querySelectorAll('.driver-view,.mt-entry').forEach(el=>el.remove());
+      document.querySelectorAll('.mt-entry').forEach(el=>el.remove());
       document.querySelector('dialog.mt-log[open]')?.close();
     };
   }});

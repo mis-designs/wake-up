@@ -721,3 +721,9 @@ Il percorso pubblico non richiede un ruolo. Il collegamento diretto al login apr
 Il profilo e il promemoria usano la scadenza dell'abbonamento ricevuta nella sessione. I giorni sono di calendario in Europe/Rome. Da 15 giorni fino al giorno di scadenza incluso, la barra cliccabile sostituisce il promemoria modale. L'ultimo giorno il testo indica che la scadenza è oggi. Con accesso senza scadenza, mostra il ruolo e ometti l'avviso. Se il dato manca, offri una verifica esplicita. Le regole di accesso del server restano invariate.
 
 Il ritorno dal profilo e dal rinnovo conserva la schermata di partenza. La scelta del pacchetto abilita un'azione separata che apre la bozza in bangla su WhatsApp. Solo l'utente invia il messaggio. Il profilo non crea uno storico degli acquisti e non modifica la durata dell'accesso.
+
+## Home e offerta Starter, 23 dicembre 2026
+
+La Home mantiene il comando Percorso e lo storico di studio. Il riquadro con l'auto è rimosso. Aula di teoria e Video Gallery restano affiancati e riservati al Master Admin anche su telefono.
+
+Fino al 31 dicembre 2026 incluso, ora italiana, lo Starter da 10 € offre 90 giorni per nuove iscrizioni e rinnovi. Big Offer apre i pacchetti con lo Starter selezionato. Alla scadenza si nasconde il richiamo, si annulla la selezione dello Starter in offerta e torna la durata ordinaria di 30 giorni. Plus e Completo conservano prezzo e durata. La richiesta su WhatsApp resta separata dall'attivazione.

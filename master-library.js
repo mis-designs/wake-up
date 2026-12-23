@@ -34,7 +34,7 @@ async function sync() {
     const {masterDrive} = await response.json();
     if (controller.signal.aborted || session()?.token !== current.token) return;
     if (masterDrive === true) {
-      import('/master-drive.mjs?v=1').then(ui => ui.startHome({
+      import('/master-drive.mjs?v=7-clean').then(ui => ui.startHome({
         approval:masterDrive, signal:controller.signal, token:current.token,
         currentToken:()=>session()?.token,
         identity:()=>window.getCurrentSessionPhone() + ':' + window.getCurrentSessionDeviceId()

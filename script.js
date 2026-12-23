@@ -894,14 +894,13 @@ window.MagicFeatures = (() => {
     };
     const dependencies = [...(groups[screen] || [])];
     if (native) dependencies.push("skin");
-    if (screen === "home" && window.AccountRole?.status(getCurrentAccessToken())?.studyPrincipal) {
-      dependencies.push("reels");
-      syncReels();
-    }
     if (screen === "home" && location.pathname === "/admin/video" &&
         window.AccountRole?.status(getCurrentAccessToken())?.master) dependencies.push("gallery");
     window.MagicPaint?.show(screen, () => {
       const tasks = dependencies.flatMap(name => styles(name));
+      if (screen === "home" && window.AccountRole?.status(getCurrentAccessToken())?.studyPrincipal) {
+        tasks.push(syncReels());
+      }
       if (screen === "home" && !native) {
         tasks.push(load("web"));
         if (wideShelf?.matches) tasks.push(load("library").then(loadPhoneCover));
@@ -924,14 +923,22 @@ window.MagicFeatures = (() => {
   }
 
   let reels;
-  function syncReels() {
+  async function syncReels() {
+    // Validation may grant the study tools after Home has already painted.
+    // Only attach the observer and both custom captions once their CSS is ready.
+    const sheets = styles("reels");
+    if (!sheets.length) throw new Error("missing_reels_style");
+    await Promise.all(sheets);
+    if (currentScreen !== "home" || !window.AccountRole?.status(getCurrentAccessToken())?.studyPrincipal) return;
     reels ??= createReelsEntry();
     reels();
   }
   function admin() {
     const role = getCurrentSessionPhone() && window.AccountRole?.status(getCurrentAccessToken());
-    if (role?.studyPrincipal) syncReels();
-    else reels?.();
+    if (role?.studyPrincipal && currentScreen === "home") {
+      // On a late failure keep the original lesson link. The next Home visit retries.
+      void syncReels().catch(() => {});
+    } else reels?.();
     if (!role?.master) return;
     if (!native) optional("master");
     optional("tools");
@@ -2532,7 +2539,49 @@ function openTrialJoinOffer() {
   document.getElementById("join")?.scrollTo?.({ top: 0, behavior: "smooth" });
 }
 
+function selectPackage(choice) {
+  const choices = [...document.querySelectorAll('#join .plan-choice')];
+  for (const option of choices) option.setAttribute('aria-pressed', String(option === choice));
+  const note = choices.indexOf(choice) + 1;
+  document.querySelectorAll('#join .plan-notes p').forEach((p,i) => { p.hidden = i !== note; });
+}
+
+function syncStarterOffer() {
+  const starter = document.querySelector('#join .plan-choice[data-days="30"]');
+  if (!starter) return;
+  const promo = !!window.MagicStarter?.active();
+  if (!promo && starter.hasAttribute("data-offer") && starter.getAttribute("aria-pressed") === "true") {
+    selectPackage(null);
+  }
+  starter.toggleAttribute("data-offer", promo);
+  starter.querySelector("strong").textContent = promo ? "৯০ দিন" : "৩০ দিন";
+  starter.querySelector("small").textContent = promo ? "স্টার্টার · অফার" : "স্টার্টার";
+}
+window.addEventListener("magicbook:starter-change", syncStarterOffer);
+document.addEventListener("DOMContentLoaded", syncStarterOffer, {once:true});
+document.addEventListener("click", event => {
+  const link = event.target.closest?.("a[data-starter-link]");
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  event.preventDefault();
+  showJoinScreen({offer:true});
+  window.scrollTo({top:0,behavior:"instant"});
+});
+
+function leavePackages() {
+  if (history.state?.fromOffer) return history.back();
+  if (getCurrentSessionPhone() && !trialGuestMode) return showHome();
+  showLandingScreen();
+}
+
 function showJoinScreen(options = {}) {
+  window.MagicStarter?.refresh();
+  syncStarterOffer();
+  const join = document.getElementById("join");
+  const fromOffer = options.offer === true || (options.replace && history.state?.fromOffer === true);
+  const member = !!getCurrentSessionPhone() && !trialGuestMode;
+  const accountLink = join.querySelector(".pricing-header a");
+  accountLink.hidden = member;
+  selectPackage(fromOffer ? join.querySelector(".plan-choice[data-offer]") : null);
   hideAll();
   document.getElementById("join")?.classList.remove("hidden");
   globalThis.MagicFeatures?.optional("welcome");
@@ -2544,7 +2593,7 @@ function showJoinScreen(options = {}) {
   document.getElementById("join")?.scrollTo?.(0,0);
   currentScreen = "join";
   globalThis.MagicFeatures?.present?.(currentScreen);
-  setAppRoute({ screen: "join" }, { replace: options.replace === true });
+  setAppRoute({ screen: "join", fromOffer }, { replace: options.replace === true });
 }
 
 function showAboutScreen(options = {}) {
@@ -2588,9 +2637,13 @@ function animateFollowerCounters() {
 }
 
 function openJoinWhatsApp(price, duration) {
+  const starter = String(duration) === "30" && price === "10€" && window.MagicStarter?.active();
   const days = {"30":"৩০", "90":"৯০", "365":"৩৬৫"}[duration];
-  const msgText = days && price
-    ? "আসসালামু আলাইকুম পিয়াল স্যার, আমি Magic Book-এর " + days + " দিনের প্যাকেজ (" + price + ") নিতে চাই।"
+  const renew = getCurrentSessionPhone() && !trialGuestMode;
+  const msgText = starter
+    ? "আসসালামু আলাইকুম পিয়াল স্যার, আমি ৩১ ডিসেম্বরের অফারে 10€-এ Magic Book-এর ৯০ দিনের স্টার্টার প্যাকেজ " + (renew ? "রিনিউ করতে চাই।" : "নিতে চাই।")
+    : days && price
+    ? "আসসালামু আলাইকুম পিয়াল স্যার, আমি Magic Book-এর " + days + " দিনের প্যাকেজ (" + price + ") " + (renew ? "রিনিউ করতে চাই।" : "নিতে চাই।")
     : "আসসালামু আলাইকুম পিয়াল স্যার, আমি Magic Book-এর প্যাকেজ সম্পর্কে জানতে চাই।";
   const url = `https://wa.me/${RENEW_WHATSAPP_NUMBER}?text=${encodeURIComponent(msgText)}`;
   openExternalUrl(url);
@@ -2761,8 +2814,8 @@ function getExpiringBanglaMessage(daysLeft) {
     `আপনার MagicBook অ্যাক্সেস আর মাত্র ${toBanglaDigits(daysLeft)} দিন বাকি আছে। পড়াশোনার ছন্দ একবার ভেঙে গেলে তা আবার শুরু করা কঠিন হয়ে যায়। আপনার প্রস্তুতির গতি ধরে রাখতে এখনই রিনিউ করে নিন।`,
     "",
     "✅ রিনিউ প্ল্যান:",
-    "🔹 ১০ ইউরো = ৩০ দিন",
-    "🔹 ২০ ইউরো = ৯০ দিন (সবচেয়ে জনপ্রিয়)",
+    globalThis.MagicStarter?.active() ? "🔹 ১০ ইউরো = ৯০ দিন (স্টার্টার অফার · ৩১ ডিসেম্বর পর্যন্ত)" : "🔹 ১০ ইউরো = ৩০ দিন",
+    globalThis.MagicStarter?.active() ? "🔹 ২০ ইউরো = ৯০ দিন (প্লাস)" : "🔹 ২০ ইউরো = ৯০ দিন (সবচেয়ে জনপ্রিয়)",
     "🔹 ৪০ ইউরো = ৩৬৫ দিন (পুরো বছরের জন্য নিশ্চিন্ত)",
     "",
     "📲 রিনিউ করতে আমাদের এই নাম্বারে হোয়াটসঅ্যাপ করুন: +39 366 358 4525।",
@@ -2777,7 +2830,7 @@ function getExpiredBanglaMessage() {
     "আপনার ম্যাজিকবুক-এর মেয়াদ শেষ হয়ে গেছে। লক্ষ্য পূরণের পথে থেমে থাকা চলবে না! পড়াশোনার ছন্দ ফিরে পেতে এবং ম্যাজিকবুক-এর সব সুবিধা পেতে আজই রিনিউ করুন।",
     "",
     "📅 আপনার জন্য প্ল্যান:",
-    "📍 ৩০ দিন = ১০€ | ৯০ দিন = ২০€ | ৩৬৫ দিন = ৪০€",
+    globalThis.MagicStarter?.active() ? "📍 স্টার্টার ৯০ দিন = ১০€ (৩১ ডিসেম্বর পর্যন্ত) | প্লাস ৯০ দিন = ২০€ | ৩৬৫ দিন = ৪০€" : "📍 ৩০ দিন = ১০€ | ৯০ দিন = ২০€ | ৩৬৫ দিন = ৪০€",
     "",
     "সরাসরি যোগাযোগ করুন এই নাম্বারে: +39 366 358 4525।",
     "পড়াশোনা হোক আরও সহজ ও আনন্দময়!",
@@ -2801,8 +2854,8 @@ function getPromoBanglaMessage() {
     "আমাদের লক্ষ্য শুধু প্রশ্ন মুখস্থ করানো নয়—কঠিন বিষয় সহজভাবে বুঝিয়ে প্রতিদিনের পড়াশোনাকে কার্যকর করা। নিয়মিত এই সিস্টেম অনুসরণ করলে আপনার প্রস্তুতি আরও শক্ত হবে এবং পরীক্ষার দিন আত্মবিশ্বাস বাড়বে।",
     "",
     "সব প্ল্যানেই সম্পূর্ণ সিস্টেম ও ভবিষ্যৎ আপডেট অন্তর্ভুক্ত:",
-    "• ৩০ দিন — ১০€",
-    "• ৯০ দিন — ২০€ (সবচেয়ে জনপ্রিয়)",
+    globalThis.MagicStarter?.active() ? "• স্টার্টার ৯০ দিন — ১০€ (৩১ ডিসেম্বর পর্যন্ত)" : "• ৩০ দিন — ১০€",
+    globalThis.MagicStarter?.active() ? "• প্লাস ৯০ দিন — ২০€" : "• ৯০ দিন — ২০€ (সবচেয়ে জনপ্রিয়)",
     "• ৩৬৫ দিন — ৪০€",
     "",
     "প্ল্যানের বিস্তারিত দেখুন এবং আপনার জন্য সঠিকটি বেছে নিন:",

@@ -9260,3 +9260,38 @@ body.admin-user-popup-open { overflow: hidden; }
         box-shadow: none;
     }
 }
+
+/* The same ticket appears on the public welcome and in the member library. */
+html:not([data-starter-offer]) :is(.starter-ticket,.starter-special),
+html[data-starter-offer] .starter-standard {display:none!important}
+html[data-starter-offer] :is(#landing,#home) a.starter-ticket {
+    display:flex; align-items:center; justify-content:center; gap:clamp(7px,2.4vw,16px);
+    grid-column:1/-1; box-sizing:border-box; width:100%; min-width:0; min-height:48px;
+    padding:9px clamp(8px,2.6vw,22px); border-radius:15px; border:1px solid #d4ae53;
+    background:radial-gradient(ellipse at 86% 130%,#2d5a4966,transparent 58%),linear-gradient(112deg,#0d2521,#153c32);
+    color:white; text-decoration:none; box-shadow:0 4px 12px #163c3114;
+    text-align:center; line-height:1.2; letter-spacing:0; text-transform:none;
+}
+:is(#home,#landing) a.starter-ticket b {
+    flex:none; border-radius:7px; background:linear-gradient(110deg,#ffdf81,#ffc548);
+    padding:6px 8px; color:#2c260e; font:800 clamp(10px,2.6vw,13px)/1.1 Inter,sans-serif;
+    white-space:nowrap; letter-spacing:.03em;
+}
+:is(#home,#landing) a.starter-ticket span {
+    font:600 clamp(17px,4.6vw,21px)/1.25 "Anek Bangla",var(--font-bn-support,sans-serif);
+    color:white; white-space:nowrap;
+}
+:is(#home,#landing) a.starter-ticket small {
+    font:500 clamp(13px,3.55vw,16px)/1.18 "Anek Bangla",var(--font-bn-support,sans-serif);
+    color:#ffe29e;
+}
+:is(#home,#landing) a.starter-ticket::after {
+    content:""; width:7px; height:7px; flex:none; border:solid #ffe094;
+    border-width:2px 2px 0 0; transform:rotate(45deg); margin-right:3px;
+}
+:is(#home,#landing) a.starter-ticket:focus-visible {outline:3px solid #097553;outline-offset:3px}
+@media(max-width:365px) {
+    html[data-starter-offer] :is(#landing,#home) a.starter-ticket {gap:6px;padding-inline:7px}
+    :is(#home,#landing) a.starter-ticket b {font-size:10px;padding:5px}
+    :is(#home,#landing) a.starter-ticket span {font-size:16px}
+}

@@ -76,7 +76,9 @@ Sul sito e su Android il riferimento è il quiz AllBooks. La traduzione si apre 
 
 For the roundabout pair (figure 971), keep A beside the blue circle and B beside the red warning triangle, on the same side as the other labelled plates. Preserve the drawing and show the full pair above the question on narrow screens.
 
-The Master Admin preview uses the owner's left-hand-drive interior on the home screen and the green car landscape behind the three quiz totals. Keep the horizon and car visible, the light typography clear over the hills, and the transition to the detail rows soft. Do not substitute illustrations or a centered steering wheel.
+Master Admin Home keeps Percorso in the header and uses the same book shelf as the member Home. Omit the car dashboard and resume banner. Place Aula di teoria and Video Gallery in two equal, icon-labelled buttons on one row below Quiz Bank. Show the three quiz totals on a clean green gradient.
+
+The December Starter offer uses a compact forest green and gold link on Welcome and Home. Show price, duration and the closing date before users open the packages. Keep the offer above the plans in the public and renewal views.
 
 The verified desktop library masthead displays the open book’s title next to the graduation cap and returns to “Magic Book” on the shelf. The desktop Quiz Book study card shows the title “Quiz Book” and a compact NEW tag on one line, with the Bangla description below and the complete animated road illustration on the right. Beneath the illustration, align practice, study and the Pial Sir video shortcut in that order. Use Pial Sir’s portrait and a play badge, with his name alongside when space permits.
 

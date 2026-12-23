@@ -59,16 +59,19 @@ syncMotion();
 
 // Choosing a duration updates the plan description. Contact requires a separate tap.
 const planChoices = [...document.querySelectorAll('#join .plan-choice')];
-const planNotes = document.querySelectorAll('#join .plan-notes p');
-for (const [index, choice] of planChoices.entries()) {
+for (const choice of planChoices) {
   choice.addEventListener('click', () => {
+    window.MagicStarter?.refresh();
     const next = choice.getAttribute('aria-pressed') === 'true' ? null : choice;
-    for (const option of planChoices) option.setAttribute('aria-pressed',String(option === next));
-    planNotes.forEach((note,i) => { note.hidden = i !== (next ? index + 1 : 0); });
+    window.selectPackage(next);
   });
 }
 document.querySelector('#join .pial-message')?.addEventListener('click', () => {
   const selected = planChoices.find(choice => choice.getAttribute('aria-pressed') === 'true');
+  if (selected?.hasAttribute('data-offer') && !window.MagicStarter?.active()) {
+    window.MagicStarter?.refresh();
+    return;
+  }
   window.openJoinWhatsApp(selected?.querySelector('b').textContent, selected?.dataset.days);
 });
 

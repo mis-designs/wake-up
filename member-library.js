@@ -23,8 +23,6 @@ function release() {
   preview.bannerTitle.replaceWith(preview.bannerTitle.firstChild);
   preview.detail.remove();
   preview.back.remove();
-  for (const [anchor, tool] of preview.adminSlots) { anchor.replaceWith(tool); }
-  preview.adminRow.remove();
   preview = null;
   setOpenBook();
   delete root.dataset.libraryPreview;
@@ -107,17 +105,7 @@ function mount() {
   bannerTitle.className = 'qb-entry-title';
   banner.firstChild.before(bannerTitle);
   bannerTitle.append(bannerTitle.nextSibling);
-  const adminRow = document.createElement('div');
-  adminRow.className = 'library-admin-tools';
-  const adminSlots = ['classroomEntry','videoGalleryEntry'].map(id => {
-    const tool = document.getElementById(id);
-    const anchor = document.createComment(id);
-    tool.before(anchor);
-    adminRow.append(tool);
-    return [anchor, tool];
-  });
-  home.querySelector('.member-utilities').after(adminRow);
-  preview = {shelf, detail, back, bannerTitle, adminRow, adminSlots};
+  preview = {shelf, detail, back, bannerTitle};
   root.dataset.libraryPreview = '';
   notifyLayout();
   render();

@@ -45,7 +45,7 @@ test("entry failure before body parsing gives a retry, late success dismisses it
   assert.equal(panel.hidden, true);
 });
 
-function features(native = false) {
+function features(native = false, overrides = {}) {
   const requests = [];
   const parts = new Map();
   for (const [,name,after,body] of page.matchAll(/<template id="part-([^"]+)"(?: data-after="([^"]+)")?>([\s\S]*?)<\/template>/gu)) {
@@ -61,7 +61,7 @@ function features(native = false) {
   };
   const window = new EventTarget();
   vm.runInNewContext(app.slice(app.indexOf("window.MagicFeatures ="), app.indexOf("async function startMagicBook")), {
-    window, document, URL, location, currentScreen:"home"
+    window, document, URL, location, currentScreen:"home", ...overrides
   });
   return {api:window.MagicFeatures, requests, window, document};
 }
@@ -85,6 +85,41 @@ test("the web shelf requests the flat cover only when present and reuses it on r
 });
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
+test("late admin validation waits for the Reels layout, shares its request and rechecks access", async () => {
+  let allowed = false, mounts = 0;
+  const {window, document, api, requests} = features(false, {
+    getCurrentSessionPhone: () => 'member',
+    getCurrentAccessToken: () => 'fixture',
+    createReelsEntry: () => { mounts++; return () => {}; }
+  });
+  window.AccountRole = {status: () => allowed ? {studyPrincipal:'admin'} : {}};
+  const href = page.match(/data-part-style="reels"><link rel="stylesheet" href="([^"]+)"/)[1];
+  assert.ok(read("service-worker.js").includes('"'+href+'"'));
+  document.querySelectorAll = selector => selector === 'template[data-part-style="reels"]'
+    ? [{content:{firstElementChild:{tagName:"LINK",getAttribute:()=>href}},before:node=>requests.push(node)}] : [];
+  api.admin();
+  assert.equal(requests.length, 0);
+  allowed = true;
+  api.admin();
+  api.admin();
+  assert.equal(requests.length, 1);
+  assert.equal(mounts, 0);
+  requests[0].onerror();
+  await tick();
+  assert.equal(mounts, 0);
+  api.admin();
+  assert.equal(requests.length, 2);
+  allowed = false;
+  requests[1].onload();
+  await tick();
+  assert.equal(mounts, 0);
+  allowed = true;
+  api.admin();
+  await tick();
+  assert.equal(mounts, 1);
+  assert.equal(requests.length, 2);
+});
+
 for (const name of ["web", "android"]) {
   test(name + " loads the shared menu first, shares simultaneous requests and retries only a failed file", async () => {
     const {api,requests} = features(name === "android");

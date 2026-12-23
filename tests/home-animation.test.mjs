@@ -50,10 +50,11 @@ test('Home decoration loops while active, stays preference-aware and scoped to t
   assert.doesNotMatch(js, /slot\.append\(/, 'transparent artwork must not be layered over its poster');
   assert.match(read('join-offer.js'), /retry.addEventListener\('click', \(\) => start\(true\), \{ once: true \}\)/);
 });
-test('The two phone books share the tap gesture and respect reduced motion', () => {
+test('The three phone books share the tap gesture and respect reduced motion', () => {
   const css = read('home-offers.css');
   assert.match(css, /\.book-tap \{[^}]*pointer-events:none/);
-  assert.match(css, /prefers-reduced-motion:no-preference[^]*animation:book-touch 4\.8s/);
+  assert.match(css, /prefers-reduced-motion:no-preference[^]*animation:book-touch 7\.2s/);
+  assert.match(css, /--touch-delay:-4\.8s/);
   assert.match(css, /--touch-delay:-2\.4s/);
   assert.match(css, /animation: member-book-shake 12s ease-in-out infinite; animation-play-state: paused/);
   assert.match(css, /#home\[data-home-motion="running"\] \.member-book/);

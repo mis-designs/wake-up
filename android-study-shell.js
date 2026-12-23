@@ -32,7 +32,11 @@ function initialize() {
   const chapters = fragment.querySelector(".native-chapters");
   const dock = fragment.querySelector(".native-dock");
   const motionToggle = fragment.querySelector(".native-motion-toggle");
-  doc.getElementById("home").append(home);
+  const mainHome = doc.getElementById("home");
+  const bank = home.querySelector(".qb-entry");
+  const shortcuts = mainHome.querySelector(".home-shortcuts");
+  if (bank && shortcuts) bank.after(shortcuts);
+  mainHome.append(home);
   doc.getElementById("chapters").append(chapters);
   doc.body.append(dock);
   doc.getElementById("profilePanel")?.append(motionToggle);
