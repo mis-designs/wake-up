@@ -16,6 +16,18 @@
   const seenScenes = new Set();
   const replay = el("quiz-replay-btn");
   const animationsOn = () => !reducedMotion.matches && window.MagicQuizPreferences?.enabled("animations") !== false;
+  const markImage = el("answer-mark-image");
+  function clearMark() {
+    markImage.hidden = true;
+    markImage.onload = markImage.onerror = null;
+    markImage.removeAttribute("src");
+  }
+  function playMark(correct) {
+    if (document.hidden || !animationsOn()) return;
+    markImage.onload = () => { markImage.hidden = false; };
+    markImage.onerror = clearMark;
+    markImage.src = correct ? "/icons/corretto.webp?v=6452c2b8273c" : "/icons/sbagliato.webp?v=3147e0ad9ef6";
+  }
   let scene, artwork, cue, fits;
   function stopScene() {
     scene?.abort();
@@ -28,8 +40,10 @@
     replay.hidden = true;
   }
   function refreshReplay() {
-    if (!animationsOn()) stopScene();
-    replay.hidden = !(cue?.kind && animationsOn() && cue.access.active() && !document.hidden &&
+    const enabled = animationsOn();
+    if (document.hidden || !enabled) clearMark();
+    if (!enabled) stopScene();
+    replay.hidden = !(cue?.kind && enabled && cue.access.active() && !document.hidden &&
       (!fits || fits(cue.kind)));
   }
   function watchRoom(target) {
@@ -141,6 +155,7 @@
   system.addEventListener("change", () => { if (theme === "system") setTheme(theme); });
 
   function reset() {
+    clearMark();
     forgetCue();
     seenScenes.clear();
     for (const value of checks.values()) value.controller?.abort();
@@ -164,9 +179,9 @@
     run = start;
     immediate.disabled = !canCheck;
     el("quiz-start-count").textContent = count === 1 ? "1 domanda" : count + " domande";
-    el("quiz-immediate-hint").textContent = canCheck
-      ? "Vedi subito corretto o sbagliato"
-      : "In questa sessione puoi correggere solo alla fine.";
+    const hint = el("quiz-immediate-hint");
+    hint.hidden = canCheck;
+    hint.textContent = canCheck ? "" : "In questa sessione puoi correggere solo alla fine.";
     immediate.setAttribute("aria-disabled", String(!canCheck));
     surface.inert = true;
     modal.classList.remove("hidden");
@@ -230,7 +245,10 @@
     feedback.classList.toggle("is-correct", correct === true);
     feedback.classList.toggle("is-wrong", correct === false);
     feedback.classList.toggle("is-unavailable", !!state?.failed);
-    el("answer-feedback-title").textContent = ready ? (previous?.question_en ? "Correct answer" : "Risposta corretta") :
+    const verdict = previous?.question_en
+      ? (correct ? "Correct!" : "Incorrect. Answer")
+      : (correct ? "Corretto!" : "Sbagliato. Era");
+    el("answer-feedback-title").textContent = ready ? verdict :
       state?.failed ? "Verifica non disponibile" : state ? "Verifica in corso…" : "";
     el("answer-feedback-text").textContent = ready ?
       (previous?.question_en ? ["FALSE","TRUE"] : ["FALSO","VERO"])[solution] : "";
@@ -269,7 +287,11 @@
       clearTimeout(timeout);
       state.controller = null;
       if (checks.get(position) === state) {
-        if (position === index) paintFeedback();
+        if (position === index) {
+          paintFeedback();
+          // Animate only a newly confirmed answer, never a revisit, timeout or final review.
+          if (!controller.signal.aborted && typeof state.correct === "boolean") playMark(state.correct);
+        }
         paintDot(el("progress").children[position], position);
       }
     }
@@ -291,6 +313,7 @@
     void check(index,state);
   }
   function show(question, position, total, admin, preview) {
+    if (position !== index || previous !== question) clearMark();
     if (previous !== question) {
       document.querySelector(".question-area").scrollTop = 0;
       document.querySelector(".quiz-reading-space").scrollTop = 0;
@@ -310,6 +333,7 @@
     cueScene(question,preview);
   }
   function cancelChecks() {
+    clearMark();
     stopScene();
     for (const value of checks.values()) value.controller?.abort();
   }

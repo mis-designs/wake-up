@@ -18,13 +18,13 @@ async function fixture(width, height, native = false, mode = '', role = 'user') 
   const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block',
     ...(native ? { userAgent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 MagicBookViewer/1.3' } : {}) });
   const reads = [], errors = [], assets = [];
-  let frames = 0, held = null;
+  let posters = 0, held = null;
   await ctx.route('**/*', async route => {
     const u = new URL(route.request().url());
-    if (u.hostname === 'www.canva.com') {
-      frames++;
-      if (mode === 'slow' || (mode === 'error' && frames === 1)) return new Promise(resolve => { held = () => { route.abort().catch(() => {}); resolve(); }; });
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="it"><body style="margin:0;background:#fff;font:16px Arial;padding:24px;color:#102419"><p>OFFERTA — FIXTURE LOCALE</p><p>Riquadro Canva simulato per il test, nessuna richiesta esterna.</p><a href="#">Dettagli</a></body></html>' });
+    if (u.hostname === 'home.local' && u.pathname === '/assets/group-x32.jpg') {
+      posters++;
+      if (mode === 'error' && posters === 1) return route.fulfill({ status:404, body:'' });
+      if (mode === 'slow' && posters === 1) return new Promise(resolve => { held = () => { route.abort().catch(() => {}); resolve(); }; });
     }
     if (u.hostname !== 'home.local') return route.fulfill({ status: 503, body: '' });
     if (u.pathname.includes('home-animations/') || u.pathname.includes('Home%20Page%20Animation/')) assets.push(u.pathname);
@@ -57,7 +57,7 @@ async function fixture(width, height, native = false, mode = '', role = 'user') 
   }, { phone, token, mode, role });
   const page = await ctx.newPage();
   page.on('pageerror', error => errors.push(error.message));
-  return { ctx, page, reads, errors, assets, frames: () => frames, release: () => held?.() };
+  return { ctx, page, reads, errors, assets, posters: () => posters, release: () => held?.() };
 }
 const count = page => page.evaluate(() => JSON.parse(localStorage.getItem('magicbook.trucchiNotice.v1')).count);
 async function checkHomeLayout(page, width, height) {
@@ -94,7 +94,7 @@ try {
     assert.equal(await count(page), 1);
     assert.equal(await page.locator('#offerPopupTitle').innerText(), 'বিশেষ আপডেট');
     assert.equal(await page.locator('.offer-source').count(), 0);
-    assert.equal(f.frames(), 0, 'the series announcement uses the local cover');
+    assert.equal(f.posters(), 0, 'the series announcement uses the local cover');
     assert.equal(await page.locator('#home iframe').count(), 0);
     const box = await page.locator('.offer-dialog').boundingBox();
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, JSON.stringify(box));
@@ -262,7 +262,7 @@ try {
       assert.ok(!f.assets.some(url => /trophy/i.test(url)), 'returning Home never loads another decoration');
       assert.equal(f.assets.filter(url => url.endsWith('/catalog.mjs')).length, 1, 'catalog imported once through repeat navigation');
       assert.equal(await page.locator('#offerPopupOverlay').count(), 0);
-      assert.equal(f.frames(), 0);
+      assert.equal(f.posters(), 0);
       await page.locator('.member-products').click();
     } else {
       assert.equal(await page.locator('.member-utilities #profileBtn, .member-utilities #whatsappBtn').count(), 0, 'native dock ownership unchanged');
@@ -270,17 +270,22 @@ try {
       await page.evaluate(() => showJoinScreen());
     }
     await page.waitForURL('**/join');
-    await page.locator('#joinOfferHost iframe').waitFor();
+    assert.equal(f.posters(), 0);
+    await page.locator('#join .plans-more summary').click();
+    await page.locator('#joinOfferHost .offer-poster img').waitFor();
     await page.locator('#joinOfferHost .offer-loading').waitFor({ state: 'detached' });
-    assert.equal(await page.locator('#joinOfferTitle').innerText(), 'Prodotti per Te!');
-    assert.equal(f.frames(), 1, 'only Join creates a product embed');
+    await page.locator('#joinOfferHost .offer-poster').click();
+    await page.locator('.offer-viewer img').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#joinOfferHost .offer-poster img').waitFor();
+    assert.equal(f.posters(), 1, 'expanding Join fetches the poster once');
     assert.equal(await count(page), 1, 'manual Join never consumes the automatic quota');
-    assert.deepEqual(await page.locator('.join-package-price strong').allTextContents(), ['10€','20€','40€']);
+    assert.deepEqual(await page.locator('#join .plan-choice b').allTextContents(), ['10€','20€','40€']);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
     if (width === 375 || width === 1440) await page.screenshot({ path: path.join(out, `${native ? 'native' : 'web'}-${width}-join.png`), fullPage: true });
     await page.goBack();
     await page.locator('#home:not(.hidden)').waitFor();
-    assert.equal(await page.locator('#joinOfferHost iframe').count(), 0);
+    assert.equal(await page.locator('#joinOfferHost img').count(), 0);
     assert.equal(await page.locator('#offerPopupOverlay').count(), 0);
     if (width === 375 && !native) {
       await page.reload({ waitUntil: 'networkidle' });
@@ -321,7 +326,7 @@ try {
       assert.equal(await page.locator('#whatsappBtn').isVisible(), false);
     }
     assert.deepEqual(f.errors, []);
-    reports.push({ width, height, native, providerDocuments: f.frames(), errors: f.errors, passed: true });
+    reports.push({ width, height, native, posterRequests: f.posters(), errors: f.errors, passed: true });
     console.log(`PASS ${width}x${height} native=${native}: Home/Join, modal, focus, history, requests`);
     await f.ctx.close();
   }
@@ -379,10 +384,10 @@ try {
       if (mode === 'priority') await page.locator('#whatsappGroupPopupOverlay').waitFor();
       await page.waitForFunction(() => Boolean(window.MagicBookOffers));
       assert.equal(await page.locator('#offerPopupOverlay').count(), 0);
-      assert.equal(f.frames(), 0);
+      assert.equal(f.posters(), 0);
     } else {
       await page.locator('#offerPopupOverlay').waitFor();
-      assert.equal(f.frames(), 0);
+      assert.equal(f.posters(), 0);
       assert.ok(await page.locator('.offer-series-link').isVisible());
       if (mode === 'cover-error') {
         await page.locator('.offer-series-cover').waitFor({ state: 'hidden' });
@@ -393,29 +398,29 @@ try {
       if (mode === 'slow' || mode === 'error') {
         await page.locator('.member-products').click();
         await page.waitForURL('**/join');
+        await page.locator('#join .plans-more summary').click();
       }
       if (mode === 'slow') {
         await page.locator('.offer-loading .magic-loading-indicator__image').waitFor();
         const size = await page.locator('.offer-loading .magic-loading-indicator__image').boundingBox();
         assert.ok(size.width >= 64 && size.width <= 88);
-        await page.locator('.offer-loading').filter({ hasText: 'impiegando più tempo' }).waitFor({ timeout: 15000 });
-        assert.equal(f.frames(), 1, 'timeout never retries automatically');
+        await page.locator('.offer-loading').filter({ hasText: 'লোড হতে সময় লাগছে।' }).waitFor({ timeout: 15000 });
+        assert.equal(f.posters(), 1, 'timeout never retries automatically');
       }
       if (mode === 'error') {
-        await page.locator('.offer-embed iframe').dispatchEvent('error');
         await page.locator('.offer-retry').waitFor();
-        assert.equal(f.frames(), 1, 'reported frame error never retries automatically');
+        assert.equal(f.posters(), 1, 'reported poster error never retries automatically');
         f.release();
         await page.locator('.offer-retry').click();
         await page.locator('.offer-loading').waitFor({ state: 'detached' });
-        assert.equal(f.frames(), 2);
-        assert.equal(await page.evaluate(() => document.activeElement.tagName), 'IFRAME', 'retry success retains keyboard focus');
+        assert.equal(f.posters(), 2);
+        assert.ok(await page.evaluate(() => document.activeElement.matches('.offer-poster')), 'retry success retains keyboard focus');
       }
       if (mode === 'slow') {
         f.release();
         await page.locator('.offer-retry').click();
-        await page.waitForFunction(() => !!document.querySelector('.offer-embed iframe'));
-        assert.equal(f.frames(), 2, 'one explicit retry creates one new provider document');
+        await page.waitForFunction(() => !!document.querySelector('.offer-embed .offer-poster img'));
+        assert.equal(f.posters(), 2, 'one explicit retry creates one new poster request');
       }
       f.release();
       if (mode === 'book-error') {
@@ -424,7 +429,7 @@ try {
       }
     }
     assert.deepEqual(f.errors, []);
-    reports.push({ mode, providerDocuments: f.frames(), passed: true });
+    reports.push({ mode, posterRequests: f.posters(), passed: true });
     console.log(`PASS failure/recovery ${mode}`);
     await f.ctx.close();
   }

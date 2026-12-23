@@ -105,8 +105,8 @@ test("welcome keeps two labelled destinations and a separate, optional package s
   assert.equal(page.split('class="pial-message"').length-1,1);
   assert.ok(shell.includes("if (!plans.open || document.hidden"));
   assert.match(shell,/visit !== offerVisit/);
-  assert.match(read('join-offer.js'),/allow-scripts allow-same-origin/);
-  assert.doesNotMatch(read('join-offer.js'),/allow-downloads/);
+  assert.match(read('join-offer.js'),/viewer\.showModal\(\)/);
+  assert.doesNotMatch(read('join-offer.js'),/iframe|download|window\.open\(/i);
 });
 
 test("in-app walkthrough uses only demo labels, no student data or downloadable video",()=>{

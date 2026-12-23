@@ -28,7 +28,7 @@ test('invalid, unavailable and non-persistent storage suppress automatic ads', (
   assert.equal(reserveImpression(storage, today), true);
   assert.equal(reserveImpression(storage, today), false);
 });
-test('Home announces All Quiz with chapter covers and a direct link; Join owns the product embed', () => {
+test('Home announces All Quiz with chapter covers and a direct link; Join owns the product poster', () => {
   const page = read('index.html');
   const home = page.split('<div class="card hidden" id="home">')[1].split('<template id="offerPopupTemplate">')[0];
   assert.doesNotMatch(home, /iframe|home-promo|startbtn|premium-new-badge/);
@@ -43,7 +43,7 @@ test('Home announces All Quiz with chapter covers and a direct link; Join owns t
   assert.equal((read('home-offers.js').match(/nextChapter % 25/g) || []).length, 1);
   assert.doesNotMatch(notice, /iframe|offer-embed|\/join/);
   assert.match(page, /role="dialog" aria-modal="true" aria-labelledby="offerPopupTitle"/);
-  assert.equal((read('join-offer.js').match(/createElement\('iframe'\)/g) || []).length, 1);
+  assert.doesNotMatch(read('join-offer.js'), /iframe|canva\.com/i);
   assert.doesNotMatch(read('home-offers.js'), /setInterval|fetch\(/);
   assert.match(read('home-offers.js'), /MagicBookPopup.mount/);
   assert.match(read('home-offers.js'), /registerHistoryLayer/);
@@ -96,7 +96,20 @@ test('the middle cover opens All Quiz through the existing navigation and access
   assert.equal(location.href, '/quiz-book/studia');
 });
 
-test('new owners are versioned and cached without caching Canva or account data', () => {
+test('Join serves the supplied full X32 poster on demand, with matching cache versions', () => {
+  const source = read('join-offer.js'), worker = read('service-worker.js');
+  const bytes = readFileSync(new URL('../assets/group-x32.jpg', import.meta.url));
+  const revision = createHash('sha256').update(bytes).digest('hex').slice(0,12);
+  assert.equal(revision, '2a4cc8ab0159');
+  const path = '/assets/group-x32.jpg?v=' + revision;
+  assert.ok(source.includes(path) && worker.includes(path));
+  assert.ok(read('welcome-page.js').includes('./join-offer.js?v=2-x32') && worker.includes('/join-offer.js?v=2-x32'));
+  assert.doesNotMatch(read('index.html'), /group-x32\.jpg|canva\.com/i);
+  assert.match(read('welcome-page.css'), /aspect-ratio:\s*1055\s*\/\s*1429/);
+  assert.match(source, /loadedPoster = poster/);
+  assert.match(source, /poster\.removeAttribute\('src'\)/);
+});
+test('new owners are versioned and cached without caching account data', () => {
   const page = read('index.html'), worker = read('service-worker.js');
   for (const asset of ['home-offers.css?v=12-allquiz-deck', 'home-offers.js?v=12-allquiz-deck']) {
     assert.ok(page.includes(asset)); assert.ok(worker.includes(asset));

@@ -1,10 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { sceneFor } from '../master-drive.mjs';
 
 const code = readFileSync(new URL("../quiz-workspace.js", import.meta.url), "utf8");
+
+test("the chooser pairs each mode with Anek Bangla and leaves System untranslated",()=>{
+  const page=readFileSync(new URL("../quiz.html",import.meta.url),"utf8");
+  assert.match(page, /Light <span lang="bn">দিন<\/span>/);
+  assert.match(page, /Dark <span lang="bn">রাত<\/span>/);
+  assert.match(page, /data-theme-choice="system">System<\/button>/);
+  assert.match(page, /Risposta immediata<\/strong>\s*<span lang="bn">সাথে সাথে উত্তর/);
+  assert.match(page, /Correzione a fine quiz<\/strong>\s*<span lang="bn">কুইজ শেষে উত্তর দেখুন/);
+  assert.doesNotMatch(page+code,/Vedi subito corretto o sbagliato|Rispondi a tutto e controlla/);
+  const css=readFileSync(new URL("../quiz-live.css",import.meta.url),"utf8");
+  assert.match(css, /#correction-mode-modal \[lang="bn"\]\s*\{[^}]*"Anek Bangla"/);
+  assert.match(css, /\.answer-mark\s*\{[^}]*border-radius: 50%/);
+});
+
+test("feedback artwork is versioned, played once and keeps the original GIF timing",async()=>{
+  const {default:sharp}=await import('sharp');
+  const worker=readFileSync(new URL("../service-worker.js",import.meta.url),"utf8");
+  for(const [name,ms] of [['corretto',3040],['sbagliato',2160]]){
+    const bytes=readFileSync(new URL('../icons/'+name+'.webp',import.meta.url));
+    const revision=createHash('sha256').update(bytes).digest('hex').slice(0,12);
+    const asset='/icons/'+name+'.webp?v='+revision;
+    assert.ok(code.includes(asset) && worker.includes(asset));
+    const meta=await sharp(bytes,{animated:true}).metadata();
+    assert.equal(meta.width,meta.pageHeight);
+    assert.equal(meta.loop,1);
+    assert.equal(meta.delay.reduce((a,b)=>a+b,0),ms);
+  }
+});
 
 test("study and quiz load matching cached entry points and never precache optional artwork",()=>{
   const read=name=>readFileSync(new URL("../"+name,import.meta.url),"utf8");
@@ -44,7 +73,7 @@ function workspace(sceneRuntime, preferences=[]){
     const node={id,dataset:{},children:[],style:{setProperty:(name,value)=>attrs[name]=value},
       classList:{contains:s=>classes.has(s),add:s=>classes.add(s),remove:s=>classes.delete(s),
         toggle:(s,v)=>v?classes.add(s):classes.delete(s)},
-      setAttribute:(name,value)=>attrs[name]=value,getAttribute:name=>attrs[name],focus(){},
+      setAttribute:(name,value)=>attrs[name]=value,getAttribute:name=>attrs[name],removeAttribute(name){delete attrs[name];delete this[name];},focus(){},
       querySelector:sel=>el(id+sel),querySelectorAll:()=>[],addEventListener(){}};
     nodes.set(id,node);
     return node;
@@ -210,6 +239,7 @@ test("the clock and quiz stay idle until exactly one mode is chosen",()=>{
   const {el,started,api,choose}=workspace();
   assert.equal(started(),0);
   assert.equal(el("quiz-start-count").textContent,"30 domande");
+  assert.equal(el("quiz-immediate-hint").hidden,true);
   assert.equal(api.canAnswer(),false);
   assert.equal(el(".quiz-container").inert,true);
   el("mode-final-btn").onclick();
@@ -219,6 +249,7 @@ test("the clock and quiz stay idle until exactly one mode is chosen",()=>{
   choose(false,1);
   assert.equal(el("quiz-start-count").textContent,"1 domanda");
   assert.match(el("quiz-immediate-hint").textContent,/solo alla fine/);
+  assert.equal(el("quiz-immediate-hint").hidden,false);
   assert.equal(el("mode-immediate-btn").disabled,true);
   el("mode-immediate-btn").onclick();
   assert.equal(started(),1);
@@ -246,6 +277,39 @@ test("final marking permits changes without contacting the server per answer",()
   api.answered(1);
   assert.equal(calls.length,0);
   assert.ok(el("answer-feedback").classList.contains("hidden"));
+  assert.ok(!el("answer-mark-image").src);
+});
+
+test("only the current, confirmed result animates and closing, navigation and preferences clear it", async()=>{
+  const {api,el,events,window,pending}=workspace();
+  const mark=el('answer-mark-image');
+  el('mode-immediate-btn').onclick();
+  api.answered(0);
+  assert.ok(!mark.src);
+  pending[0].resolve({correct:true});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(mark.src,/\/corretto\.webp/);
+  mark.onload();
+  assert.equal(mark.hidden,false);
+  api.show({id:'next',solution:1},1,30,false);
+  assert.ok(mark.hidden && !mark.src);
+  api.answered(0);
+  assert.match(mark.src,/\/sbagliato\.webp/);
+  mark.onerror();
+  assert.ok(mark.hidden && !mark.src);
+  assert.equal(el('answer-feedback-text').textContent,'VERO');
+  api.show({id:'third',solution:0},2,30,false);
+  api.answered(0);
+  assert.ok(mark.src);
+  window.MagicQuizPreferences={enabled:()=>false};
+  events['magic-quiz-preferences']();
+  assert.ok(mark.hidden && !mark.src);
+  api.show({id:'fourth',solution:1},3,30,false);
+  api.answered(0);
+  assert.ok(!mark.src);
+  assert.ok(el('answer-feedback').classList.contains('is-wrong'));
+  api.dismiss();
+  assert.ok(mark.hidden && !mark.src);
 });
 
 test("late immediate marks stay attached to their own question, including false",async()=>{
@@ -260,6 +324,7 @@ test("late immediate marks stay attached to their own question, including false"
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(el("answer-feedback").classList.contains("hidden"));
   api.show({id:"first"},0,30,false);
+  assert.ok(!el('answer-mark-image').src);
   assert.equal(el("answer-feedback-text").textContent,"VERO");
   assert.ok(el("falso").classList.contains("is-wrong-answer"));
   assert.equal(el("vero").disabled,true);
@@ -273,6 +338,7 @@ test("failed marking is retryable and a restart cancels in-flight checks",async(
   pending[0].reject(Error("offline"));
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(el("retry-answer").hidden,false);
+  assert.ok(!el('answer-mark-image').src);
   el("retry-answer").onclick();
   assert.equal(pending.length,2);
   choose();

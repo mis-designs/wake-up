@@ -91,7 +91,7 @@ async function syncCatalogue() {
   if (stopOffers) return;
   offers.textContent = 'লোড হচ্ছে…';
   try {
-    const { embed } = await import('./join-offer.js?v=1');
+    const { embed } = await import('./join-offer.js?v=2-x32');
     if (visit !== offerVisit) return;
     offers.replaceChildren();
     stopOffers = embed(offers);

@@ -1,16 +1,62 @@
 const doc = document;
-const source = 'https://www.canva.com/design/DAHLyZHWUYo/qHS9sfdQAw2ku5raxvnX6Q/view';
+const source = '/assets/group-x32.jpg?v=2a4cc8ab0159';
+let loadedPoster;
+
+// Reuse the same image for the expanded view and subsequent visits to the catalogue.
+function showPoster(host, poster) {
+  const preview = doc.createElement('button');
+  preview.type = 'button';
+  preview.className = 'offer-poster';
+  preview.setAttribute('aria-haspopup', 'dialog');
+  preview.append(poster);
+  const viewer = doc.createElement('dialog');
+  viewer.className = 'offer-viewer';
+  viewer.setAttribute('aria-label', 'TMM Bangla Patente · X32');
+  viewer.innerHTML = '<header><strong>TMM Bangla Patente · X32</strong><button type="button" aria-label="বন্ধ করুন">×</button></header><div><button type="button" aria-label="জুম" aria-pressed="false"></button></div>';
+  const close = viewer.querySelector('header button');
+  const viewport = viewer.querySelector('div');
+  const zoom = viewport.firstElementChild;
+  preview.onclick = () => {
+    zoom.append(poster);
+    zoom.setAttribute('aria-pressed', 'false');
+    viewer.showModal();
+    viewport.scrollTo(0, 0);
+  };
+  zoom.onclick = event => {
+    const enlarge = zoom.getAttribute('aria-pressed') !== 'true';
+    const rect = poster.getBoundingClientRect();
+    const x = event.detail ? (event.clientX - rect.left) / rect.width : .5;
+    const y = event.detail ? (event.clientY - rect.top) / rect.height : .5;
+    zoom.setAttribute('aria-pressed', String(enlarge));
+    viewport.scrollTo(x * poster.width - viewport.clientWidth / 2, y * poster.height - viewport.clientHeight / 2);
+  };
+  close.onclick = () => viewer.close();
+  viewer.onclick = event => { if (event.target === viewer) viewer.close(); };
+  viewer.onclose = () => { if (viewer.isConnected) preview.append(poster); };
+  host.append(preview, viewer);
+  return () => {
+    if (viewer.open) viewer.close();
+    viewer.remove();
+    preview.remove();
+    poster.remove();
+  };
+}
+
 export function embed(host) {
   let disposed = false, cancelAttempt = () => {};
   function start(focusPending = false) {
     if (disposed) return;
     cancelAttempt();
-    const frame = doc.createElement('iframe');
-    frame.title = 'আরও বই ও ক্লাস';
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.allow = 'fullscreen';
-    frame.allowFullscreen = true;
-    frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+    if (loadedPoster) {
+      cancelAttempt = showPoster(host, loadedPoster);
+      return;
+    }
+    const poster = doc.createElement('img');
+    poster.width = 1055;
+    poster.height = 1429;
+    poster.alt = 'TMM Bangla Patente · X32 · ৩০ জানুয়ারি থেকে ক্লাস। Smart €89, Luxury €119, Premium €149, VIP €170। বড় করে দেখুন';
+    poster.draggable = false;
+    poster.oncontextmenu = event => event.preventDefault();
     const status = doc.createElement('div');
     status.className = 'offer-loading';
     status.setAttribute('role', 'status');
@@ -22,18 +68,24 @@ export function embed(host) {
       else { image.dataset.backup = 'true'; image.src = '/icons/loading_backup.gif'; }
     });
     let active = true;
-    const finish = () => {
-      if (!active || disposed) return;
+    const stop = () => {
+      active = false;
       clearTimeout(timer);
-      if (doc.activeElement === status) frame.focus();
+      poster.onload = poster.onerror = null;
+    };
+    poster.onload = () => {
+      if (!active || disposed) return;
+      stop();
+      const restore = doc.activeElement === status;
       status.remove();
+      loadedPoster = poster;
+      cancelAttempt = showPoster(host, poster);
+      if (restore) host.querySelector('.offer-poster').focus();
     };
     const fail = message => {
       if (!active || disposed) return;
-      active = false;
-      clearTimeout(timer);
-      frame.removeEventListener('load', finish);
-      frame.remove();
+      stop();
+      poster.removeAttribute('src');
       status.classList.add('offer-loading--error');
       const copy = doc.createElement('p');
       copy.textContent = message;
@@ -45,17 +97,15 @@ export function embed(host) {
       status.replaceChildren(copy, retry);
     };
     const timer = setTimeout(() => fail('লোড হতে সময় লাগছে।'), 12000);
-    frame.addEventListener('load', finish, { once: true });
-    frame.addEventListener('error', () => fail('ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'), { once: true });
-    frame.src = `${source}?embed`;
-    host.append(status, frame);
+    poster.onerror = () => fail('ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।');
+    host.append(status);
     if (focusPending) status.focus();
     cancelAttempt = () => {
-      active = false;
-      clearTimeout(timer);
-      frame.removeEventListener('load', finish);
-      frame.remove(); status.remove();
+      stop();
+      poster.removeAttribute('src');
+      status.remove();
     };
+    poster.src = source;
   }
   start();
   return () => {

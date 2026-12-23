@@ -322,7 +322,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="skin"><link rel="stylesheet" href="/android-study-atlas.css?v=5"></template>
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
 <template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=2"></template>
-<template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=5-bn&offer=1"></template>
+<template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=5-bn&offer=2-x32"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=5"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-mode-screens.css?v=3-headlight"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption"></template>
@@ -335,14 +335,18 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="figures"><link rel="stylesheet" href="figure-video-player.css?v=7-film"></template>
 <template data-part-style="tools"><link rel="stylesheet" href="/tmm-controls.css?v=1"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-home-compact.css?v=8&hub=1"></template>
+<template data-part-style="welcome"><link rel="stylesheet" href="/video-tutorial.css?v=1"></template>
+<template data-part-style="home"><link rel="stylesheet" href="/video-tutorial.css?v=1"></template>
 <template id="part-welcome">
-<script type="module" src="welcome-page.js?v=3-guide&offer=1"></script>
+<script type="module" src="welcome-page.js?v=3-guide&offer=2-x32"></script>
+<script type="module" src="/video-tutorial.js?v=1"></script>
 </template>
 <template id="part-login">
 <script type="module" src="login-experience.js?v=3-clean"></script>
 </template>
 <template id="part-home">
 <script type="module" src="home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1&join=2"></script>
+<script type="module" src="/video-tutorial.js?v=1"></script>
 </template>
 <template id="part-profile"><script src="/member-profile.js?v=3-starter"></script></template>
 <template id="part-members">
@@ -479,6 +483,9 @@ gtag('config', 'G-C5JPY9HFHD', {
       <a class="welcome-action welcome-action--login" href="/login" data-public-route="login"><span lang="bn">ফোন নম্বর দিয়ে প্রবেশ করুন</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <a class="welcome-action welcome-action--join" href="/join" data-public-route="join"><span lang="en">Pial Sir WhatsApp</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <a class="starter-ticket" href="/join" data-starter-link><b lang="en">BIG OFFER</b><span lang="bn">10€-এ ৯০ দিন</span><small lang="bn">৩১ ডিসেম্বর পর্যন্ত</small></a>
+      <button type="button" class="tutorial-entry" data-tutorial lang="bn" aria-haspopup="dialog" aria-controls="videoTutorial">
+        <svg width="24" height="24" aria-hidden="true"><use href="#tutorialIcon"/></svg>অ্যাপ ব্যবহারের ভিডিও দেখুন
+      </button>
     </nav>
     <section class="promo-access-card hidden" id="promoAccessCard" aria-labelledby="promoAccessTitle" aria-hidden="true" hidden>
       <span class="promo-access-glow" aria-hidden="true"></span>
@@ -958,10 +965,14 @@ gtag('config', 'G-C5JPY9HFHD', {
         <p class="login-feedback d-alert d-alert-error d-alert-soft" id="err" data-nosnippet role="status" aria-live="polite"></p>
       </div>
 
-      <button id="openBookGuide" type="button" lang="bn" aria-haspopup="dialog" aria-controls="bookGuide" hidden>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.7v8.6l6.5-4.3z" fill="currentColor"/></svg>
-        Magic Book ব্যবহার করা শিখুন
-      </button>
+      <div class="login-guides" lang="bn">
+        <button type="button" class="tutorial-entry" data-tutorial aria-haspopup="dialog" aria-controls="videoTutorial">
+          <svg width="24" height="24" aria-hidden="true"><use href="#tutorialIcon"/></svg>ভিডিও টিউটোরিয়াল
+        </button>
+        <button id="openBookGuide" type="button" lang="bn" aria-haspopup="dialog" aria-controls="bookGuide" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>ছোট গাইড
+        </button>
+      </div>
       <footer class="login-footer">
       <a class="watermark-link" data-nosnippet href="https://www.facebook.com/share/14aaeMyWJGw/" target="_blank" rel="noopener noreferrer">
       <img class="login-watermark-logo" src="/icons/mdesignstextlogo.png" width="512" height="137" alt="MiskatDesigns" loading="lazy">
@@ -971,6 +982,40 @@ gtag('config', 'G-C5JPY9HFHD', {
   </main>
 </div>
 
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="tutorialIcon" viewBox="0 0 24 24">
+    <path d="M2 7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4Z" fill="currentColor"/>
+    <path d="M10 7.6q0-.8.8-.4l5 2.9q.65.4 0 .8l-5 2.9q-.8.4-.8-.4Z" fill="white"/>
+    <path d="M7 21h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+<dialog id="videoTutorial" lang="bn" aria-labelledby="tutorialTitle">
+  <header>
+    <svg width="26" height="26" aria-hidden="true"><use href="#tutorialIcon"/></svg>
+    <h2 id="tutorialTitle">ম্যাজিক বুক ব্যবহার শিখুন</h2>
+    <button type="button" class="tutorial-close" aria-label="বন্ধ করুন" autofocus>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <div class="tutorial-stage">
+    <div class="tutorial-frame"></div>
+    <div class="magic-loading-indicator magic-loading-indicator--panel" role="status" hidden>
+      <span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" loading="lazy" src="/icons/loading_headlight.gif" alt="" width="88" height="88"></span>
+      <p class="magic-loading-indicator__label">ভিডিও লোড হচ্ছে…</p>
+    </div>
+    <div class="tutorial-error" hidden>
+      <p role="alert"></p>
+      <button type="button">আবার চেষ্টা করুন</button>
+      <a target="_blank" rel="noopener noreferrer">ইউটিউবে দেখুন</a>
+    </div>
+  </div>
+  <div class="tutorial-caption">
+    <h3 id="tutorialTopics">ভিডিওর বিষয়গুলো</h3>
+    <span role="status">যেখান থেকে দেখতে চান, চাপুন</span>
+  </div>
+  <nav aria-labelledby="tutorialTopics"></nav>
+</dialog>
 
 <dialog id="bookGuide" lang="bn" aria-labelledby="bookGuideTitle">
   <header>
@@ -1073,7 +1118,11 @@ gtag('config', 'G-C5JPY9HFHD', {
         <span class="native-progress-label" aria-hidden="true">Studio · …</span>
       </span>
     </button>
-    <div class="native-dock-utilities"></div>
+    <div class="native-dock-utilities">
+      <button type="button" class="tutorial-entry" data-tutorial lang="bn" aria-label="ভিডিও টিউটোরিয়াল" aria-haspopup="dialog" aria-controls="videoTutorial">
+        <svg width="26" height="26" aria-hidden="true"><use href="#tutorialIcon"/></svg>
+      </button>
+    </div>
     <span id="nativeProgressStatus" class="native-sr-only" role="status" aria-live="polite"></span>
   </nav>
   <button class="native-motion-toggle" type="button" aria-pressed="false">Animazioni: attive</button>
@@ -1191,9 +1240,12 @@ gtag('config', 'G-C5JPY9HFHD', {
     <nav class="member-learning-actions" aria-label="Quiz e lezioni"></nav>
     </div>
     <footer class="member-footer">
-      <nav class="member-utilities" aria-label="Profilo, prodotti e contatti">
+      <nav class="member-utilities" aria-label="Profilo, prodotti, tutorial e contatti">
         <div class="member-profile-slot"></div>
         <a class="member-products" href="/join" data-public-route="join">Our Products</a>
+        <button type="button" class="tutorial-entry" data-tutorial lang="bn" aria-label="ভিডিও টিউটোরিয়াল" aria-haspopup="dialog" aria-controls="videoTutorial">
+          <svg width="24" height="24" aria-hidden="true"><use href="#tutorialIcon"/></svg>টিউটোরিয়াল
+        </button>
         <div class="member-whatsapp-slot"></div>
       </nav>
       <a class="member-sponsor" data-nosnippet href="https://www.facebook.com/share/14aaeMyWJGw/" target="_blank" rel="noopener noreferrer" aria-label="MiskatDesigns su Facebook, si apre in una nuova scheda">

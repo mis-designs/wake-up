@@ -252,7 +252,7 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="/quiz-video.css?v=9-film" media="print" onload="this.media='all'" data-mb-css="base">
 <link rel="stylesheet" href="figure-video-player.css?v=7-film" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/tmm-controls.css?v=1" media="print" onload="this.media='all'"><script defer src="/tmm-controls.js?v=1"></script>
-    <link rel="stylesheet" href="quiz-live.css?v=9-steady-clock" media="print" onload="this.media='all'" data-mb-css="base">
+    <link rel="stylesheet" href="quiz-live.css?v=10-answer-marks" media="print" onload="this.media='all'" data-mb-css="base">
 
 </head>
 
@@ -322,6 +322,7 @@ return { mounted, done, problem, show };
 
         <div id="quiz-help-tools" class="quiz-question-tools" aria-label="Strumenti della domanda">
             <div id="answer-feedback" class="answer-feedback hidden" aria-live="polite">
+                <span class="answer-mark" aria-hidden="true"><img id="answer-mark-image" alt="" hidden></span>
                 <strong id="answer-feedback-title"></strong>
                 <span id="answer-feedback-text"></span>
                 <button type="button" id="retry-answer" hidden>
@@ -520,19 +521,20 @@ return { mounted, done, problem, show };
             <div class="quiz-start-settings" aria-label="Impostazioni quiz">
                 <span class="quiz-start-settings-label">Tema</span>
                 <div class="theme-choice" role="group" aria-label="Tema app">
-                    <button id="theme-light-btn" class="theme-choice-btn" type="button" data-theme-choice="light">Light</button>
-                    <button id="theme-dark-btn" class="theme-choice-btn" type="button" data-theme-choice="dark">Dark</button>
+                    <button id="theme-light-btn" class="theme-choice-btn" type="button" data-theme-choice="light">Light <span lang="bn">দিন</span></button>
+                    <button id="theme-dark-btn" class="theme-choice-btn" type="button" data-theme-choice="dark">Dark <span lang="bn">রাত</span></button>
                     <button id="theme-system-btn" class="theme-choice-btn" type="button" data-theme-choice="system">System</button>
                 </div>
             </div>
             <div class="correction-mode-actions">
                 <button id="mode-immediate-btn" class="correction-mode-btn correction-mode-btn-primary" type="button">
                     <strong>Risposta immediata</strong>
-                    <span id="quiz-immediate-hint">Vedi subito corretto o sbagliato</span>
+                    <span lang="bn">সাথে সাথে উত্তর</span>
+                    <span id="quiz-immediate-hint" hidden></span>
                 </button>
                 <button id="mode-final-btn" class="correction-mode-btn" type="button">
                     <strong>Correzione a fine quiz</strong>
-                    <span>Rispondi a tutto e controlla il riepilogo finale</span>
+                    <span lang="bn">কুইজ শেষে উত্তর দেখুন</span>
                 </button>
             </div>
         </div>
@@ -637,7 +639,7 @@ return { mounted, done, problem, show };
     <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
     <script src="/quiz-english.js?v=1"></script>
     <script src="/member-profile.js?v=3-starter"></script>
-    <script src="quiz-workspace.js?v=8-replay"></script>
+    <script src="quiz-workspace.js?v=9-answer-marks"></script>
     <script src="quiz.js?v=20261219-admin-dot&amp;index=1&local=1&paint=2&layout=2&moments=5"></script>
     <script src="quiz-word-labels.js?v=1"></script>
     <script src="quiz-illustrations.js?v=1"></script>
