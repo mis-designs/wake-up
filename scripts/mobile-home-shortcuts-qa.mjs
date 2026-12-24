@@ -62,14 +62,14 @@ try {
   };
   await ready();
   const masthead=page.locator('#headerChapterName');
-  await masthead.filter({hasText:'Magic Book'}).waitFor();
-  assert.equal(await masthead.innerText(),'Magic Book');
+  await masthead.filter({hasText:'Magic Patente'}).waitFor();
+  assert.equal(await masthead.innerText(),'Magic Patente');
   if(width>=821 && account!=='master'){
     await page.goto('https://actions.local/home?libro=all',{waitUntil:'networkidle'});
     await page.locator('#home:not(.hidden) .member-entry .member-open').waitFor();
     assert.equal(await page.locator('.book-detail,.book-back,.member-quiz-open,html[data-library-preview]').count(),0);
     assert.equal(await page.locator('.member-links #webClassButton').count(),0);
-    assert.equal(await masthead.innerText(),'Magic Book');
+    assert.equal(await masthead.innerText(),'Magic Patente');
     assert.equal(previewRequests,account==='denied'?2:0);
     await ctx.close(); console.log('Public home for '+account); continue;
   }
@@ -370,7 +370,7 @@ try {
       }
       await libraryBack.click();
       await detail.waitFor({state:'hidden'});
-      assert.equal(await masthead.innerText(),'Magic Book');
+      assert.equal(await masthead.innerText(),'Magic Patente');
       await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-app-transition'));
     }
     await page.locator('#webClassButton').click();
@@ -389,14 +389,14 @@ try {
       await quizCover.click();
       await page.goBack();
       await libraryBack.waitFor({state:'hidden'});
-      assert.equal(await masthead.innerText(),'Magic Book');
+      assert.equal(await masthead.innerText(),'Magic Patente');
       await page.goForward();
       await libraryBack.waitFor();
       assert.equal(await masthead.innerText(),'Quiz Book');
       await page.setViewportSize({width:430,height:844});
       await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-library-preview'));
       assert.equal(await page.locator('.book-back').count(),0);
-      assert.equal(await masthead.innerText(),'Magic Book');
+      assert.equal(await masthead.innerText(),'Magic Patente');
       await page.setViewportSize({width,height});
       await libraryBack.waitFor();
       assert.equal(await page.locator('.book-back').count(),1);

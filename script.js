@@ -985,6 +985,18 @@ window.MagicFeatures = (() => {
   return { optional, member, admin, authenticated, open, cancel, present, load };
 })();
 
+// A sign-in initiated from QuizBank may only return to its catalog or a real
+// sheet. Never accept a URL, a token or an arbitrary path from the login link.
+function quizBankAfterLogin() {
+  if (normalizeRoutePath() !== "/login") return "";
+  const match = /^#quizbank(?:\/(\d{1,2})(\/quiz)?)?$/.exec(window.location.hash);
+  if (!match) return "";
+  if (!match[1]) return "/quizbank";
+  const sheet = Number(match[1]);
+  if (sheet < 1 || sheet > 50) return "";
+  return `/quizbank/${String(sheet).padStart(2, "0")}${match[2] || ""}`;
+}
+
 async function startMagicBook() {
   if (document.documentElement.classList.contains("android-webview")) window.MagicFeatures.optional("skin");
   // Start the existing one-time device reset immediately. It never waits for optional media.
@@ -999,6 +1011,8 @@ async function startMagicBook() {
   }
 
   const wasReset = await reset;
+  // A stale local session may have just been refused by the server.
+  if (quizBankAfterLogin()) return showLoginScreen("", { replace: true });
   const session = wasReset ? null : readStoredSession();
   const logged = !wasReset && Storage.get(KEYS.loggedIn) === "true";
   const phone = session?.phone || (logged && Storage.get(KEYS.phone));
@@ -1269,6 +1283,15 @@ function completeLogin(phone, deviceId, data) {
   pendingOtpLogin = null;
   hideAdminPasswordUI();
   hideOtpUI();
+  const quizBankTarget = quizBankAfterLogin();
+  if (quizBankTarget) {
+    if (Storage.mode() !== "local") {
+      if (err) err.textContent = "Consenti al browser di salvare i dati del sito per continuare su QuizBank.";
+      return;
+    }
+    window.location.replace(quizBankTarget);
+    return;
+  }
   openRouteState(getRouteStateFromLocation());
   maybeShowWhatsNewPopup();
   globalThis.MagicFeatures?.authenticated();
@@ -4078,7 +4101,7 @@ function setChapterMode(enabled, chapterNum = null) {
 function syncHomeHeaderTitle() {
   const heading = document.querySelector("#home[data-open-book] #bookDetailTitle");
   const title = document.getElementById("headerChapterName");
-  const label = heading?.textContent || "Magic Book";
+  const label = heading?.textContent || "Magic Patente";
   if (title && title.textContent !== label) title.textContent = label;
 }
 
@@ -5752,7 +5775,7 @@ function renderAdminUserCard(user, duplicatePhones = getAdminDuplicatePhones()) 
         </div>
       </div>
       <div class="admin-meta">
-        <span>QuizBank: ${hasAdminQuizBank(user) ? "attivo" : "non attivo"}</span>
+        <span>QuizBank incluso con Magic Book</span>
         ${isPromo ? '<span class="admin-promo-badge">Promo 5 giorni</span>' : ''}
         <span>Scadenza: ${escapeHtml(formatAdminDate(user.expiry))}</span>
         <span>${escapeHtml(daysText)}</span>
@@ -5852,10 +5875,6 @@ function renderAdminUsers() {
   list.innerHTML = users.map(user => renderAdminUserCard(user, duplicatePhones)).join("");
 }
 
-function hasAdminQuizBank(user) {
-  return user?.Quiz_bank === 1 || (typeof user?.Quiz_bank === "string" && user.Quiz_bank.trim() === "1");
-}
-
 let adminUserFormBusy = false;
 let adminUserModalCleanup = null;
 function setAdminUserFormBusy(busy) {
@@ -5887,9 +5906,8 @@ function adminUpdateUserFormSummary(event) {
     return;
   }
   const entries = getAdminBulkEntries();
-  const withQuizBank = entries.filter(entry => entry.Quiz_bank === 1).length;
   const text = entries.length
-    ? `${entries.length} ${entries.length === 1 ? "numero inserito" : "numeri inseriti"} · ${withQuizBank} con QuizBank`
+    ? `${entries.length} ${entries.length === 1 ? "numero inserito" : "numeri inseriti"}`
     : "Nessun utente inserito";
   if (summary.textContent !== text) summary.textContent = text;
 }
@@ -5935,13 +5953,6 @@ function adminOpenUserModal(mode, user = null) {
   phone.readOnly = mode === "renew";
   expiry.value = mode === "renew" ? "" : formatDateInput(user?.expiry);
   days.value = "90";
-  const quizBank = document.getElementById("adminModalQuizBank");
-  if (quizBank) {
-    quizBank.checked = hasAdminQuizBank(user);
-    quizBank.disabled = mode !== "edit";
-  }
-  document.getElementById("adminQuizBankField")?.classList.toggle("hidden", mode !== "edit");
-  document.getElementById("adminQuizBankHelp")?.classList.toggle("hidden", mode === "renew");
 
   bulkFields?.classList.toggle("hidden", mode !== "create");
   phoneField?.classList.toggle("hidden", mode === "create");
@@ -5960,9 +5971,9 @@ function adminOpenUserModal(mode, user = null) {
   if (save) save.textContent = mode === "create" ? "Aggiungi utenti" : mode === "renew" ? "Rinnova accesso" : "Salva modifiche";
   const description = document.getElementById("adminModalDescription");
   if (description) description.textContent = mode === "create"
-    ? "I nuovi numeri vengono aggiunti; quelli già presenti si rinnovano da oggi per la durata scelta, senza cambiare QuizBank."
-    : mode === "renew" ? "Prolunga Magic Book senza modificare gli altri accessi."
-      : "Aggiorna i dati e gestisci l'accesso separato a QuizBank.";
+    ? "I numeri già presenti si rinnovano da oggi per la durata scelta."
+    : mode === "renew" ? "Prolunga l’accesso a Magic Book e ai servizi inclusi."
+      : "Aggiorna il numero di telefono o la scadenza.";
   adminUpdateUserFormSummary();
 
   modal.classList.remove("hidden");
@@ -6004,8 +6015,6 @@ function resetAdminBulkFields() {
     const days = row.querySelector(".admin-bulk-days");
     if (phone) phone.value = "";
     if (days) days.value = "90";
-    const quizBank = row.querySelector(".admin-bulk-quizbank");
-    if (quizBank) quizBank.checked = false;
   });
 }
 
@@ -6018,7 +6027,6 @@ function getAdminBulkEntries() {
     return {
       rawPhone,
       phone,
-      Quiz_bank: row.querySelector(".admin-bulk-quizbank")?.checked ? 1 : 0,
       days: Number.isFinite(daysValue) && daysValue > 0 ? Math.min(Math.floor(daysValue), 3650) : 90
     };
   }).filter(entry => String(entry.rawPhone || "").trim());
@@ -6077,7 +6085,6 @@ async function adminSubmitUserModal() {
   const days = Number(document.getElementById("adminModalDays")?.value || 0);
   const addMode = document.getElementById("adminRenewAddMode")?.checked;
   const save = document.getElementById("adminModalSave");
-  const Quiz_bank = document.getElementById("adminModalQuizBank")?.checked ? 1 : 0;
   setAdminMessage();
 
   if (!phone) {
@@ -6102,10 +6109,10 @@ async function adminSubmitUserModal() {
   try {
     let successMessage;
     if (mode === "create") {
-      const result = await adminRequest("create", { phone, days: days || 90, expiry, Quiz_bank });
-      successMessage = result.outcome === "renewed" ? "Utente già presente: accesso rinnovato. QuizBank invariato." : "Utente creato.";
+      const result = await adminRequest("create", { phone, days: days || 90, expiry });
+      successMessage = result.outcome === "renewed" ? "Utente già presente: accesso rinnovato." : "Utente creato.";
     } else if (mode === "edit") {
-      await adminRequest("update", { phone: originalPhone, newPhone: phone, expiry, Quiz_bank });
+      await adminRequest("update", { phone: originalPhone, newPhone: phone, expiry });
       successMessage = "Utente aggiornato.";
     } else {
       await adminRequest("renew", {
@@ -6194,7 +6201,7 @@ async function adminSubmitBulkCreate(save) {
   try {
     for (const entry of uniqueEntries) {
       try {
-        const result = await adminRequest("create", { phone: entry.phone, days: entry.days, Quiz_bank: entry.Quiz_bank });
+        const result = await adminRequest("create", { phone: entry.phone, days: entry.days });
         (result.outcome === "renewed" ? renewed : created).push(entry.phone);
       } catch (err) {
         failed.push({ phone: entry.phone, error: err.message });
@@ -6204,7 +6211,7 @@ async function adminSubmitBulkCreate(save) {
     await adminShowSavedUsers([...created, ...renewed]);
     if (!failed.length) adminCloseUserModal(true);
     else {
-      // Keep only unresolved rows, including each row's original QB selection.
+      // Keep only unresolved rows, including each chosen duration.
       const failedPhones = new Set(failed.map(entry => entry.phone));
       document.querySelectorAll(".admin-bulk-row").forEach(row => {
         const input = row.querySelector(".admin-bulk-phone");
@@ -6212,14 +6219,12 @@ async function adminSubmitBulkCreate(save) {
         if (input) input.value = "";
         const daysInput = row.querySelector(".admin-bulk-days");
         if (daysInput) daysInput.value = "90";
-        const checkbox = row.querySelector(".admin-bulk-quizbank");
-        if (checkbox) checkbox.checked = false;
       });
     }
 
     const parts = [];
     if (created.length) parts.push(`${created.length} ${created.length === 1 ? "utente aggiunto" : "utenti aggiunti"}`);
-    if (renewed.length) parts.push(`${renewed.length} ${renewed.length === 1 ? "utente rinnovato" : "utenti rinnovati"} (QuizBank invariato)`);
+    if (renewed.length) parts.push(`${renewed.length} ${renewed.length === 1 ? "utente rinnovato" : "utenti rinnovati"}`);
     if (duplicatedInBatch.length) parts.push(`${duplicatedInBatch.length} numeri ripetuti nella stessa lista ignorati`);
     if (failed.length) parts.push(`${failed.length} da verificare. ${getAdminErrorMessage(failed[0].error)}`);
     if (adminState.loadError) parts.push("L'elenco non si è aggiornato: premi Aggiorna per verificarlo.");

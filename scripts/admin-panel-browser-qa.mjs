@@ -24,7 +24,7 @@ const functions = ["normalizePhone", "getAdminPhoneKey", "getAdminStatus", "form
   "normalizeAdminSearch", "getAdminResponseUsers", "updateAdminDatasetControls", "renderAdminLoading", "getFilteredAdminUsers",
   "updateAdminStats", "renderAdminUserCard", "renderAdminUsers", "setAdminTab", "setAdminMessage",
   "getAdminErrorMessage", "scheduleAdminPhoneSearch", "clearAdminPhoneSearch", "adminLoadAllUsers", "adminRefreshUsers",
-  "adminLoadUsers", "adminLoadPromoUsers", "adminRetryPromoUsers", "setupAdminUI", "hasAdminQuizBank"].map(extract).join("\n");
+  "adminLoadUsers", "adminLoadPromoUsers", "adminRetryPromoUsers", "setupAdminUI"].map(extract).join("\n");
 const fixture = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/assets/daisyui.css"><link rel="stylesheet" href="/loading-ui.css"><link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/mobile-experience.css"><link rel="stylesheet" href="/admin-user-editor.css"><link rel="stylesheet" href="/admin-panel.css"><link rel="stylesheet" href="/android-app-theme.css">

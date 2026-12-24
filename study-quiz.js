@@ -243,11 +243,27 @@
     return studyVisit(`/?trialOffer=1&feature=${encodeURIComponent(String(feature || "Studia quiz"))}`);
   }
 
+  function quizBankLoginPath() {
+    const sheet = chapterFromLocation();
+    return sheet ? `/login#quizbank/${sheet}` : "/login#quizbank";
+  }
+
   const session = TRIAL_MODE ? getTrialSession() : getSession();
   if (!session) {
     if (QUIZBANK_MODE) {
       elements.loading.classList.add("hidden");
-      document.getElementById("quizbank-login").classList.remove("hidden");
+      const login = document.getElementById("quizbank-login");
+      login.querySelector("a").href = quizBankLoginPath();
+      login.classList.remove("hidden");
+      // Another tab may complete login while this screen is still open.
+      const resume = () => {
+        if (!document.hidden && getSession()?.accessToken) location.reload();
+      };
+      window.addEventListener("storage", event => {
+        if (event.key === "user_session" || event.key === "session") resume();
+      });
+      window.addEventListener("pageshow", event => { if (event.persisted) resume(); });
+      document.addEventListener("visibilitychange", resume);
       window.MagicPaint?.done();
       elements.back.addEventListener("click", () => { location.href = "/home"; });
       return;
@@ -3443,15 +3459,19 @@
     elements.reader.classList.add("hidden");
     elements.error.classList.remove("hidden");
     const permissionDenied = ["quizbank_access_denied", "quizbank_admin_required", "quizbank_preview_forbidden"].includes(error.message);
-    const sessionDenied = ["unauthorized", "expired", "not_found", "device_replaced", "device_mismatch"].includes(error.message);
+    const sessionDenied = ["unauthorized", "expired", "not_found", "device_replaced", "device_mismatch", "device_limit", "token_expired"].includes(error.message);
     const denied = permissionDenied || sessionDenied;
     if (denied) { quizBankReady = false; ttsCache.clear(); helpCache.clear(); audioStatusCache.clear(); }
     document.title = denied ? "Accesso riservato | QuizBank" : "QuizBank | Riprova";
     const messages = {
-      quizbank_access_denied: "QuizBank non è abilitato per il tuo account. L’accesso Magic Book non include QuizBank. Contatta l’amministratore per l’attivazione.",
-      quizbank_admin_required: "Solo gli amministratori possono caricare spiegazioni audio. Puoi continuare a studiare se QuizBank è abilitato per il tuo account.",
-      quizbank_preview_forbidden: "QuizBank non è abilitato per il tuo account. Contatta l’amministratore per l’attivazione.",
-      unauthorized: "Accedi con il tuo account per aprire QuizBank.",
+      quizbank_access_denied: "QuizBank è incluso con Magic Book attivo. Riprova a verificare l’accesso.",
+      quizbank_admin_required: "Solo gli amministratori possono caricare spiegazioni audio.",
+      quizbank_preview_forbidden: "Non è stato possibile verificare l’accesso a QuizBank. Riprova.",
+      unauthorized: "Accedi con il tuo numero di telefono per aprire QuizBank.",
+      expired: "Il tuo accesso a Magic Book è scaduto. Rinnovalo per continuare a usare QuizBank.",
+      device_replaced: "L’accesso è stato spostato su un altro dispositivo.",
+      device_mismatch: "Questo dispositivo non è autorizzato. Accedi di nuovo.",
+      device_limit: "Hai raggiunto il limite di dispositivi per questo account.",
       quizbank_not_configured: "Il collegamento a QuizBank non è ancora configurato su questo ambiente.",
       quizbank_archive_unavailable: "Non riesco a leggere l’archivio QuizBank. Controlla bucket, nome del file e permessi di lettura.",
       quizbank_invalid_archive: "Il file deve contenere le 50 schede complete, con 30 domande ciascuna.",
@@ -3461,7 +3481,9 @@
       ? "La sessione non è più valida. Accedi nuovamente per continuare."
       : "QuizBank non è disponibile al momento. Controlla la connessione e riprova.");
     elements.retry.hidden = sessionDenied || error.message === "quizbank_invalid_sheet";
-    document.getElementById("quizbank-error-login").hidden = !sessionDenied;
+    const login = document.getElementById("quizbank-error-login");
+    login.href = quizBankLoginPath();
+    login.hidden = !sessionDenied;
     elements.error.focus({ preventScroll: true });
   }
 

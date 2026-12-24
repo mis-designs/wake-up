@@ -99,7 +99,7 @@ test("sheet selection and malformed trusted rows fail closed", () => {
 
 test("API gates both actions before archive, grades transiently and preserves sessions/study", async t => {
   const secret = "quizbank-attempt-test-secret", adminPhone = "39123456789", deviceId = "attempt_test_device";
-  const env = { QUIZBANK_ACCESS_MODE: "separate", SESSION_SECRET: secret, GAS_ACCESS_URL: "https://attempt-access.invalid/", GAS_SECRET: "fixture",
+  const env = { SESSION_SECRET: secret, GAS_ACCESS_URL: "https://attempt-access.invalid/", GAS_SECRET: "fixture",
     QUIZ_GAS_URL: "https://attempt-tts.invalid/", QUIZ_PROXY_SECRET: "fixture", ADMIN_PHONE_NUMBERS: adminPhone,
     DATABASE_URL: "postgresql://test:test@unit-test.neon.tech/test", QUIZBANK_R2_ACCOUNT_ID: "attempt-fixture",
     QUIZBANK_R2_BUCKET: "attempt-archive", QUIZBANK_R2_KEY: crypto.randomUUID(),
@@ -108,12 +108,12 @@ test("API gates both actions before archive, grades transiently and preserves se
     const previous = process.env[key]; process.env[key] = value;
     t.after(() => previous === undefined ? delete process.env[key] : process.env[key] = previous);
   }
-  let storageReads = 0, grant = false;
+  let storageReads = 0, active = false;
   const source = archive();
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(new URL(url).hostname, "attempt-access.invalid", "no unmocked transports or persistence");
     assert.equal(JSON.parse(options.body).action, "validate");
-    return Response.json({ success: true, Quiz_bank: grant ? 1 : 0 });
+    return Response.json(active ? { success: true, Quiz_bank: 0 } : { success: false, error: "device_mismatch" });
   });
   t.mock.method(S3Client.prototype, "send", async command => {
     assert.equal(command.constructor.name, "GetObjectCommand", "archive reads only, never writes");
@@ -144,7 +144,7 @@ test("API gates both actions before archive, grades transiently and preserves se
     assert.equal((await call(action, {}, { bearer: token(phone, "user", "quizbank") })).statusCode, 401);
   }
   assert.equal(storageReads, 0);
-  grant = true;
+  active = true;
   assert.equal((await call("getQuiz", { chapters: "51" })).statusCode, 400);
   assert.equal((await call("checkQuiz", { chapters: [25] })).statusCode, 400);
   assert.equal(storageReads, 0);
@@ -198,12 +198,12 @@ test("API gates both actions before archive, grades transiently and preserves se
     assert.ok(ordinary.body.quiz.every(row => !Object.hasOwn(row,"question_en")));
   }
   assert.equal(storageReads, 1, "attempt and study reuse the archive cache");
-  grant = false;
+  active = false;
   for (const action of ["getQuiz", "checkQuiz"]) {
     assert.equal((await call(action, payload, { who: "39222222222" })).statusCode, 403);
   }
   assert.equal(storageReads, 1, "a warmed archive cannot bypass authorization");
-  process.env.QUIZBANK_ACCESS_MODE = "magicbook";
+  active = true;
   const promotional = { who: "39333333333" };
   const promoStudy = await call("getStudyQuiz", {}, promotional);
   assert.equal(promoStudy.statusCode, 200);
@@ -214,8 +214,6 @@ test("API gates both actions before archive, grades transiently and preserves se
     answers: answersFor(promoStudy.body.quiz) }, promotional);
   assert.equal(promoGrade.statusCode, 200); assert.equal(promoGrade.body.correct, 30);
   assert.equal(storageReads, 1, "promotion reuses the archive without per-user scans");
-  process.env.QUIZBANK_ACCESS_MODE = "separate";
-  grant = true;
   source[720].domanda += " corrected";
   process.env.QUIZBANK_R2_KEY = crypto.randomUUID(); // Simulate the next archive cache generation.
   const stale = await call("checkQuiz", payload);

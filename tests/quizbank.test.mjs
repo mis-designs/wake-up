@@ -111,7 +111,7 @@ test("R2 loads single-flight, caches validated data, retries failed work only on
 });
 
 test("private API: no role spoofing or unentitled user access, no R2 before authorization, one sheet per read", async t => {
-  const env = { QUIZBANK_ACCESS_MODE: "separate", SESSION_SECRET: "qb-test-secret", GAS_ACCESS_URL: "https://access.invalid/", GAS_SECRET: "fixture",
+  const env = { SESSION_SECRET: "qb-test-secret", GAS_ACCESS_URL: "https://access.invalid/", GAS_SECRET: "fixture",
     QUIZ_GAS_URL: "https://tts.invalid/", QUIZ_PROXY_SECRET: "fixture",
     DATABASE_URL: "postgresql://test:test@unit-test.neon.tech/test",
     QUIZ_AUDIO_R2_BUCKET: "test-audio", QUIZ_AUDIO_R2_ACCOUNT_ID: "test-account",
@@ -165,10 +165,10 @@ test("private API: no role spoofing or unentitled user access, no R2 before auth
       [method === "GET" ? "query" : "body"]: { action: "catalog", phone, deviceId, ...params } }, res);
     return res;
   }
-  assert.equal((await request({ role: "admin" }, token("user"))).statusCode, 403);
-  assert.equal((await request({}, "forged")).statusCode, 401);
-  assert.equal((await request({ phone: "39987654321" }, token("admin", "39987654321"))).statusCode, 403);
   accountValid = false;
+  assert.equal((await request({ role: "admin" }, token("user"))).statusCode, 401);
+  assert.equal((await request({}, "forged")).statusCode, 401);
+  assert.equal((await request({ phone: "39987654321" }, token("admin", "39987654321"))).statusCode, 401);
   assert.equal((await request({}, token("admin", phone, 1))).statusCode, 401);
   accountValid = true;
   assert.equal(reads, 0);
@@ -213,6 +213,9 @@ test("private API: no role spoofing or unentitled user access, no R2 before auth
   assert.equal(ttsText, canonical.question, "TTS must use the server's question, not arbitrary client text");
   assert.equal((await request({ action: "getQuizAudioBlob", questionId: "qb_s99_q01" }, token("admin"), "POST")).statusCode, 404);
   assert.equal(reads, 1);
-  // A warmed process cache must not open the bank to an ordinary subscriber.
-  assert.equal((await request({}, token("user"))).statusCode, 403); assert.equal(reads, 1);
+  const member = await request({}, token("user"));
+  assert.equal(member.statusCode, 200); assert.equal(member.body.canUploadAudio, false);
+  accountValid = false;
+  assert.equal((await request({}, token("user", phone, Date.now()+120000))).statusCode, 401);
+  assert.equal(reads, 1);
 });

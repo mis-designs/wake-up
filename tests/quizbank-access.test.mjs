@@ -10,7 +10,6 @@ import { quizBankStorageIdentity } from "../api/quizbank-catalog.mjs";
 // Only dummy configuration and intercepted transports: never contact GAS/R2/Neon.
 const secret = "quizbank-access-unit-secret", adminPhone = "39123456789";
 Object.assign(process.env, {
-  QUIZBANK_ACCESS_MODE: "separate",
   SESSION_SECRET: secret, GAS_ACCESS_URL: "https://access.invalid/", GAS_SECRET: "fixture",
   QUIZ_GAS_URL: "https://tts.invalid/", QUIZ_PROXY_SECRET: "fixture", ADMIN_PHONE_NUMBERS: adminPhone,
   DATABASE_URL: "postgresql://test:test@unit-test.neon.tech/test",
@@ -81,15 +80,7 @@ async function fixture(t) {
 }
 const rejection = (status, message) => error => error.statusCode === status && (!message || error.message === message);
 
-function accessMode(t, mode) {
-  const previous = process.env.QUIZBANK_ACCESS_MODE;
-  if (mode === undefined) delete process.env.QUIZBANK_ACCESS_MODE;
-  else process.env.QUIZBANK_ACCESS_MODE = mode;
-  t.after(() => previous === undefined ? delete process.env.QUIZBANK_ACCESS_MODE : process.env.QUIZBANK_ACCESS_MODE = previous);
-}
-
-test("promotion is the default: verified Magic Book accounts enter without a Quiz_bank grant", async t => {
-  accessMode(t, undefined);
+test("verified Magic Book accounts enter without a Quiz_bank grant", async t => {
   const f = await fixture(t);
   for (const fields of [{}, { Quiz_bank: 0 }, { Quiz_bank: "" }, { Quiz_bank: null }, { Quiz_bank: 1 }]) {
     f.reply = { success: true, ...fields };
@@ -103,8 +94,7 @@ test("promotion is the default: verified Magic Book accounts enter without a Qui
   assert.equal(f.storage.length + f.queries.length + f.tts.length, 0);
 });
 
-test("promotion never admits expired, absent, revoked-device or unverifiable accounts", async t => {
-  accessMode(t, "magicbook");
+test("QuizBank never admits expired, absent, revoked-device or unverifiable accounts", async t => {
   const f = await fixture(t);
   for (const [error, status] of [["expired", 401], ["not_found", 401], ["device_replaced", 403],
     ["device_mismatch", 403], ["device_limit", 403], ["unauthorized", 401]]) {
@@ -126,8 +116,7 @@ test("promotion never admits expired, absent, revoked-device or unverifiable acc
   assert.equal(f.storage.length + f.queries.length + f.tts.length, 0);
 });
 
-test("promotion reuses one validation, renews once and still rechecks Magic Book expiry after 60s", async t => {
-  accessMode(t, "magicbook");
+test("QuizBank reuses one validation, renews once and still rechecks Magic Book expiry after 60s", async t => {
   const f = await fixture(t), start = Date.now(); let now = start;
   t.mock.method(Date, "now", () => now);
   const user = account(); f.reply = { success: true };
@@ -145,34 +134,26 @@ test("promotion reuses one validation, renews once and still rechecks Magic Book
   assert.equal(f.gas.length, 3, "expired signed session renews with one shared GAS validation");
 });
 
-test("re-enabling separate access cannot reuse a promotional cached or pending grant", async t => {
-  accessMode(t, "magicbook");
-  const f = await fixture(t), user = account(); f.reply = { success: true, Quiz_bank: 0 };
-  await f.gate(user); assert.equal(f.gas.length, 1);
-  process.env.QUIZBANK_ACCESS_MODE = "separate";
-  await assert.rejects(f.gate(user, { QUIZBANK_ACCESS_MODE: "magicbook" }), rejection(403, "quizbank_access_denied"));
-  assert.equal(f.gas.length, 2);
-  f.reply = { success: true, Quiz_bank: 1 };
-  await f.gate(user); assert.equal(f.gas.length, 3);
-  const pendingUser = account(); let resolve;
-  process.env.QUIZBANK_ACCESS_MODE = "magicbook";
-  f.fetch = () => new Promise(r => { resolve = r; });
-  const pending = f.gate(pendingUser); await turn();
-  process.env.QUIZBANK_ACCESS_MODE = "separate";
-  f.fetch = null; f.reply = { success: true, Quiz_bank: 0 };
-  await assert.rejects(f.gate(pendingUser), rejection(403, "quizbank_access_denied"));
-  resolve(Response.json({ success: true, Quiz_bank: 0 })); await pending;
-  await assert.rejects(f.gate(pendingUser), rejection(403, "quizbank_access_denied"));
-});
-
-test("unknown server access mode fails closed before external work", async t => {
-  accessMode(t, "typo");
+test("old separate-access settings cannot lock out verified students or give them admin rights", async t => {
+  const prior = process.env.QUIZBANK_ACCESS_MODE;
+  t.after(() => {
+    if (prior === undefined) delete process.env.QUIZBANK_ACCESS_MODE;
+    else process.env.QUIZBANK_ACCESS_MODE = prior;
+  });
   const f = await fixture(t);
-  assert.equal((await call(account())).statusCode, 503);
-  assert.equal(f.gas.length + f.storage.length + f.queries.length + f.tts.length, 0);
+  for (const setting of ["separate", "magicbook", ""]) {
+    process.env.QUIZBANK_ACCESS_MODE = setting;
+    f.reply = { success: true, Quiz_bank: 0 };
+    const student = account();
+    const [a, b] = await Promise.all([f.gate(student), f.gate(student)]);
+    assert.equal(a.role, "user"); assert.equal(b.canUploadAudio, false);
+    f.reply = { success: false, error: "expired", Quiz_bank: 1 };
+    await assert.rejects(f.gate(account()), rejection(401, "expired"));
+  }
+  assert.equal(f.gas.length, 6);
 });
 
-test("only exact GAS Quiz_bank numeric 1 or trimmed string 1 grants access", async t => {
+test("the legacy Quiz_bank value never changes a verified learner’s access", async t => {
   const f = await fixture(t);
   for (const flag of [1, "1", " 1 ", "\t1\n"]) {
     f.reply = { success: true, Quiz_bank: flag };
@@ -186,37 +167,37 @@ test("only exact GAS Quiz_bank numeric 1 or trimmed string 1 grants access", asy
     { Quiz_bank: {} }, { Quiz_bank: 2 }, { quiz_bank: 1 }, { Quiz_Bank: 1 }, { QUIZ_BANK: 1 }, { quizBank: 1 }]) {
     f.reply = { success: true, ...fields };
     const response = await call(account());
-    assert.equal(response.statusCode, 403, JSON.stringify(fields));
-    assert.equal(response.body.error, "quizbank_access_denied");
+    assert.equal(response.statusCode, 200, JSON.stringify(fields));
+    assert.equal(response.body.canUploadAudio, false);
   }
   f.reply = { status: "success", Quiz_bank: 1 };
   assert.equal((await call(account())).statusCode, 200, "existing common GAS success contract is preserved");
   assert.equal(f.storage.length + f.queries.length + f.tts.length, 0);
 });
 
-test("old GAS, unknown auth and unsuccessful responses fail closed, even with a grant field", async t => {
+test("unknown auth and unsuccessful responses fail closed, even with a grant field", async t => {
   const f = await fixture(t), user = account();
-  for (const reply of [{ success: true }, { status: "success" }, {}, null, [], { Quiz_bank: 1 },
+  for (const reply of [{}, null, [], { Quiz_bank: 1 },
     { success: "true", Quiz_bank: 1 }, { status: "ok", Quiz_bank: 1 },
     { success: false, error: "unknown_auth", Quiz_bank: 1 }]) {
     f.reply = reply;
     const response = await call(user);
-    assert.equal(response.statusCode, reply?.success === true || reply?.status === "success" ? 403 : 401);
+    assert.equal(response.statusCode, 401);
   }
-  assert.equal(f.gas.length, 9, "neither denial nor unknown auth is cached");
+  assert.equal(f.gas.length, 7, "neither denial nor unknown auth is cached");
   f.reply = { success: true, Quiz_bank: 1 };
   assert.equal((await call(user)).statusCode, 200);
-  assert.equal(f.gas.length, 10);
+  assert.equal(f.gas.length, 8);
 });
 
 test("body/query/role/token flag spoofing and admin-phone user tokens cannot grant permission", async t => {
-  const f = await fixture(t); f.reply = { success: true, Quiz_bank: 0 };
+  const f = await fixture(t); f.reply = { success: false, error: "device_mismatch" };
   for (const user of [account(), account({ phone: adminPhone }), account({ role: "admin" }),
     account({ Quiz_bank: 1, canUploadAudio: true, authData: { success: true, Quiz_bank: 1 } })]) {
     const params = { role: "admin", Quiz_bank: 1, canUploadAudio: true, forceValidate: false,
       authData: { success: true, Quiz_bank: 1 } };
     const response = await call(user, params);
-    assert.equal(response.statusCode, 403); assert.equal(response.body.error, "quizbank_access_denied");
+    assert.equal(response.statusCode, 403); assert.equal(response.body.error, "device_mismatch");
     const query = await call(user, { ...params, action: "catalog" }, "GET");
     assert.equal(query.statusCode, 403);
   }
@@ -298,12 +279,12 @@ test("entitlement cache TTL starts before GAS response, never slides and expires
   const user = account();
   f.fetch = () => { now += 9_000; return Response.json({ success: true, Quiz_bank: 1 }); };
   await f.gate(user); assert.equal(f.gas.length, 1);
-  f.fetch = null; f.reply = { success: true, Quiz_bank: 0 };
+  f.fetch = null; f.reply = { success: false, error: "device_mismatch" };
   now = start + 59_999;
   await f.gate(user); await f.gate(user); assert.equal(f.gas.length, 1);
   now = start + 60_000;
-  await assert.rejects(f.gate(user), rejection(403, "quizbank_access_denied"));
-  await assert.rejects(f.gate(user), rejection(403, "quizbank_access_denied"));
+  await assert.rejects(f.gate(user), rejection(403, "device_mismatch"));
+  await assert.rejects(f.gate(user), rejection(403, "device_mismatch"));
   assert.equal(f.gas.length, 3, "denial is not cached and response latency never extends TTL");
 });
 
@@ -318,7 +299,7 @@ test("expired access token cannot reuse a positive cache; renewal preserves acco
   f.reply = { success: false, error: "device_mismatch", Quiz_bank: 1 };
   await assert.rejects(f.gate(user), rejection(403, "device_mismatch"));
   f.reply = { success: true, Quiz_bank: 0 };
-  await assert.rejects(f.gate(user), rejection(403, "quizbank_access_denied"));
+  assert.ok((await f.gate(user)).access.accessToken);
   assert.equal(f.gas.length, 4);
 });
 
@@ -326,7 +307,7 @@ test("cache identity includes verified phone, device and signed session, never c
   const f = await fixture(t), first = account();
   await f.gate(first); await f.gate(first);
   assert.equal(f.gas.length, 1);
-  f.reply = { success: true, Quiz_bank: 0 };
+  f.reply = { success: false, error: "device_mismatch" };
   for (const user of [account({ phone: first.phone }), account({ phone: first.phone, deviceId: "different_device" }),
     account({ deviceId: first.deviceId })]) {
     await assert.rejects(f.gate(user), rejection(403));
@@ -350,10 +331,10 @@ test("expiry during GAS fails closed; renewed grants also measure TTL from reque
   const renewed = await f.gate(user);
   assert.equal(f.gas.length, 2, "expired session renewal uses one fresh GAS response");
   const current = { ...user, token: renewed.access.accessToken };
-  f.fetch = null; f.reply = { success: true, Quiz_bank: 0 };
+  f.fetch = null; f.reply = { success: false, error: "device_mismatch" };
   now = renewalStart + 59_999; await f.gate(current); assert.equal(f.gas.length, 2);
   now++;
-  await assert.rejects(f.gate(current), rejection(403, "quizbank_access_denied"));
+  await assert.rejects(f.gate(current), rejection(403, "device_mismatch"));
   assert.equal(f.gas.length, 3, "renewal latency does not extend the revocation window");
 });
 
@@ -391,7 +372,7 @@ test("expired signed admin bypass renews only after common validation, never fro
   assert.equal(renewed.statusCode, 200); assert.equal(renewed.body.canUploadAudio, true);
   assert.equal(claimsOf(renewed.body.accessToken).role, "admin"); assert.equal(f.gas.length, 1);
   const ordinary = await call(account({ phone: adminPhone, exp: 1 }));
-  assert.equal(ordinary.statusCode, 403); assert.equal(ordinary.body.error, "quizbank_access_denied");
+  assert.equal(ordinary.statusCode, 200); assert.equal(ordinary.body.canUploadAudio, false);
   f.reply = { success: false, error: "expired", Quiz_bank: 1 };
   assert.equal((await call(admin)).statusCode, 401); assert.equal(f.gas.length, 3);
 });
@@ -423,7 +404,7 @@ test("64 pending cap rejects overflow before GAS; identical reads coalesce and s
 
 test("concurrent denials share only in-flight work, then a new request checks GAS again", async t => {
   const f = await fixture(t), user = account(); let release;
-  f.fetch = () => new Promise(resolve => { release = () => resolve(Response.json({ success: true, Quiz_bank: 0 })); });
+  f.fetch = () => new Promise(resolve => { release = () => resolve(Response.json({ success: false, error: "device_mismatch" })); });
   const first = assert.rejects(f.gate(user), rejection(403));
   const second = assert.rejects(f.gate(user), rejection(403));
   await turn(); assert.equal(f.gas.length, 1); release(); await Promise.all([first, second]);
@@ -444,7 +425,7 @@ test("cancellation detaches one waiter; last cancellation aborts GAS without sto
   const last = assert.rejects(f.gate(other, {}, { signal: abandoned.signal }), rejection(503));
   await turn(); abandoned.abort(); await last; assert.equal(transport.aborted, true);
   release(); await turn(); // Even an upstream ignoring abort cannot publish a positive cache entry.
-  f.fetch = null; f.reply = { success: true, Quiz_bank: 0 };
+  f.fetch = null; f.reply = { success: false, error: "device_mismatch" };
   await assert.rejects(f.gate(other), rejection(403)); assert.equal(f.gas.length, 3);
   const before = f.gas.length;
   await assert.rejects(f.gate(account(), {}, { signal: abandoned.signal }), rejection(503));
@@ -477,22 +458,21 @@ const readActions = [
   ["getQuizAudioStatus", "POST"], ["getQuizAudioBlob", "POST"], ["getQuizAudioPlayback", "POST"]
 ];
 test("every catalog/help/TTS/media action is gated before storage, even with a warmed archive", async t => {
-  const f = await fixture(t), user = account(); f.reply = { success: true, Quiz_bank: 0 };
+  const f = await fixture(t), user = account(); f.reply = { success: false, error: "device_mismatch" };
   for (const [action, method] of readActions) {
     const response = await call(user, { action, chapters: "1", questionId: "qb_s01_q01", text: "পরীক্ষা" }, method);
-    assert.equal(response.statusCode, 403, action); assert.equal(response.body.error, "quizbank_access_denied", action);
+    assert.equal(response.statusCode, 403, action); assert.equal(response.body.error, "device_mismatch", action);
   }
   assert.equal(f.gas.length, readActions.length);
   assert.equal(f.storage.length + f.queries.length + f.tts.length, 0);
 });
 
-for (const mode of ["separate", "magicbook"]) test(`ordinary users can read catalog/audio/help in ${mode} mode, never upload`, async t => {
-  accessMode(t, mode);
+for (const flag of [0, 1]) test(`ordinary users can read catalog/audio/help with Quiz_bank=${flag}, never upload`, async t => {
   const previousKey = process.env.QUIZBANK_R2_KEY;
   process.env.QUIZBANK_R2_KEY = crypto.randomUUID();
   t.after(() => { process.env.QUIZBANK_R2_KEY = previousKey; });
   const f = await fixture(t), user = account();
-  f.reply = { success: true, Quiz_bank: mode === "separate" ? 1 : 0 };
+  f.reply = { success: true, Quiz_bank: flag };
   const row = { question: "Domanda isolata per prova permessi.", correct: true, figure: "" };
   const identity = quizBankStorageIdentity(row), bytes = Buffer.from("ID3fixture");
   const archive = Array.from({ length: 1500 }, (_, i) => ({
@@ -542,7 +522,7 @@ for (const mode of ["separate", "magicbook"]) test(`ordinary users can read cata
     assert.equal(response.body.role, "admin"); assert.equal(response.body.canUploadAudio, true);
   }
   f.reply = { success: true, Quiz_bank: 0 };
-  assert.equal((await call(account(), { action: "catalog" }, "GET")).statusCode, mode === "separate" ? 403 : 200, "warm archive still follows the current verified access policy");
+  assert.equal((await call(account(), { action: "catalog" }, "GET")).statusCode, 200, "warm archive still follows the current verified access policy");
 });
 
 test("QuizBank quiz-session tokens cannot unlock MagicBook or substitute for access tokens", async t => {

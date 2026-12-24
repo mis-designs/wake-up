@@ -12,7 +12,7 @@ import { quizBankRevision, gradeQuizBankAttempt } from "../lib/quizbank-attempt.
 Object.assign(process.env, {
   SESSION_SECRET: "content-safety-fixture-secret", GAS_ACCESS_URL: "https://access.invalid/", GAS_SECRET: "fixture",
   QUIZ_GAS_URL: "https://content-tts.invalid/", QUIZ_PROXY_SECRET: "fixture",
-  ADMIN_PHONE_NUMBERS: "39123456789", QUIZBANK_ACCESS_MODE: "separate",
+  ADMIN_PHONE_NUMBERS: "39123456789",
   DATABASE_URL: "postgresql://test:test@unit-test.neon.tech/test",
   QUIZBANK_R2_ACCOUNT_ID: "content-fixture", QUIZBANK_R2_BUCKET: "content-archive",
   quiz_bank_access_key_id: "fixture", quiz_bank_secret_access_key: "fixture",

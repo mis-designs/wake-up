@@ -71,10 +71,12 @@ test("recent, full and searched records preserve their server flag", async () =>
     assert.equal((action === "search" ? result.body.user : result.body.list[0]).Quiz_bank, 1);
   }
 });
-test("six independent labelled checkboxes and one edit checkbox, with the approved Home entry", () => {
+test("the editor shows bundled access and never overwrites legacy QuizBank values", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal((page.match(/class="admin-bulk-quizbank"/g) || []).length, 6);
-  assert.equal((page.match(/id="adminModalQuizBank"/g) || []).length, 1);
+  assert.doesNotMatch(page, /admin-bulk-quizbank|adminModalQuizBank|accesso separato/i);
+  assert.match(page, /QuizBank e All Quiz sono inclusi/);
+  const source = readFileSync(new URL("../script.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /adminRequest\("(?:create|update|renew)"[^\n]*Quiz_bank/);
   assert.match(page, /id="adminUserForm"[^>]*novalidate/);
   assert.match(page, /href=["']\/quizbank["'] data-quizbank-entry/);
 });

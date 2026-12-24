@@ -9,15 +9,15 @@ test("editor assets load after shared foundations and before native owners, with
   assert.ok(page.indexOf("admin-user-editor.css?v=1") > page.indexOf("style.css"));
   assert.ok(page.indexOf("admin-user-editor.css?v=1") < page.indexOf("android-app-theme.css"));
   assert.match(read("service-worker.js"), /\/admin-user-editor\.css\?v=1/);
-  for (const source of [page, read("service-worker.js")]) assert.match(source, /script\.js\?v=20261129-allquiz-incluso/);
+  for (const source of [page, read("service-worker.js")]) assert.match(source, /script\.js\?v=[^"]*&included=1/);
 });
-test("one desktop header groups six independent accessible phone, duration and access controls", () => {
+test("six phone and duration pairs share the same included services", () => {
   assert.equal((modal.match(/class="admin-editor-columns"/g)||[]).length, 1);
   assert.equal((modal.match(/class="admin-bulk-row"/g)||[]).length, 6);
-  for (let i=1;i<=6;i++) assert.ok(modal.includes(`aria-label="QuizBank per Telefono ${i}"`));
-  assert.equal((modal.match(/class="admin-qb-control" aria-hidden="true"/g)||[]).length, 7);
-  assert.doesNotMatch(modal, /adminModalAllQuiz/);
-  assert.match(modal, /type="checkbox" aria-label="Accesso QuizBank"/);
+  for (let i=1;i<=6;i++) assert.ok(modal.includes(`durata per telefono ${i}`));
+  assert.equal((modal.match(/class="admin-bulk-phone"/g)||[]).length, 6);
+  assert.doesNotMatch(modal, /adminModalAllQuiz|adminModalQuizBank|admin-bulk-quizbank/);
+  assert.match(modal, /QuizBank e All Quiz sono inclusi/);
   assert.doesNotMatch(modal, /role="switch"|onclick=".*QuizBank/);
 });
 test("wide worksheet and responsive single-owner scroller keep actions outside the scrolling body", () => {

@@ -45,7 +45,7 @@
   function create(names, allowStart = () => true) {
     const all = element('fieldset', '', 'quiz-hub-group');
     all.append(groupTitle('All Quiz', 'সমস্ত কুইজ'));
-    const caption = element('p', 'Accesso extra', 'quiz-hub-caption');
+    const caption = element('p', 'Incluso con Magic Book', 'quiz-hub-caption');
     const mix = element('a', '', 'quiz-hub-mode');
     mix.href = '/quiz-book/quiz';
     mix.addEventListener('click', event => {

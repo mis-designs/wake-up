@@ -304,7 +304,12 @@ return { mounted, done, problem, show };
     <section id="study-loading" class="study-loading" role="status" aria-live="polite" aria-busy="true">
       <div class="magic-loading-indicator magic-loading-indicator--page"><span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt=""></span><strong class="magic-loading-indicator__label">Apro QuizBank…</strong></div>
     </section>
-    <section id="quizbank-login" class="study-error hidden"><h2>Accedi a QuizBank</h2><p>Accedi con il tuo account, poi torna a questo indirizzo. QuizBank richiede un’abilitazione separata da Magic Book.</p><a class="quizbank-button" href="/login">Accedi</a></section>
+    <section id="quizbank-login" class="study-error hidden">
+      <h2>QuizBank è incluso in Magic Book</h2>
+      <p>Accedi con il tuo numero di telefono per continuare.</p>
+      <p lang="bn">ম্যাজিক বুক চালু থাকলেই কুইজ ব্যাংক ব্যবহার করতে পারবেন। আপনার ফোন নম্বর দিয়ে প্রবেশ করুন।</p>
+      <a class="quizbank-button" href="/login#quizbank">Accedi</a>
+    </section>
     <section id="study-error" class="study-error hidden" role="alert" tabindex="-1"><h2>QuizBank</h2><p id="study-error-message"></p><button id="study-retry" type="button">Riprova</button><a id="quizbank-error-login" class="quizbank-button" href="/login" hidden>Accedi</a><a class="quizbank-home" href="/home">Torna alla Home</a></section>
     <noscript><section class="study-error"><h2>Attiva JavaScript</h2><p>È necessario per verificare l’accesso e aprire le schede di QuizBank.</p></section></noscript>
     <!-- Optional shared study surfaces remain inactive in QuizBank. -->
@@ -358,7 +363,7 @@ return { mounted, done, problem, show };
   <script src="/study-chapter-art.js?v=1"></script>
   <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
   <script src="/quiz-english.js?v=1"></script>
-  <script src="/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&moments=5"></script>
+  <script src="/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&moments=5"></script>
 <script defer src="/member-profile.js?v=3-starter"></script>
 </body>
 </html>

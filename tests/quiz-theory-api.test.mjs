@@ -8,7 +8,7 @@ import { records, fixtureRequire, loadTheoryModule, readProductFile } from "./qu
 Object.assign(process.env, {
   SESSION_SECRET: "theory-test-only", GAS_ACCESS_URL: "https://access.invalid/", GAS_SECRET: "fixture",
   QUIZ_GAS_URL: "https://tts.invalid/", QUIZ_PROXY_SECRET: "fixture", ADMIN_PHONE_NUMBERS: "",
-  QUIZBANK_ACCESS_MODE: "separate", QUIZBANK_R2_ACCOUNT_ID: "fixture",
+  QUIZBANK_R2_ACCOUNT_ID: "fixture",
   QUIZBANK_R2_BUCKET: "theory-fixture", quiz_bank_access_key_id: "fixture", quiz_bank_secret_access_key: "fixture"
 });
 const { S3Client } = fixtureRequire("@aws-sdk/client-s3");
@@ -33,12 +33,12 @@ async function call(handler, data, { session = token(), access = token("access")
     status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; } };
   await handler(req, res); return res;
 }
-function fixture(t, { grant = 1, mutate } = {}) {
+function fixture(t, { active = true, mutate } = {}) {
   const state = { gas: [], archive: 0 };
   process.env.QUIZBANK_R2_KEY = crypto.randomUUID();
   t.mock.method(globalThis, "fetch", async url => {
     const parsed = new URL(url); state.gas.push(parsed);
-    if (parsed.hostname === "access.invalid") return Response.json({ success: true, Quiz_bank: grant });
+    if (parsed.hostname === "access.invalid") return Response.json(active ? { success: true, Quiz_bank: 0 } : { success: false, error: "device_replaced" });
     assert.equal(parsed.hostname, "tts.invalid", "all network is mocked");
     return Response.json({ audio: Buffer.from("ID3fixture-audio").toString("base64") });
   });
@@ -147,7 +147,7 @@ test("initial Magic and QuizBank practice responses do not acquire theory or ans
   }
 });
 test("QuizBank denial happens before archive/TTS even with forged role/client flags", async t => {
-  const f = fixture(t, { grant: 0 });
+  const f = fixture(t, { active: false });
   const result = await call(quizbank, body("getQuizTheory", { questionId: "qb_s01_q01", Quiz_bank: 1, role: "admin" }), { access: f.access });
   assert.equal(result.statusCode, 403); assert.equal(f.archive, 0);
   assert.equal(f.gas.filter(url => url.hostname === "tts.invalid").length, 0);

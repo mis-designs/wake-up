@@ -36,6 +36,12 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #headerChapterN
   font: 400 clamp(27px, 2.4vw, 34px)/1.15 'Norwester', 'Arial Narrow', sans-serif;
   letter-spacing: .065em;
 }
+@media (max-width: 389px) {
+  html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader:has(#admin-quiz-language) #headerChapterName {
+    font-size: clamp(24px, 10vw - 12px, 27px);
+    letter-spacing: .04em;
+  }
+}
 
 html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .status-icon { display: none; }
 .member-home *, .offer-dialog *, .join-offer * { box-sizing: border-box; }

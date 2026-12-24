@@ -9,7 +9,7 @@
   --editor-soft: color-mix(in srgb, var(--editor-ink) 3%, var(--editor-paper));
   --editor-tint: color-mix(in srgb, var(--editor-accent) 7%, var(--editor-paper));
   --editor-focus: color-mix(in srgb, var(--editor-accent) 22%, transparent);
-  --editor-columns: minmax(0, 1fr) 140px 180px;
+  --editor-columns: minmax(0, 1fr) 180px;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--editor-ink);
   text-align: left;
@@ -70,32 +70,13 @@
 #adminUserModal .admin-days-control input { padding-right: 58px !important; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
 #adminUserModal .admin-days-control input::-webkit-inner-spin-button, #adminUserModal .admin-days-control input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 #adminUserModal .admin-days-control > span { position: absolute; right: 12px; pointer-events: none; color: var(--editor-muted); font-size: .75rem; font-weight: 400; }
-#adminUserModal .admin-bulk-qb { position: relative; display: flex; min-height: 46px; justify-items: stretch; cursor: pointer; }
-/* The native checkbox owns semantics, Space and checked state. Its full label
-   remains the pointer target; the visible pill is presentation only. */
-#adminUserModal .admin-bulk-quizbank, #adminUserModal #adminModalQuizBank { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; z-index: 1; }
-#adminUserModal .admin-qb-control { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--editor-line); border-radius: 9px; background: var(--editor-soft); color: var(--editor-muted); font-size: .8125rem; line-height: 1.5; font-weight: 500; }
-#adminUserModal .admin-qb-track { position: relative; width: 28px; height: 16px; flex: 0 0 28px; background: var(--editor-muted); border-radius: 20px; }
-#adminUserModal .admin-qb-track::after { content: ""; position: absolute; left: 3px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--editor-paper); transition: transform .15s ease; }
-#adminUserModal .admin-qb-on { display: none; }
-#adminUserModal input:checked + .admin-qb-control { background: var(--editor-tint); border-color: color-mix(in srgb, var(--editor-accent) 45%, var(--editor-paper)); color: var(--editor-accent); }
-#adminUserModal input:checked + .admin-qb-control .admin-qb-track { background: var(--editor-accent); }
-#adminUserModal input:checked + .admin-qb-control .admin-qb-track::after { transform: translateX(12px); }
-#adminUserModal input:checked + .admin-qb-control .admin-qb-off { display: none; }
-#adminUserModal input:checked + .admin-qb-control .admin-qb-on { display: inline; }
-#adminUserModal input:focus-visible + .admin-qb-control, #adminUserModal button:focus-visible { outline: 3px solid var(--editor-accent); outline-offset: 3px; }
+#adminUserModal button:focus-visible { outline: 3px solid var(--editor-accent); outline-offset: 3px; }
 #adminUserModal .admin-qb-help { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--editor-soft); color: var(--editor-muted); font-size: .75rem; font-weight: 400; line-height: 1.6; }
 #adminUserModal .admin-qb-help svg { margin-top: 1px; width: 17px; height: 17px; flex-basis: 17px; }
 #adminUserModal .admin-editor-single { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 #adminUserModal[data-mode="create"] .admin-editor-single { display: none; }
 #adminUserModal:not([data-mode="create"]) .admin-editor-body { padding-top: 24px; }
 #adminUserModal .admin-editor-single label > span { font-size: .8125rem; font-weight: 600; color: var(--editor-ink); }
-#adminUserModal #adminQuizBankField { grid-column: 1 / -1; display: flex; position: relative; justify-content: space-between; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--editor-line); border-radius: 12px; }
-#adminUserModal .admin-editor-access-copy { display: flex; align-items: center; gap: 12px; }
-#adminUserModal .admin-editor-access-copy > svg { color: var(--editor-accent); }
-#adminUserModal .admin-editor-access-copy strong { font-size: .875rem; font-weight: 600; }
-#adminUserModal .admin-editor-access-copy small { display: block; margin-top: 4px; font-size: .75rem; font-weight: 400; color: var(--editor-muted); }
-#adminUserModal #adminQuizBankField .admin-qb-control { width: 174px; flex-shrink: 0; font-weight: 500; }
 #adminUserModal #adminRenewModeField { grid-column: 1 / -1; min-height: 44px; gap: 12px; }
 #adminUserModal #adminRenewModeField input { accent-color: var(--editor-accent); }
 #adminUserModal input[readonly] { background: var(--editor-soft) !important; }
@@ -107,11 +88,10 @@
 #adminUserModal .admin-editor-buttons { display: flex; gap: 10px; flex-shrink: 0; }
 #adminUserModal :disabled { cursor: wait; }
 #adminUserModal button:disabled, #adminUserModal input:not([type="checkbox"]):disabled { opacity: .6; }
-#adminUserModal input:disabled + .admin-qb-control { opacity: .6; }
 #adminUserModal #adminModalSave.is-loading { color: transparent; }
 #adminUserModal #adminModalSave.is-loading::after { color: var(--editor-ink); }
 @media (max-width: 680px) {
-  #adminUserModal { padding: 12px; --editor-columns: minmax(0, 1fr) 122px 154px; }
+  #adminUserModal { padding: 12px; --editor-columns: minmax(0, 1fr) 136px; }
   #adminUserModal .admin-modal-card { max-height: calc(100dvh - 24px); border-radius: 20px; }
   #adminUserModal .admin-modal-head { padding: 20px; }
   #adminUserModal .admin-editor-heading { gap: 12px; }
@@ -129,21 +109,16 @@
   #adminUserModal .admin-bulk-head { align-items: flex-start; flex-direction: column; gap: 12px; padding: 16px 0 8px; }
   #adminUserModal .admin-bulk-head p { font-size: .75rem; }
   #adminUserModal .admin-editor-columns { display: none; }
-  #adminUserModal .admin-bulk-row { grid-template-columns: minmax(0, 1fr) 154px; gap: 10px; padding: 16px 0; }
-  #adminUserModal .admin-editor-phone { grid-column: 1 / -1; }
+  #adminUserModal .admin-bulk-row { grid-template-columns: minmax(0, 1fr) 108px; gap: 10px; padding: 10px 0; }
   #adminUserModal .admin-bulk-row .admin-field-label { position: static; width: auto; height: auto; clip-path: none; white-space: normal; font-size: .75rem; font-weight: 600; color: var(--editor-muted); }
   #adminUserModal .admin-editor-duration { align-self: end; }
-  #adminUserModal .admin-bulk-qb { display: grid; gap: 5px; }
   #adminUserModal .admin-bulk-row input:not([type="checkbox"]) { font-size: 1rem; }
   #adminUserModal .admin-days-control input { padding-left: 10px; padding-right: 52px !important; }
   #adminUserModal .admin-days-control > span { right: 9px; }
-  #adminUserModal .admin-qb-control { padding: 10px; gap: 8px; font-size: .75rem; }
   #adminUserModal .admin-modal-actions { flex-direction: column; align-items: stretch; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); gap: 8px; }
   #adminUserModal .admin-editor-buttons { display: grid; grid-template-columns: 1fr 1.5fr; }
   #adminUserModal .admin-primary-btn { min-width: 0; }
   #adminUserModal .admin-editor-single { grid-template-columns: 1fr; gap: 16px; }
-  #adminUserModal #adminQuizBankField { align-items: flex-start; flex-direction: column; }
-  #adminUserModal #adminQuizBankField .admin-qb-control { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { #adminUserModal *, #adminUserModal *::after { transition: none !important; } }
 @media (forced-colors: active) {
@@ -151,8 +126,4 @@
   /* System-color pair is explicit: prevent Chromium's text backplate from
      painting Canvas over the HighlightText label. */
   #adminUserModal .admin-primary-btn { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight; }
-  #adminUserModal .admin-qb-track { display: none; }
-  #adminUserModal .admin-bulk-quizbank, #adminUserModal #adminModalQuizBank { opacity: 1; inset: auto; top: 50%; left: 8px; width: 20px; height: 20px; min-height: 20px; transform: translateY(-50%); }
-  #adminUserModal .admin-qb-control { padding-left: 38px; }
-  #adminUserModal #adminQuizBankField { padding-left: 38px; }
 }

@@ -106,7 +106,7 @@ try {
     assert.equal(await page.locator(".study-question-card").count(), 0);
     mode = "denied"; await page.reload();
     await page.locator("#study-error:not(.hidden)").waitFor();
-    assert.match(await page.locator("#study-error-message").textContent(), /non è abilitato/);
+    assert.match(await page.locator("#study-error-message").textContent(), /incluso con Magic Book/);
     assert.equal(await page.locator("#study-retry").isVisible(), true);
     assert.equal(await page.locator("#quizbank-error-login").isVisible(), false);
     assert.equal(await page.locator(".study-question-card").count(), 0);

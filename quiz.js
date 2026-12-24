@@ -115,8 +115,13 @@ function hasCurrentClientAuthResetVersion() {
   }
 }
 
+function quizLoginDestination() {
+  if (!QUIZBANK_MODE) return quizDestination(HOME_ROUTE);
+  return QUIZBANK_VALID_SHEET ? `/login#quizbank/${Number(QUIZBANK_SHEET)}/quiz` : "/login#quizbank";
+}
+
 if (!TRIAL_MODE && !hasCurrentClientAuthResetVersion()) {
-  window.location.href = quizDestination(HOME_ROUTE);
+  window.location.href = quizLoginDestination();
   throw new Error("client_auth_reset_required");
 }
 
@@ -330,7 +335,7 @@ function getQuizSession() {
 function requireQuizSession() {
   const session = getQuizSession();
   if (!session) {
-    window.location.href = quizDestination(HOME_ROUTE);
+    window.location.href = quizLoginDestination();
     throw new Error("missing_quiz_session");
   }
   return session;
@@ -595,7 +600,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function getQuizAccessErrorMessage(error) {
-  if (QUIZBANK_MODE && ["quizbank_access_denied", "quizbank_access_required", "quizbank_preview_forbidden"].includes(error)) return "Il tuo account non è abilitato a QuizBank. Torna alla scheda dopo l’attivazione.";
+  if (QUIZBANK_MODE && ["quizbank_access_denied", "quizbank_access_required", "quizbank_preview_forbidden"].includes(error)) return "QuizBank è incluso con Magic Book attivo. Riprova a verificare l’accesso.";
   if (QUIZBANK_MODE && error === "quizbank_admin_required") return "Solo gli amministratori possono aggiungere spiegazioni audio.";
   if (error === "expired") return "Accesso scaduto. Contatta il supporto per rinnovare.";
   if (error === "not_found") return "Numero non autorizzato.";

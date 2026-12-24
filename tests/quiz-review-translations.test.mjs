@@ -214,13 +214,13 @@ test("translation controls meet touch, focus, Bengali typography, and reduced-mo
 
 test("review translation asset versions match between the page and service worker", () => {
   const expected = new Map([
-    ["mystyle.css", "61-shared-recorder"],
-    ["quiz.js", "88-headlight"],
-    ["quiz-help.js", "20260928-desktop"]
+    ["mystyle.css", "61-shared-recorder&paint=1"],
+    ["quiz.js", "20261219-admin-dot&index=1&local=1&paint=2&layout=2&included=1&moments=5"],
+    ["quiz-help.js", "20261219-words&reading=2"]
   ]);
 
   for (const [asset, version] of expected) {
-    assert.equal(assetVersion(page, asset), version, `${asset} must have the new page cache key`);
+    assert.equal(assetVersion(page, asset).replaceAll("&amp;", "&"), version, `${asset} must have the new page cache key`);
     assert.equal(assetVersion(worker, asset), version, `${asset} must have the same service-worker cache key`);
   }
 });
