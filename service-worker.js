@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v480-included";
+const CACHE_NAME = "magicbook-pwa-v481-study-words";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -181,7 +181,7 @@ const STATIC_ASSETS = [
   "/study-word-reader.js?v=4-voice",
   "/study-word-reader.css?v=3-voice",
   "/icons/word-lessons-italian-audio.svg",
-  "/study-quiz.css?v=64-study-tools",
+  "/study-quiz.css?v=65-member-words",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/italian_audio.svg",
@@ -190,7 +190,7 @@ const STATIC_ASSETS = [
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=4-bn",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&moments=5",
+  "/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&words=1&moments=5",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight-paths1",
   "/figure-study-catalog.mjs?v=2",
@@ -205,7 +205,7 @@ const STATIC_ASSETS = [
   "/quiz-help.js?v=20261219-words&reading=2",
   "/quiz-surface.css?v=2-start",
   "/quiz-workspace.css?v=1-allbooks",
-  "/quiz-live.css?v=10-answer-marks",
+  "/quiz-live.css?v=11-small-mark",
   "/quiz-workspace.js?v=9-answer-marks",
   "/icons/corretto.webp?v=6452c2b8273c",
   "/icons/sbagliato.webp?v=3147e0ad9ef6",

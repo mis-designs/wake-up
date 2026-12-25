@@ -122,14 +122,16 @@ test('lesson audio only requests a word issued to the current account and reuses
   const speechToken = sign({phone,deviceId,purpose:'study-word-it',spokenIt:'Velocità',exp:Date.now()+60000});
   const play = {action:'getStudyWordAudio', ...session(), vocabulary:{speechToken}};
   for (const [options,code] of [
-    [{...session(phone,'user')},403], [{...session(removedPhone)},403],
+    [{...session(phone,'guest')},403], [{...session(removedPhone)},403],
+    [{accessToken:sign({phone,deviceId,purpose:'access',role:'user',exp:Date.now()-1})},401],
+    [{...session(removedPhone,'user')},400],
     [{accessToken:''},401], [{vocabulary:[]},400], [{vocabulary:{speechToken:[speechToken]}},400],
     [{vocabulary:{speechToken:play.accessToken}},400]
   ]) {
     assert.equal((await call(quiz,{...play,...options})).code,code);
   }
   assert.equal(media.mock.callCount(),0);
-  const results = await Promise.all([call(quiz,play),call(quiz,JSON.stringify(play))]);
+  const results = await Promise.all([call(quiz,play),call(quiz,JSON.stringify(play)),call(quiz,{...play,...session(phone,'user')})]);
   for(const res of results){
     assert.equal(res.code,200);
     assert.equal(res.body.audio,'SUQzAAAA');

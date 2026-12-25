@@ -361,7 +361,7 @@
       deniedWordToken = accessToken();
       syncWordEntries();
       showToast(status === 401 ? "Sessione scaduta. Accedi di nuovo per aprire le parole."
-        : "Impara parole è riservato agli amministratori.");
+        : "Accesso alle parole non disponibile. Verifica il tuo account.");
     }, {
       request: (speechToken, signal) => fetch(API, {
         method:"POST", headers:authHeaders({json:true}), cache:"no-store", signal,
@@ -370,17 +370,36 @@
       }),
       audioUrl: base64AudioUrl
     });
-  function studyAdmin() {
+  function currentStudyToken() {
+    if (TRIAL_MODE || QUIZBANK_MODE) return "";
     const current = getSession();
     const sameAccount = current && current.phone === session.phone && current.deviceId === session.deviceId;
-    const token = sameAccount && (localStorage.getItem("accessToken") || current.accessToken);
-    const role = !TRIAL_MODE && !QUIZBANK_MODE && token && token !== deniedWordToken
-      ? window.AccountRole?.status(token) : null;
+    return sameAccount ? (localStorage.getItem("accessToken") || current.accessToken || "") : "";
+  }
+  function studyAdmin() {
+    const token = currentStudyToken();
+    const role = token ? window.AccountRole?.status(token) : null;
     return role?.studyPrincipal ? role : null;
+  }
+  // Reader visibility only. The API verifies the signature on every page and audio request.
+  // Never reuse this permission for the admin video index or chapter tools.
+  function vocabularySession() {
+    const token = currentStudyToken();
+    if (!token || token === deniedWordToken) return null;
+    try {
+      const parts = token.split(".");
+      if (parts.length !== 2 || !parts[1]) return null;
+      const data = JSON.parse(atob(parts[0].replace(/-/g, "+").replace(/_/g, "/")));
+      if (data.purpose !== "access" || data.phone !== session.phone || data.deviceId !== session.deviceId ||
+          !Number.isFinite(data.exp) || data.exp <= Date.now()) return null;
+      if (data.role === "admin") return studyAdmin();
+      if (data.role !== "user") return null;
+      return { studyPrincipal: JSON.stringify([data.phone, data.deviceId, "user", data.credentialRevision]), expires: data.exp };
+    } catch { return null; }
   }
   function syncWordEntries() {
     clearTimeout(wordAccessTimer);
-    const role = studyAdmin();
+    const role = vocabularySession();
     const allowed = Boolean(wordReader && role);
     if (wordPrincipal && wordPrincipal !== role?.studyPrincipal) {
       stopChapterVideos?.();
@@ -426,7 +445,7 @@
       const control = event.target.closest("[data-open-study-words]");
       if (!control) return;
       if (!syncWordEntries() || !control.isConnected) {
-        showToast("Accedi come amministratore per aprire le parole.");
+        showToast("Accedi di nuovo per aprire le parole.");
         return;
       }
       wordReader.open(control.dataset.openStudyWords);

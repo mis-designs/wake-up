@@ -144,9 +144,9 @@ body.quiz-workspace .admin-correct-dot-slot { display: none; }
 body.quiz-workspace.is-admin-quiz .controls .admin-correct-dot-slot.is-visible {
   position: absolute;
   margin: 0;
-  width: 8px;
-  height: 8px;
-  top: calc(100% + 6px);
+  width: 4px;
+  height: 4px;
+  top: calc(100% + 4px);
   left: 50%;
   transform: translateX(-50%);
   display: block;
@@ -156,10 +156,12 @@ body.quiz-workspace.is-admin-quiz .controls .admin-correct-dot {
   display: block;
   position: static;
   transform: none;
-  width: 8px;
-  height: 8px;
+  min-width: 0;
+  min-height: 0;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--quiz-paper);
+  box-shadow: none;
 }
 body.quiz-workspace.is-admin-quiz .admin-correct-dot::after { content: none; }
 body.quiz-workspace .admin-correct-dot--true { background: #22c55e; }

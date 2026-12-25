@@ -115,7 +115,7 @@ test("visible questions skip only confirmed absences, including repeated mounts,
   assert.deepEqual(calls, [0, 1, 2]);
 });
 
-test("Italian word audio is on demand and limited to issued entries on the same admin device", async t=>{
+test("Italian word audio is on demand and limited to issued entries on the same member device", async t=>{
   const calls=[];
   t.mock.method(globalThis,'fetch',async url=>{
     const u=new URL(url);
@@ -125,16 +125,16 @@ test("Italian word audio is on demand and limited to issued entries on the same 
     assert.equal(u.searchParams.get('text'),'Velocità');
     return Response.json({audio:'SUQzBAAAAAAA'});
   });
-  const admin=token('admin');
-  const page=await request({action:'getStudyWords',vocabulary:{section:'ch02'}},admin,'POST');
+  const member=token('user');
+  const page=await request({action:'getStudyWords',vocabulary:{section:'ch02'}},member,'POST');
   assert.deepEqual(page.data.items.map(i=>i.spokenIt),['Velocità','10 chilometri orari','Trova']);
   const {speechToken}=page.data.items[0];
   const query={action:'getStudyWordAudio',vocabulary:{speechToken},text:'unrelated'};
-  for(const auth of ['',token('user')])assert.ok([401,403].includes((await request(query,auth,'POST')).code));
-  for(const proof of [null,speechToken+'invalid',admin])assert.equal((await request({...query,vocabulary:{speechToken:proof}},admin,'POST')).code,400);
-  assert.equal((await request({...query,deviceId:'different'},admin,'POST')).code,401);
+  for(const auth of ['',member+'bad',token('guest')])assert.ok([401,403].includes((await request(query,auth,'POST')).code));
+  for(const proof of [null,speechToken+'invalid',member])assert.equal((await request({...query,vocabulary:{speechToken:proof}},member,'POST')).code,400);
+  assert.equal((await request({...query,deviceId:'different'},member,'POST')).code,401);
   assert.deepEqual(calls,['www.tmmbooks.eu']);
-  const result=await request(query,admin,'POST');
+  const result=await request(query,member,'POST');
   assert.equal(result.code,200);assert.equal(result.data.audio,'SUQzBAAAAAAA');
   assert.deepEqual(calls,['www.tmmbooks.eu','voice.invalid']);
 });
@@ -152,7 +152,7 @@ test("a refusal from the vocabulary service is retriable and cannot return priva
   }
 });
 
-test("study vocabulary opens inside Magic Book and only verified administrators can request a page", async t => {
+test("study vocabulary is available to signed-in students and administrators on their own device", async t => {
   const html = readFileSync(new URL("../study-quiz.html", import.meta.url), "utf8");
   assert.match(html, /<button[^>]+data-open-study-words="capitoli"/);
   assert.match(html, /<dialog id="wordLessons"/);
@@ -171,15 +171,18 @@ test("study vocabulary opens inside Magic Book and only verified administrators 
     return Response.json({section:{id:body.section}, page:body.page});
   });
   assert.equal((await request(query, "", "POST")).code, 401);
-  assert.equal((await request(query, token("user"), "POST")).code, 403);
+  assert.equal((await request(query, token("guest"), "POST")).code, 403);
+  assert.equal((await request({...query, deviceId:"different"},token("user"),"POST")).code,401);
+  assert.equal((await request({...query, phone:"390001112223"},token("user"),"POST")).code,401);
+  assert.equal((await request(query, token("user")+"bad", "POST")).code, 401);
   assert.equal((await request(query, token("admin")+"bad", "POST")).code, 401);
   assert.equal(reads.length, 0);
-  for (const auth of [token("admin"),token("admin",true)]) {
+  for (const auth of [token("user"),token("admin"),token("admin",true)]) {
     const result = await request(query, auth, "POST");
     assert.equal(result.code, 200);
     assert.equal(result.data.page, 2);
   }
-  assert.deepEqual(reads, ["ch02","ch02"]);
+  assert.deepEqual(reads, ["ch02","ch02","ch02"]);
 });
 test("topic photos use one signed catalogue, load only on demand and stay within the selected topic", async t => {
   const member = token("user");
@@ -549,6 +552,8 @@ test("word clues require membership and use the entire selected section independ
   const chapter = (await request({action:attrs.action, chapters:"1", page:"2"}, token("user"))).data;
   assert.equal(chapter.total, 531);
   assert.deepEqual(chapter.words.find(r=>r.word==="strada"), {word:"strada",vero:55,falso:41});
+  assert.deepEqual(chapter.words.find(r=>r.word==="patente"), {word:"patente",vero:0,falso:6});
+  assert.equal(chapter.meanings.patente,"ড্রাইভিং লাইসেন্স");
 });
 
 test("Magic Reels · administrators only, one read per source and no file metadata in the list", async t => {
@@ -615,8 +620,8 @@ test("each frequent word has a Bengali label, including scoped meanings, without
     const query={action:"getAllStudyWords",chapters:chapter,topic};
     const regular=await request(query,token("user"));
     assert.equal(regular.code,200);
-    assert.equal(regular.data.meanings,undefined);
     const res=await request(query,token("admin"));
+    assert.deepEqual(regular.data,res.data);
     assert.deepEqual(res.data,(await request(query,token("admin",true))).data);
     assert.equal(res.code,200);
     assert.equal(res.data.meanings[word],bn);

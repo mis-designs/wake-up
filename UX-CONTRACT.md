@@ -700,7 +700,9 @@ Il riepilogo indica la pagina corrente e il totale. Dopo le domande o il messagg
 
 ## Parole del capitolo
 
-La lampadina apre le frequenze della sezione. Il pulsante bilingue «শব্দার্থ» apre direttamente il glossario del capitolo per Admin e Master Admin. La verifica resta sul server. L’apertura avvia una sola lettura senza cache. Chiudere annulla la richiesta. Un problema del servizio esterno consente di riprovare manualmente. Un accesso negato da Magic Book chiude i dati protetti e mostra un messaggio.
+La lampadina apre le frequenze della sezione. «Solo falso» mostra le parole con zero risposte vere e «Solo vero» quelle con zero risposte false. Il pulsante «শব্দার্থ» accanto alla lampadina apre direttamente il glossario del capitolo anche per gli studenti con accesso attivo. Il server verifica l’account e il dispositivo per ogni pagina e pronuncia. L’apertura avvia una sola lettura senza cache. Chiudere annulla la richiesta. Un problema del servizio esterno consente di riprovare manualmente. Un accesso negato da Magic Book chiude i dati protetti e mostra un messaggio.
+
+Il suggerimento sotto V o F misura 4 px e richiede il permesso amministrativo di vedere la risposta. Aprire il glossario non concede questo permesso.
 
 ## Magic Reels rollout
 
@@ -710,11 +712,11 @@ Opening a tile resolves that video through its existing authenticated player API
 
 ## Percorsi pubblici e materiali di studio
 
-Il percorso pubblico non richiede un ruolo. Il collegamento diretto al login apre ancora il telefono. Admin e Master Admin ricevono i significati della lampadina e possono richiedere l’indice video del capitolo. Il controllo server precede la lettura degli archivi. Le altre sessioni conservano conteggi e interfaccia precedenti. Il pulsante di un filmato nell’elenco del capitolo apre il lettore in sola visione anche quando il Master Admin potrebbe modificarlo altrove.
+Il percorso pubblico non richiede un ruolo. Il collegamento diretto al login apre ancora il telefono. Gli studenti con accesso attivo ricevono gli stessi significati della lampadina degli amministratori. Solo Admin e Master Admin possono richiedere l’indice video del capitolo. Il controllo server precede la lettura degli archivi. Il pulsante di un filmato nell’elenco del capitolo apre il lettore in sola visione anche quando il Master Admin potrebbe modificarlo altrove.
 
 - I due pulsanti pubblici portano al login e ai pacchetti. La scelta di un piano è facoltativa e revocabile. Solo un gesto esplicito apre WhatsApp con testo modificabile. L’app non invia messaggi. Il catalogo promozionale viene montato soltanto aprendo la sezione e smontato alla chiusura o quando si lascia la schermata.
 - La guida dimostrativa usa solo etichette di esempio e illustrazioni pubbliche, senza dati degli studenti. Si apre al tocco e si ferma a pagina nascosta. Con movimento ridotto parte in modalità manuale.
-- Magic Book mantiene il percorso diretto. All Quiz conserva la scelta per argomento. Le frequenze della lampadina sono calcolate sulla selezione originale. Le traduzioni del dizionario sono ricavate in fase di preparazione con scripts/build-study-labels.mjs dal repertorio del progetto e servite nella stessa risposta autenticata. Evitare di spezzare unità decimali e parole composte. Il glossario mantiene il controllo Master Admin esistente.
+- Magic Book mantiene il percorso diretto. All Quiz conserva la scelta per argomento. Le frequenze della lampadina sono calcolate sulla selezione originale. Le traduzioni del dizionario sono ricavate in fase di preparazione con scripts/build-study-labels.mjs dal repertorio del progetto e servite nella stessa risposta autenticata. Evitare di spezzare unità decimali e parole composte. Gli studenti possono consultare il glossario in sola lettura.
 - I materiali didattici restano consultabili nell’app. Nessun PDF da esportare, nessun link di download, archivio offline o trasferimento in background dei filmati. Per le aggiunte future, valutare le schede interne già approvate su veicoli, ripasso rapido e parole, conservando i significati distinti.
 - La prima apertura di Video del capitolo richiede un solo elenco autenticato di riferimenti. Riuso in memoria per 60 secondi entro la stessa identità e lo stesso capitolo. Il server riusa gli indici dei metadati degli argomenti e delle figure, senza inviare percorsi di archiviazione. In caso di errore si riprova al tocco. Chiudendo si annulla il lavoro pendente. Nessun filmato si avvia dall’elenco.
 - Al tocco sul filmato di un argomento o di una figura, la riproduzione resta affidata alle autorizzazioni e agli spezzoni esistenti. Si condividono il modulo e lo stile dei comandi. Se il caricamento dei comandi fallisce restano i controlli nativi con le restrizioni del browser. Uscendo o nascondendo la schermata si interrompe la riproduzione dello studente. La selezione file e il caricamento riservati al Master Admin rimangono separati.

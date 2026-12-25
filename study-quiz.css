@@ -906,16 +906,16 @@ html.android-webview body.study-topic-reader #study-reader .study-reader-languag
 .study-chapter-overview .study-trucchi { align-self:center }
 #study-chapter-grid .study-catalog-row { font-family:var(--font-ui) }
 .master-study-tools :is(#study-directory,#study-chapter-grid) .study-catalog-row :is(small,span)[lang=bn],
-.master-study-tools .word-sheet [lang=bn].word-sheet-bn, .word-sheet [lang=bn].word-clue-bn { font-family:"Anek Bangla",sans-serif; font-weight:500; letter-spacing:normal }
+body .word-sheet [lang=bn].word-sheet-bn, .word-sheet [lang=bn].word-clue-bn { font-family:"Anek Bangla",sans-serif; font-weight:500; letter-spacing:normal }
 .word-sheet-pair { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:baseline; gap:3px 9px }
-.master-study-tools .word-sheet .word-sheet-pair [lang=bn] { font:500 1.06rem/1.3 "Anek Bangla",sans-serif; color:#276457; overflow-wrap:anywhere; min-width:0 }
-.master-study-tools .word-sheet-words li { display:flex; flex-direction:column }
+body .word-sheet .word-sheet-pair [lang=bn] { font:500 1.06rem/1.3 "Anek Bangla",sans-serif; color:#276457; overflow-wrap:anywhere; min-width:0 }
+body .word-sheet-words li { display:flex; flex-direction:column }
 .word-sheet-pair { flex:1; align-content:start }
-.master-study-tools .word-sheet .word-clue-bn { font-size:16px; overflow-wrap:anywhere }
-.master-study-tools .word-sheet .word-sheet-observation { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between }
-.master-study-tools .word-sheet .word-sheet-observation[hidden] { display:none }
-.master-study-tools .word-sheet .word-clue-copy { flex:1 1 124px; min-width:0 }
-.master-study-tools .word-sheet .word-clue-term { font-size:1.18rem }
+body .word-sheet .word-clue-bn { font-size:16px; overflow-wrap:anywhere }
+body .word-sheet .word-sheet-observation { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between }
+body .word-sheet .word-sheet-observation[hidden] { display:none }
+body .word-sheet .word-clue-copy { flex:1 1 124px; min-width:0 }
+body .word-sheet .word-clue-term { font-size:1.18rem }
 @media(max-width:720px) {
   .study-chapter-overview { grid-template-columns:minmax(0,1fr); gap:10px; margin-bottom:12px }
   .study-chapter-overview .study-intro { min-height:auto; aspect-ratio:16/9 }
@@ -923,11 +923,11 @@ html.android-webview body.study-topic-reader #study-reader .study-reader-languag
   .study-chapter-overview .study-trucchi { width:100%; background:#fff; color:#163b34; display:flex; align-items:center; gap:14px; border:1px solid #d5e5e3 }
   .study-chapter-overview .study-trucchi img { width:44%; border-radius:14px; flex:none }
   .study-chapter-overview .study-series-badge { position:static; padding:0; box-shadow:none; font-size:14px; white-space:normal }
-  .master-study-tools .word-sheet .word-sheet-pair [lang=bn] { font-size:1rem }
+  body .word-sheet .word-sheet-pair [lang=bn] { font-size:1rem }
 }
 @media(max-width:540px) {
-  .master-study-tools .word-sheet .word-sheet-words { grid-template-columns:minmax(0,1fr) }
-  .master-study-tools .word-sheet .word-sheet-words li { padding:9px 13px }
+  body .word-sheet .word-sheet-words { grid-template-columns:minmax(0,1fr) }
+  body .word-sheet .word-sheet-words li { padding:9px 13px }
 }
 
 .chapter-films {

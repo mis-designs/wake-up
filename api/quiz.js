@@ -1388,11 +1388,12 @@ export default async function handler(req, res) {
 
     if (action === 'getStudyWords' || action === 'getStudyWordAudio') {
       if (req.method !== 'POST') return res.status(405).json({error: 'method_not_allowed'});
+      res.setHeader("Cache-Control", "private, no-store");
       const proof = verifySignedToken(accessToken, {phone, deviceId, purpose:'access'});
       if (!proof.ok) return res.status(401).json({error:'unauthorized'});
-      res.setHeader("Cache-Control", "private, no-store");
-      if (proof.payload.role !== "admin" || !isAdminPhone(phone)) {
-        return res.status(403).json({error:'admin_forbidden'});
+      // Only lesson reads and device-bound pronunciations are shared with students.
+      if (proof.payload.role !== "user" && !(proof.payload.role === "admin" && isAdminPhone(phone))) {
+        return res.status(403).json({error:'study_access_denied'});
       }
       if (!vocabulary || typeof vocabulary !== 'object' || Array.isArray(vocabulary)) {
         return res.status(400).json({error:'invalid_lesson'});
@@ -1499,8 +1500,7 @@ export default async function handler(req, res) {
       const topics = req.query?.topics;
       const selection = studySelection(chapters, topic);
       if (action === "getAllStudyWords") {
-        const counts = studyWordCounts(selection.rows, {compound:access.role === "admin"});
-        if (access.role !== "admin") return res.status(200).json(counts);
+        const counts = studyWordCounts(selection.rows);
         const {general, specific} = require("./_study-labels.json");
         const local = specific[chapters], part = specific[chapters + "/" + topic];
         const meanings = Object.fromEntries(counts.words.map(({word}) =>

@@ -744,7 +744,9 @@ The light library uses a desktop chapter rail or a mobile chapter sheet, a bilin
 
 ## Magic Book, capitoli e primo accesso
 
-La nuova pagina pubblica con accesso telefonico, guida e pacchetti è visibile a tutti, anche nella vista Android. La presentazione dei capitoli, le traduzioni della lampadina, il nuovo lettore di parole, i video per capitolo e il player personalizzato sono disponibili per Admin e Master Admin. Gli studenti mantengono le schermate di studio precedenti. Solo il Master Admin può gestire i video.
+La nuova pagina pubblica con accesso telefonico, guida e pacchetti è visibile a tutti, anche nella vista Android. In All Quiz gli studenti con accesso attivo, gli Admin e i Master Admin vedono le traduzioni della lampadina e l’icona di «শব্দার্থ» al suo fianco. L’indice video del capitolo resta riservato agli amministratori. Solo il Master Admin può gestire i video.
+
+Nel quiz il suggerimento sotto la risposta corretta è un punto di 4 px senza ombra, centrato sotto la V o la F. È visibile solo agli amministratori autorizzati e non sposta i pulsanti.
 
 Le 25 schede dei quiz selezionati usano immagini e nomi bilingui dei capitoli di All Quiz. Ogni scheda conta le proprie domande e le apre direttamente. Il titolo commerciale rimane «786 quiz». La lampadina accosta ogni termine italiano al significato in Anek Bangla e tiene i conteggi Vero e Falso sotto la coppia. In «শব্দার্থ» l’occhio degli highlight comanda una sola traduzione. Le foto riempiono la miniatura arrotondata e si aprono intere con lo zoom.
 
