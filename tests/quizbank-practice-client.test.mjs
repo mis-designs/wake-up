@@ -338,6 +338,16 @@ test("MagicBook resource transport preserves fetch options/response and adds no 
   assert.equal(h.calls.length, 1); assert.equal(h.saved.length, 0); assert.equal(h.timers.size, 0);
 });
 
+test("Magic Book audio renewal follows the original signed session only", async () => {
+  for (const [current, same, count] of [["initial", true, 1], ["changed", true, 0], ["initial", false, 0]]) {
+    const h = resourceFixture(false);
+    Object.assign(h.context, { Headers, getQuizAccessToken: () => current, quizBankIdentityMatches: () => same });
+    await h.context.fetchQuizBankResource("/api/quiz", {headers: {Authorization:"Bearer initial"}});
+    assert.equal(h.saved.length, count);
+    if (count) assert.deepEqual(h.saved[0], ["renewed-fixture", 123456]);
+  }
+});
+
 test("QuizBank identity requires the current session to match both phone and device", () => {
   let session = { phone: "fixture-phone", deviceId: "fixture-device" };
   const context = vm.createContext({ getQuizSession: () => session,

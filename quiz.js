@@ -136,7 +136,15 @@ function quizBankIdentityMatches() {
 
 // Only the QuizBank variant adds deadlines and cancellation to shared transports.
 async function fetchQuizBankResource(url, options = {}) {
-  if (!QUIZBANK_MODE) return fetch(url, options);
+  if (!QUIZBANK_MODE) {
+    const response = await fetch(url, options);
+    const renewed = response.headers?.get("X-Access-Token");
+    if (renewed && options.headers && response.ok && !options.signal?.aborted && quizBankIdentityMatches()
+      && new Headers(options.headers).get("Authorization") === `Bearer ${getQuizAccessToken()}`) {
+      saveQuizAccessToken(renewed, Number(response.headers.get("X-Access-Token-Expires")));
+    }
+    return response;
+  }
   if (!quizBankIdentityMatches()) { await handleQuizAccessError("unauthorized"); throw new Error("unauthorized"); }
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -184,8 +192,8 @@ const ASSET_API = "/api/asset";
 const QUIZ_FIGURE_PRESENTATION = "numberless-v2";
 const EXPLANATION_EXTENSIONS = ["png", "webp", "jpg", "jpeg"];
 // v1 mixed complete listings with individually discovered figures: it cannot prove absence.
-const EXPLANATION_FIGURES_CACHE_KEY = "magicbook_explanation_figures_v2";
-const EXPLANATION_AVAILABILITY_TTL_MS = 60_000;
+const EXPLANATION_FIGURES_CACHE_KEY = "magicbook_explanation_figures_v3";
+const EXPLANATION_AVAILABILITY_TTL_MS = 300_000;
 const QUIZ_MODE_CONFIG = {
   exam80: { title: "Exam", timerMinutes: 50 },
   exam30: { title: "Exam", timerMinutes: 20 },
@@ -2142,6 +2150,7 @@ function getNormalizedFigureKey(question) {
 }
 
 let explanationFiguresExpiresAt = 0;
+let explanationFiles = Object.create(null);
 let explanationFiguresComplete = false;
 let explanationFigures = readCachedExplanationFigures();
 let explanationFiguresRequest = null;
@@ -2168,6 +2177,11 @@ window.addEventListener("pageshow", event => {
   if (event.persisted && quiz[current]) updateExplanationButton(quiz[current]);
 });
 
+function validExplanationFile(figure, entry) {
+  const match = typeof entry?.file === "string" && entry.file.match(/^(fig[1-9]\d*)(?:_[01])?\.(webp|png|jpg|jpeg)$/);
+  return match && match[1] === figure ? entry : null;
+}
+
 function readCachedExplanationFigures() {
   try {
     const cached = JSON.parse(localStorage.getItem(EXPLANATION_FIGURES_CACHE_KEY) || "null");
@@ -2176,6 +2190,7 @@ function readCachedExplanationFigures() {
       && Array.isArray(cached.figures) && cached.figures.every(value => /^fig\d+$/.test(value))) {
       explanationFiguresExpiresAt = Number(cached.savedAt) + EXPLANATION_AVAILABILITY_TTL_MS;
       explanationFiguresComplete = cached.complete;
+      explanationFiles = Object.assign(Object.create(null), cached.files);
       return new Set(cached.figures);
     }
   } catch (_) {}
@@ -2198,13 +2213,18 @@ async function refreshExplanationFigures() {
       if (controller.signal.aborted) return explanationFigures;
       explanationFigures = new Set(data.figures);
       explanationFiguresComplete = data.complete === true;
-      const savedAt = Date.now();
+      explanationFiles = Object.assign(Object.create(null), data.files);
+      // Reusing a server-side snapshot must not restart its five-minute lifetime.
+      const remaining = Number.isFinite(data.maxAgeMs)
+        ? Math.max(0, Math.min(data.maxAgeMs, EXPLANATION_AVAILABILITY_TTL_MS))
+        : EXPLANATION_AVAILABILITY_TTL_MS;
+      const savedAt = Date.now() - (EXPLANATION_AVAILABILITY_TTL_MS - remaining);
       explanationFiguresExpiresAt = savedAt + EXPLANATION_AVAILABILITY_TTL_MS;
       explanationFiguresRetryAt = 0;
       explanationProbeCache.clear();
       try {
         localStorage.setItem(EXPLANATION_FIGURES_CACHE_KEY, JSON.stringify({
-          figures: [...explanationFigures], savedAt, complete: explanationFiguresComplete
+          figures: [...explanationFigures], savedAt, complete: explanationFiguresComplete, files: explanationFiles
         }));
       } catch (_) {}
     } catch (_) {
@@ -2236,22 +2256,18 @@ async function checkExplanationFigure(figureKey) {
   const timeout = setTimeout(() => controller.abort(), 8_000);
   const check = (async () => {
     let available = false;
-    let ttl = EXPLANATION_AVAILABILITY_TTL_MS;
+    let ttl = 60_000;
     try {
-      for (const extension of EXPLANATION_EXTENSIONS) {
-        const response = await fetch(buildExplanationImageUrl(figureKey, 0, extension), {
-          method: "HEAD", signal: controller.signal
-        });
-        if (controller.signal.aborted) return false;
-        if (response.ok) {
-          available = true;
-          explanationFigures.add(figureKey);
-          break;
-        }
-        if (response.status !== 404) {
-          ttl = 10_000;
-          break; // A service failure is not evidence that the next format is missing.
-        }
+      const response = await fetch(`/api/asset?kind=explanationLookup&figure=${figureKey}`, { signal: controller.signal });
+      const result = response.ok && await response.json();
+      if (controller.signal.aborted) return false;
+      if (result?.figure !== figureKey) throw new Error("invalid_figure");
+      if (result.file !== null) {
+        const entry = validExplanationFile(figureKey, result.file);
+        if (!entry) throw new Error("invalid_file");
+        explanationFiles[figureKey] = entry;
+        explanationFigures.add(figureKey);
+        available = true;
       }
     } catch (_) {
       ttl = 10_000;
@@ -2333,7 +2349,12 @@ function openExplanation() {
   if (!explanationModal || explanationValue === null || !figure) return;
 
   const loadId = ++explanationLoadId;
-  const sources = EXPLANATION_EXTENSIONS.map(extension => buildExplanationImageUrl(figure, explanationValue, extension));
+  const key = getNormalizedFigureKey(question);
+  const entry = validExplanationFile(key, explanationFiles[key]);
+  const sources = entry ? [buildAssetUrl({ kind: "explanation", figure: key, value: "0",
+    ext: entry.file.split(".").pop(), file: entry.file, v: String(Number(entry.version) || 0) })] : [];
+  // Only an explicit open may need the legacy paths (old index or replaced image).
+  sources.push(...EXPLANATION_EXTENSIONS.map(extension => buildExplanationImageUrl(figure, explanationValue, extension)));
 
   explanationImage?.classList.add("hidden");
   explanationError?.classList.add("hidden");

@@ -2,6 +2,7 @@ import masterAdmin from '../lib/master-admin.cjs';
 import { readRequestObject } from "../lib/request-json.mjs";
 import crypto from "crypto";
 import { fetchUpstreamJson, publicApiError } from "./upstream-fetch.mjs";
+import { writeQuizBankCheck, QUIZ_BANK_ALLOW_TTL_MS } from "../lib/quizbank-validation.mjs";
 import {
   createPromoCodeId,
   createPromoRedeemProof,
@@ -301,9 +302,11 @@ async function callPromoAccessBackend(action, phone, deviceId, extra = {}) {
   }
 }
 
-function sendSuccessfulLogin(res, { phone, deviceId, authData, role = "user", masterClaims = {}, extra = {} }) {
+function sendSuccessfulLogin(res, { phone, deviceId, authData, checkedAt, role = "user", masterClaims = {}, extra = {} }) {
   const safeRole = role === "admin" ? "admin" : "user";
   const tokenData = createAccessToken(phone, deviceId, safeRole, masterClaims);
+  if (safeRole === "user") writeQuizBankCheck(res, tokenData.accessToken,
+    Math.min(checkedAt + QUIZ_BANK_ALLOW_TTL_MS, tokenData.accessTokenExpiresAt), SESSION_SECRET);
 
   return res.status(200).json({
     success: true,
@@ -380,6 +383,7 @@ export default async function handler(req, res) {
         return res.status(error.statusCode || 401).json({ success: false, error: error.message });
       }
       const submittedPromoCode = normalizePromoCode(body.promoCode);
+      const checkedAt = Date.now();
       let authData;
       let promoExtra = {};
 
@@ -462,6 +466,7 @@ export default async function handler(req, res) {
         userLoginPhoneFailures.delete(phone);
         if (adminPasswordCheck.admin) adminLoginFailures.delete(adminRateLimitKey);
         return sendSuccessfulLogin(res, {
+          checkedAt,
           phone,
           deviceId,
           authData,

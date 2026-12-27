@@ -7,7 +7,6 @@
     chapterSizes: Object.freeze([72, 47, 77, 36, 19, 22, 20, 58, 8, 18, 32, 17, 33, 16, 21, 26, 62, 21, 8, 75, 10, 9, 20, 11, 50]),
     validLenses: ["figure", "quiz", "parole", "argomenti", "capitoli"]
   });
-  const EXPLANATION_EXTENSIONS = Object.freeze(["png", "webp", "jpg", "jpeg"]);
   const explanationAssetCache = new Map();
   const state = {
     mode: "statistics",
@@ -131,34 +130,50 @@
     return String(item?.figureId || (item?.type === "figure" ? item?.id : "") || "").trim();
   }
 
-  function explanationUrl(figureId, extension) {
-    return `/api/asset?kind=explanation&figure=${encodeURIComponent(String(figureId || ""))}&value=0&ext=${encodeURIComponent(String(extension || "png"))}`;
+  function explanationUrl(key, entry) {
+    const match = typeof entry?.file === "string" && entry.file.match(/^(fig[1-9]\d*)(?:_[01])?\.(webp|png|jpg|jpeg)$/);
+    if (!match || match[1] !== key) return "";
+    return `/api/asset?kind=explanation&figure=${key}&value=0&ext=${match[2]}&file=${entry.file}&v=${Number(entry.version) || 0}`;
   }
 
   async function findExplanationAsset(figureId) {
-    const key = String(figureId || "").trim().toLowerCase();
-    if (!key || typeof root.fetch !== "function") return "";
+    const id = String(figureId || "").trim().match(/^(?:fig[ _-]*)?0*([1-9]\d{0,8})(?:\.\w+)?$/i);
+    if (!id || typeof root.fetch !== "function") return "";
+    const key = "fig" + id[1];
     const cached = explanationAssetCache.get(key);
-    if (cached?.status === "ready") return cached.url;
-    if (cached?.status === "missing") return "";
     if (cached?.promise) return cached.promise;
-
-    const promise = (async () => {
-      for (const extension of EXPLANATION_EXTENSIONS) {
-        const url = explanationUrl(key, extension);
-        try {
-          const response = await root.fetch(url, { method: "HEAD", cache: "force-cache" });
-          if (response.ok) return url;
-        } catch {
-          // A missing explanation is a normal content state, not a page error.
-        }
+    if (cached?.expiresAt > Date.now()) return cached.url;
+    try {
+      const index = JSON.parse(root.localStorage?.getItem("magicbook_explanation_figures_v3") || "null");
+      const age = Date.now() - index?.savedAt;
+      if (age >= 0 && age < 300_000 && index?.complete === true && Array.isArray(index.figures)) {
+        const url = explanationUrl(key, index.files?.[key]);
+        if (url || !index.figures.includes(key)) return url;
       }
-      return "";
-    })().then(url => {
-      explanationAssetCache.set(key, { status: url ? "ready" : "missing", url });
-      return url;
-    });
-    explanationAssetCache.set(key, { status: "pending", promise });
+    } catch { /* Optional local index unavailable. */ }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const promise = (async () => {
+      try {
+        const response = await root.fetch(`/api/asset?kind=explanationLookup&figure=${key}`, { signal: controller.signal });
+        const result = response.ok && await response.json();
+        if (controller.signal.aborted || result?.figure !== key) return "";
+        const url = explanationUrl(key, result.file);
+        if (url || result.file === null) explanationAssetCache.set(key, { url, expiresAt: Date.now() + 60_000 });
+        return url;
+      } catch {
+        return "";
+      } finally {
+        clearTimeout(timer);
+        if (explanationAssetCache.get(key)?.controller === controller) explanationAssetCache.delete(key);
+      }
+    })();
+    if (explanationAssetCache.size >= 64) {
+      const first = explanationAssetCache.keys().next().value;
+      explanationAssetCache.get(first)?.controller?.abort();
+      explanationAssetCache.delete(first);
+    }
+    explanationAssetCache.set(key, { controller, promise });
     return promise;
   }
 
@@ -777,20 +792,7 @@
       if (image.complete && !image.naturalWidth) markUnavailable();
       else image.addEventListener("error", markUnavailable, { once: true });
     });
-    root.document?.querySelectorAll("[data-li-explanation-figure]").forEach(button => {
-      if (button.dataset.liExplanationBound === "true") return;
-      button.dataset.liExplanationBound = "true";
-      void findExplanationAsset(button.dataset.liExplanationFigure).then(url => {
-        if (!button.isConnected) return;
-        if (!url) {
-          button.remove();
-          return;
-        }
-        button.dataset.liExplanationUrl = url;
-        button.hidden = false;
-        button.removeAttribute("aria-hidden");
-      });
-    });
+    bindExplanationButtons();
     root.document?.querySelectorAll(".li-explanation-image").forEach(image => {
       image.addEventListener("error", () => {
         const panel = image.closest(".li-explanation-panel");
@@ -1027,7 +1029,39 @@
     load();
   }
 
+  let explanationGeneration = 0;
+  function bindExplanationButtons() {
+    const generation = String(explanationGeneration);
+    root.document?.querySelectorAll("[data-li-explanation-figure]").forEach(button => {
+      if (button.dataset.liExplanationUrl || button.dataset.liExplanationBound === generation) return;
+      button.dataset.liExplanationBound = generation;
+      void findExplanationAsset(button.dataset.liExplanationFigure).then(url => {
+        if (!button.isConnected || generation !== String(explanationGeneration)) return;
+        if (!url) {
+          button.remove();
+          return;
+        }
+        button.dataset.liExplanationUrl = url;
+        button.hidden = false;
+        button.removeAttribute("aria-hidden");
+      });
+    });
+  }
+  function cancelExplanationLookups() {
+    explanationGeneration++;
+    for (const [key, task] of explanationAssetCache) {
+      if (!task.controller) continue;
+      task.controller.abort();
+      explanationAssetCache.delete(key);
+    }
+  }
+  root.addEventListener?.("pagehide", cancelExplanationLookups);
+  root.addEventListener?.("pageshow", event => {
+    if (event.persisted && (state.model || state.localReport)) bindExplanationButtons();
+  });
+
   function hide() {
+    cancelExplanationLookups();
     state.model = null;
     state.localReport = null;
     state.userId = "";

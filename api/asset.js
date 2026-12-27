@@ -1,4 +1,5 @@
-import { normalizeExplanationFigureKey } from "./quiz-explanation-availability.mjs";
+import { normalizeExplanationFigureKey, explanationFilesFromObjects } from "./quiz-explanation-availability.mjs";
+import { createWorkCache } from "../lib/bounded-work-cache.mjs";
 import {
   QUIZ_FIGURE_PRESENTATION_VERSION,
   QUIZ_FIT_PRESENTATION,
@@ -7,6 +8,7 @@ import {
 } from "./quiz-figure-image.mjs";
 import {
   headMagicBookObject,
+  listExplanationCandidates,
   isMagicBookStorageConfigured,
   isMissingMagicBookObject,
   readMagicBookObject
@@ -79,6 +81,33 @@ export function getExplanationAssetCandidates(figure, value, ext) {
   ];
 }
 
+// Trial and offline-manifest fallback: one lookup per distinct, visible figure.
+// The signed-in quiz normally uses its complete inventory and skips this call.
+const lookups = createWorkCache({ ttlMs: 60_000, maxEntries: 512, maxPending: 32 });
+async function lookupExplanation(figure) {
+  const signal = AbortSignal.timeout(6500);
+  try {
+    const objects = await listExplanationCandidates(figure, signal);
+    return explanationFilesFromObjects(objects)[figure] || null;
+  } catch (error) {
+    // Older read-only keys can get objects but lack ListBucket. Only a
+    // confirmed permission error justifies checking individual legacy names.
+    if (error?.$metadata?.httpStatusCode !== 403 && error?.message !== "incomplete_explanation_listing") throw error;
+    for (const ext of ["webp", "png", "jpg", "jpeg"]) {
+      for (const { path } of getExplanationAssetCandidates(figure, "0", ext)) {
+        signal.throwIfAborted();
+        try {
+          const object = await headMagicBookObject(path, signal);
+          return explanationFilesFromObjects([{ Key: path, LastModified: object.LastModified }])[figure];
+        } catch (err) {
+          if (!isMissingMagicBookObject(err)) throw err;
+        }
+      }
+    }
+    return null;
+  }
+}
+
 function getDynamicAsset(query = {}) {
   const kind = String(query.kind || "").trim();
 
@@ -125,6 +154,22 @@ export default async function handler(req, res) {
 
   if (!isMagicBookStorageConfigured()) {
     return res.status(500).json({ error: "missing_server_config" });
+  }
+
+  if (req.query?.kind === "explanationLookup") {
+    const figure = req.query.figure;
+    if (req.method !== "GET" || typeof figure !== "string" || !/^fig[1-9]\d{0,8}$/.test(figure)) {
+      return res.status(400).json({ error: "invalid_figure" });
+    }
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    try {
+      const file = await lookups.run(figure, () => lookupExplanation(figure));
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
+      return res.status(200).json({ figure, file });
+    } catch {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(503).json({ error: "service_unavailable" });
+    }
   }
 
   const name = String(req.query?.name || "").trim();

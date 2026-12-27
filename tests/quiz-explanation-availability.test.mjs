@@ -46,7 +46,7 @@ function listingFixture(page) {
   const end = source.indexOf("async function readQuizAudioObject(", start);
   let calls = 0, respond = page;
   const context = vm.createContext({
-    EXPLANATION_R2_BUCKET: "fixture", EXPLANATION_FIGURES_CACHE_TTL_MS: 300_000,
+    AbortSignal, EXPLANATION_R2_BUCKET: "fixture", EXPLANATION_FIGURES_CACHE_TTL_MS: 300_000,
     explanationFiguresCache: { expiresAt: 0, figures: [] }, explanationFiguresLoading: null,
     getExplanationFiguresFromObjectKeys, explanationFilesFromObjects,
     ListObjectsV2Command: class { constructor(input) { this.input = input; } },
@@ -66,6 +66,14 @@ test("explanation listing shares pagination work and caches only a completed lis
   assert.deepEqual(results[1], results[0]);
   assert.equal(h.calls(), 2);
   await h.load(); assert.equal(h.calls(), 2);
+});
+
+test("an invalid listing cannot hide all illustrations or poison a subsequent read", async () => {
+  const h = listingFixture(() => ({}));
+  await assert.rejects(h.load(), /incomplete_explanation_listing/);
+  h.respond(() => ({ KeyCount: 0, IsTruncated: false }));
+  assert.deepEqual(await h.load(), []);
+  assert.equal(h.calls(), 2);
 });
 
 test("incomplete or looping storage pagination cannot become a complete negative listing", async () => {

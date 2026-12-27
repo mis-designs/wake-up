@@ -134,6 +134,28 @@ test("QuizBank reuses one validation, renews once and still rechecks Magic Book 
   assert.equal(f.gas.length, 3, "expired signed session renews with one shared GAS validation");
 });
 
+test("a recent QuizBank check follows one session across workers for at most 60s", async t => {
+  const f = await fixture(t), start = Date.now(); let now = start;
+  t.mock.method(Date, "now", () => now);
+  const user = account();
+  const response = await call(user);
+  const cookie = response.headers["Set-Cookie"];
+  assert.match(cookie, /Max-Age=60; Path=\/api\/quizbank; Secure; HttpOnly; SameSite=Strict$/);
+  assert.ok(!cookie.includes(user.token) && !cookie.includes(user.phone));
+  const check = (who, value) => f.gate(who, {}, {headers:{authorization:"Bearer "+who.token, cookie:value}});
+  f.reply = {success:false, error:"device_replaced"};
+  now += 59_999;
+  const saved = cookie.split(";")[0];
+  assert.equal((await check(user,saved)).canUploadAudio, false);
+  assert.equal(f.gas.length, 1, "an independent worker can verify the positive result locally");
+  await assert.rejects(check(user,saved+"x"), rejection(403,"device_replaced"));
+  await assert.rejects(check(account({phone:user.phone}),saved), rejection(403,"device_replaced"));
+  await assert.rejects(check({...user,token:"broken"},saved), rejection(401,"unauthorized"));
+  now++;
+  await assert.rejects(check(user,saved), rejection(403,"device_replaced"));
+  assert.equal(f.gas.length,4, "expired receipt and changed sessions require fresh checks");
+});
+
 test("old separate-access settings cannot lock out verified students or give them admin rights", async t => {
   const prior = process.env.QUIZBANK_ACCESS_MODE;
   t.after(() => {

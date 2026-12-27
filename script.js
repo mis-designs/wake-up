@@ -625,7 +625,7 @@ function clearDeviceCookie() {
 async function clearSessionDataForGlobalReset() {
   // This forced admin reset is the only client-side cleanup allowed to delete deviceId.
   if (accessValidationTimer) {
-    clearInterval(accessValidationTimer);
+    clearTimeout(accessValidationTimer);
     accessValidationTimer = null;
   }
 
@@ -1033,8 +1033,7 @@ async function startMagicBook() {
   if (session) restoreSession({ ...session, deviceId });
   else persistSession(phone, { deviceId, lastLogin: Date.now(), lastValid: Date.now() });
   openRouteState(getRouteStateFromLocation());
-  startAccessValidationTimer();
-  void validateRestoredSession(phone, deviceId);
+  startAccessValidationTimer(session?.deviceId === deviceId ? session.lastValid : 0);
   window.MagicFeatures.authenticated();
   maybeShowWhatsNewPopup();
 }
@@ -1069,16 +1068,31 @@ function shouldRefreshAccessToken() {
   return !isAccessTokenUsable(ACCESS_TOKEN_REFRESH_SKEW_MS);
 }
 
-function startAccessValidationTimer() {
-  if (accessValidationTimer) clearInterval(accessValidationTimer);
-  accessValidationTimer = setInterval(() => {
-    const phone = getCurrentSessionPhone();
-    const deviceId = getCurrentSessionDeviceId();
-    if (phone && deviceId) {
-      validateRestoredSession(phone, deviceId);
-    }
-  }, ACCESS_VALIDATION_INTERVAL_MS);
+// Reloading the home screen must not restart the five-minute access window.
+// Hidden tabs sleep until visible. All protected APIs still verify the token.
+let nextAccessCheckAt = 0;
+function startAccessValidationTimer(lastValid = Date.now()) {
+  const age = Date.now() - Number(lastValid);
+  const recent = age >= 0 && age < ACCESS_VALIDATION_INTERVAL_MS && isAccessTokenUsable(ACCESS_TOKEN_REFRESH_SKEW_MS);
+  nextAccessCheckAt = recent ? Number(lastValid) + ACCESS_VALIDATION_INTERVAL_MS : 0;
+  scheduleVisibleAccessCheck();
 }
+
+function scheduleVisibleAccessCheck() {
+  if (accessValidationTimer) clearTimeout(accessValidationTimer);
+  accessValidationTimer = null;
+  if (document.hidden || Storage.get(KEYS.loggedIn) !== "true") return;
+  const phone = getCurrentSessionPhone(), deviceId = getCurrentSessionDeviceId();
+  if (!phone || !deviceId) return;
+  const now = Date.now();
+  if (nextAccessCheckAt <= now) {
+    nextAccessCheckAt = now + ACCESS_VALIDATION_INTERVAL_MS;
+    void validateRestoredSession(phone, deviceId);
+  }
+  accessValidationTimer = setTimeout(scheduleVisibleAccessCheck, nextAccessCheckAt - now);
+}
+document.addEventListener("visibilitychange", scheduleVisibleAccessCheck);
+window.addEventListener("pageshow", event => { if (event.persisted) scheduleVisibleAccessCheck(); });
 
 async function ensureAccessToken(options = {}) {
   if (!options.force && isAccessTokenUsable(ACCESS_TOKEN_REFRESH_SKEW_MS)) {
@@ -1929,7 +1943,7 @@ function setupLoginUI() {
 function logout(showLogin = true, reason = "revoked") {
   window.MagicQuizEnglish?.reset();
   if (accessValidationTimer) {
-    clearInterval(accessValidationTimer);
+    clearTimeout(accessValidationTimer);
     accessValidationTimer = null;
   }
   resetWhatsNewPopupForNextLogin();

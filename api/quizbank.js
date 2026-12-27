@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   if (!actions[req.method]) return res.status(405).json({ error: "method_not_allowed" });
   try {
     // Authorize every call BEFORE touching R2 or the shared process cache.
-    const { data, access, role, canUploadAudio } = await authorizeQuizBankPreview(req);
+    const { data, access, role, canUploadAudio } = await authorizeQuizBankPreview(req, res);
     if (!actions[req.method].has(data.action)) return res.status(400).json({ error: "invalid_action" });
     const canUploadVideo = canUploadAudio && isQuizVideoMaster({ ...data, accessToken: access.accessToken || data.accessToken });
     if (['createQuizVideoUpload', 'uploadQuizVideoChunk', 'confirmQuizVideoUpload', 'deleteQuizVideo', 'cleanupQuizVideo', 'saveQuizVideoThumbnail', 'deleteQuizVideoThumbnail'].includes(data.action) && !canUploadVideo) return res.status(403).json({ error: 'master_admin_required' });
@@ -113,6 +113,7 @@ export default async function handler(req, res) {
     return await serveQuizBankMedia({ action: data.action, row, identity, text: data.text }, res);
   } catch (error) {
     const status = Number(error.statusCode) || 503;
+    if (status === 503) res.setHeader("Retry-After", "5");
     const known = new Set(["quizbank_not_configured", "quizbank_archive_unavailable", "quizbank_invalid_archive"]);
     return res.status(status).json({ error: status < 500 || known.has(error.message) ? error.message : "service_unavailable" });
   }

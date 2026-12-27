@@ -12,6 +12,7 @@ import { isQuizTheoryAction, quizTheoryResponse } from "../lib/quiz-theory-respo
 import { audioLookupKeys, selectAudioRow } from "../lib/quiz-audio-lookup.mjs";
 import { decodeQuizAudioUpload, saveMissingQuizAudio } from "../lib/quiz-audio-upload.mjs";
 import { createWorkCache } from "../lib/bounded-work-cache.mjs";
+import { hasQuizBankCheck, writeQuizBankCheck, QUIZ_BANK_ALLOW_TTL_MS } from "../lib/quizbank-validation.mjs";
 import { createRequire } from "module";
 import {
   DeleteObjectCommand,
@@ -25,6 +26,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { neon } from "@neondatabase/serverless";
 import { applyQuizFigureCorrections } from "./quiz-figure-corrections.mjs";
 import { getExplanationFiguresFromObjectKeys, explanationListingMatchesAssets, explanationFilesFromObjects } from "./quiz-explanation-availability.mjs";
+import { getMagicBookStorage, isMagicBookStorageConfigured } from "./magicbook-storage.mjs";
 import { selectFigureStudyExamples } from "./figure-study.mjs";
 import { getVideoClassCatalog } from "./video-class-catalog.mjs";
 import { detectQuizAudioMimeType, normalizeQuizAudioMimeType } from "./audio-mime.mjs";
@@ -133,10 +135,6 @@ const QUIZ_AUDIO_R2_BUCKET = process.env.QUIZ_AUDIO_R2_BUCKET;
 const QUIZ_AUDIO_R2_ACCOUNT_ID = process.env.QUIZ_AUDIO_R2_ACCOUNT_ID;
 const QUIZ_AUDIO_R2_ACCESS_KEY_ID = process.env.QUIZ_AUDIO_R2_ACCESS_KEY_ID;
 const QUIZ_AUDIO_R2_SECRET_ACCESS_KEY = process.env.QUIZ_AUDIO_R2_SECRET_ACCESS_KEY;
-const EXPLANATION_R2_BUCKET = process.env.EXPLANATION_R2_BUCKET
-  || process.env.R2_BUCKET_NAME
-  || process.env.R2_BUCKET
-  || QUIZ_AUDIO_R2_BUCKET;
 const EXPLANATION_R2_ACCOUNT_ID = process.env.EXPLANATION_R2_ACCOUNT_ID
   || process.env.R2_ACCOUNT_ID
   || QUIZ_AUDIO_R2_ACCOUNT_ID;
@@ -146,6 +144,17 @@ const EXPLANATION_R2_ACCESS_KEY_ID = process.env.EXPLANATION_R2_ACCESS_KEY_ID
 const EXPLANATION_R2_SECRET_ACCESS_KEY = process.env.EXPLANATION_R2_SECRET_ACCESS_KEY
   || process.env.R2_SECRET_ACCESS_KEY
   || QUIZ_AUDIO_R2_SECRET_ACCESS_KEY;
+// The audio bucket can be a different archive. List the same explanations/
+// prefix that /api/asset serves, even when only BOOK_R2_* is configured.
+const useBookListing = isMagicBookStorageConfigured() && (
+  !explanationListingMatchesAssets()
+  || !EXPLANATION_R2_ACCESS_KEY_ID
+  || !EXPLANATION_R2_SECRET_ACCESS_KEY
+);
+const EXPLANATION_R2_BUCKET = useBookListing ? process.env.BOOK_R2_BUCKET.trim() : process.env.EXPLANATION_R2_BUCKET
+  || process.env.R2_BUCKET_NAME
+  || process.env.R2_BUCKET
+  || QUIZ_AUDIO_R2_BUCKET;
 const QUIZ_AUDIO_DATABASE_URL = process.env.DATABASE_URL || process.env.STORAGE_URL || process.env.NEON_DATABASE_URL;
 
 const GET_ACTIONS = new Set(["getQuiz", "getExplanationFigures", "getItalianAudio", "getBengaliAudio", "getTTS"]);
@@ -176,11 +185,11 @@ let quizAudioDatabase = null;
 // Identical simultaneous TTS requests share only the in-flight result. No
 // settled audio or account data is retained; each caller still passes its access checks.
 const quizMediaRequests = createWorkCache({ ttlMs: 0, maxPending: 64 });
+const pendingAccessReads = createWorkCache({ ttlMs: 0, maxPending: 64 });
 // QuizBank stores only positive entitlement expiry times, never GAS/account
 // responses. Keys include the verified access session and its phone/device.
 const quizBankAllowedSessions = new Map();
 const quizBankAccessPending = new Map();
-const QUIZ_BANK_ALLOW_TTL_MS = 60_000;
 const QUIZ_BANK_ALLOW_MAX_ENTRIES = 256;
 const QUIZ_BANK_ACCESS_MAX_PENDING = 64;
 let quizAudioStorage = null;
@@ -262,6 +271,7 @@ function getQuizAudioStorage({ singleAttempt = false } = {}) {
 }
 
 function getExplanationStorage() {
+  if (useBookListing) return getMagicBookStorage().client;
   if (!EXPLANATION_R2_BUCKET
     || !EXPLANATION_R2_ACCOUNT_ID
     || !EXPLANATION_R2_ACCESS_KEY_ID
@@ -292,13 +302,17 @@ async function listExplanationFigures() {
     const keys = [];
     const objects = [];
     const visitedTokens = new Set();
+    const deadline = AbortSignal.timeout(6500);
     let continuationToken;
     do {
       const page = await getExplanationStorage().send(new ListObjectsV2Command({
         Bucket: EXPLANATION_R2_BUCKET,
         Prefix: "explanations/",
         ContinuationToken: continuationToken
-      }));
+      }), { abortSignal: deadline });
+      if ((!Array.isArray(page.Contents) && page.KeyCount !== 0) || visitedTokens.size >= 50) {
+        throw new Error("incomplete_explanation_listing");
+      }
       for (const object of page.Contents || []) {
         if (object?.Key) { keys.push(object.Key); objects.push(object); }
       }
@@ -382,7 +396,7 @@ function isLegacyQuizAudioAmbiguous(legacyQuizKey) {
   return (quizAudioLegacyRegistry?.collisions?.[legacyQuizKey]?.candidates?.length || 0) > 1;
 }
 
-async function requireQuizAudioAccess({ phone, deviceId, accessToken, adminOnly = false }) {
+async function requireQuizAudioAccess({ phone, deviceId, accessToken, adminOnly = false }, res) {
   const access = await ensureAccess({ phone, deviceId, accessToken });
   if (!access.ok) {
     const error = new Error(access.error || "unauthorized");
@@ -394,6 +408,12 @@ async function requireQuizAudioAccess({ phone, deviceId, accessToken, adminOnly 
     const error = new Error("admin_forbidden");
     error.statusCode = 403;
     throw error;
+  }
+  // Long quizzes can outlive an access token. Return the renewal once instead
+  // of making every subsequent audio status request revalidate at Google.
+  if (res && access.accessToken && verifySignedToken(accessToken, {phone, deviceId, purpose:"access"}).signatureValid) {
+    res.setHeader("X-Access-Token", access.accessToken);
+    res.setHeader("X-Access-Token-Expires", String(access.accessTokenExpiresAt));
   }
   return { access, isAdmin };
 }
@@ -826,7 +846,9 @@ async function ensureAccess({ phone, deviceId, accessToken, forceValidate = fals
     return { ok: true, usedAccessToken: true, role: tokenStatus.payload.role === "admin" && isAdminPhone(phone) ? "admin" : "user" };
   }
 
-  const authData = await validateAccess(phone, deviceId, { bounded: quizBankValidation, signal: quizBankSignal });
+  const validate = () => validateAccess(phone, deviceId, { bounded: quizBankValidation, signal: quizBankSignal });
+  const authData = quizBankValidation || forceValidate ? await validate()
+    : await pendingAccessReads.run(JSON.stringify([phone, deviceId]), validate);
   if (!isAuthSuccess(authData)) {
     const error = getAuthError(authData);
     return { ok: false, error, statusCode: getAuthStatusCode(error) };
@@ -1114,7 +1136,7 @@ function waitForQuizBankAccess(req, entry) {
   });
 }
 
-export async function authorizeQuizBankPreview(req) {
+export async function authorizeQuizBankPreview(req, res) {
   const requestStartedAt = Date.now();
   if (!isConfigured()) throw Object.assign(new Error("missing_server_config"), { statusCode: 503 });
   const data = getRequestData(req);
@@ -1134,6 +1156,9 @@ export async function authorizeQuizBankPreview(req) {
     // does not cancel shared entitlement work needed by other callers.
     if (req.aborted || req.signal?.aborted) throw quizBankAccessError("quizbank_request_cancelled", 503);
     const canUploadAudio = isQuizBankAdmin(access);
+    if (access.checkedUntil && !canUploadAudio) {
+      writeQuizBankCheck(res, access.accessToken || data.accessToken, access.checkedUntil, SESSION_SECRET);
+    }
     return { data, access, role: canUploadAudio ? "admin" : "user", canUploadAudio };
   };
   // Upload denial happens before entitlement reads, file decoding or archive
@@ -1148,6 +1173,9 @@ export async function authorizeQuizBankPreview(req) {
   const now = Date.now();
   for (const [key, expiry] of quizBankAllowedSessions) if (expiry <= now) quizBankAllowedSessions.delete(key);
   const key = quizBankSessionCacheKey(proof, data.accessToken);
+  if (proof.ok && hasQuizBankCheck(req, data.accessToken, proof.payload.exp, SESSION_SECRET)) {
+    return authorized({ ok: true, usedAccessToken: true, role: "user" });
+  }
   if (proof.ok && quizBankAllowedSessions.has(key)) {
     const expiry = quizBankAllowedSessions.get(key);
     quizBankAllowedSessions.delete(key); quizBankAllowedSessions.set(key, expiry);
@@ -1182,6 +1210,7 @@ export async function authorizeQuizBankPreview(req) {
       quizBankAllowedSessions.delete(currentKey);
       while (quizBankAllowedSessions.size >= QUIZ_BANK_ALLOW_MAX_ENTRIES) quizBankAllowedSessions.delete(quizBankAllowedSessions.keys().next().value);
       quizBankAllowedSessions.set(currentKey, expiry);
+      Object.defineProperty(access, "checkedUntil", { value: expiry });
     }
     return access;
   }).finally(() => {
@@ -1713,13 +1742,15 @@ export default async function handler(req, res) {
         return res.status(access.statusCode || 401).json({ error: access.error || "unauthorized" });
       }
       const figures = await listExplanationFigures();
-      res.setHeader("Cache-Control", "private, max-age=60");
+      const complete = useBookListing || explanationListingMatchesAssets();
+      res.setHeader("Cache-Control", "private, no-store");
       return res.status(200).json({
         ok: true,
         count: figures.length,
+        maxAgeMs: Math.max(0, explanationFiguresCache.expiresAt - Date.now()),
         figures,
-        complete: explanationListingMatchesAssets(),
-        files: explanationListingMatchesAssets() ? explanationFiguresCache.files : {},
+        complete,
+        files: complete ? explanationFiguresCache.files : {},
         ...(access.accessToken ? {
           accessToken: access.accessToken,
           accessTokenExpiresAt: access.accessTokenExpiresAt
@@ -1919,7 +1950,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === "POST" && action === "getQuizAudioStatus") {
-      const { isAdmin } = await requireQuizAudioAccess({ phone, deviceId, accessToken });
+      const { isAdmin } = await requireQuizAudioAccess({ phone, deviceId, accessToken }, res);
       assertQuizAudioIdentityVersion(quizAudioIdentityVersion);
       try {
         const { identity, result } = await withOperationalTimeout(
@@ -1972,7 +2003,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === "POST" && action === "getQuizAudioPlayback") {
-      await requireQuizAudioAccess({ phone, deviceId, accessToken });
+      await requireQuizAudioAccess({ phone, deviceId, accessToken }, res);
       assertQuizAudioIdentityVersion(quizAudioIdentityVersion);
       const { result } = await resolveQuizAudioRequest({
         question,
@@ -1999,7 +2030,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === "POST" && action === "getQuizAudioBlob") {
-      await requireQuizAudioAccess({ phone, deviceId, accessToken });
+      await requireQuizAudioAccess({ phone, deviceId, accessToken }, res);
       assertQuizAudioIdentityVersion(quizAudioIdentityVersion);
       const { result } = await resolveQuizAudioRequest({
         question,
