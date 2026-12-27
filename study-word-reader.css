@@ -85,6 +85,13 @@
 #wordLessons #wlNext { background:#0b594e!important; color:white!important }
 #wlPages button:disabled { opacity:.42; cursor:default }
 #wlViewer { background:transparent;overflow:visible;max-width:90vw }
+#wlViewer .wl-paper {position:relative;width:fit-content;margin-inline:auto}
+#wlViewer #wlPhotoClose {z-index:2}
+/* Keep the 44px touch area inside the page, with the smaller mark above the farmhouse. */
+#wlViewer.wl-dawn:not(.wl-zoom) #wlPhotoClose {
+  top:0;right:0;background-size:28px 28px;background-position:top 3px right 3px;filter:drop-shadow(0 2px 3px #0e292c24)
+}
+#wlViewer.wl-dawn:not(.wl-zoom) #wlPhotoClose img {position:absolute;top:8px;right:8px;width:18px;height:18px}
 #wlViewer figure { position:relative;text-align:center }
 #wlViewer #wlPhoto { display:block;margin:auto;max-width:min(86vw,720px);max-height:72dvh;border-radius:12px;object-fit:contain }
 #wlViewer .wl-close { position:absolute;top:10px;right:10px }

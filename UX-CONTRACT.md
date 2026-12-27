@@ -715,6 +715,7 @@ Opening a tile resolves that video through its existing authenticated player API
 ## Percorsi pubblici e materiali di studio
 
 - Usare `icons/confronta.png` solo accanto a «Confronta le frasi». Per «Leggi la frase» mantenere il libro.
+- Aprendo la scheda 17, il sole sorge dietro le colline. Le rondini attraversano lo schermo senza intercettare tocchi. Con zoom, movimento ridotto o animazioni disattivate mantenere la scena statica. Alla chiusura rimuovere il volo e i timer. Firma «TMM Bangla Patente» e «Pial Sir» affiancati senza tricolore.
 - Per il totale dell’intera banca quiz, scrivere «oltre 7.000 domande» o «nell’intera raccolta dei quiz». Evitare il totale esatto anche nei metadati pubblici. I conteggi per singola parola restano precisi. Le nuove raccolte hanno pronunce italiane incluse solo nella pagina richiesta. Per la sintesi sul dispositivo preferire voci naturali italiane e impedire l’uso della voce predefinita di un’altra lingua.
 
 - Le raccolte «falso» e «confronto» seguono gli stessi permessi delle altre lezioni. Conteggi per parola intera, al massimo una volta per domanda. Mostrare il contesto italiano e bangla, distinguere Vero e Falso anche con testo e ricordare di leggere l’intera domanda. Ricalcolare e ricontrollare gli esempi quando cambia la banca quiz.
