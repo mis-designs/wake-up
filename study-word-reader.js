@@ -42,6 +42,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
   }
   function controls() {
     el('wlTitle').textContent = section?.it || 'Impara parole';
+    if (!section) el('wlTitle').prepend(readerImage());
     el('wlSubtitle').textContent = section?.bn || 'শব্দার্থ';
     el('wlBack').hidden = !section;
     const placeholder = section ? 'Cerca  ·  শব্দ খুঁজুন' : 'Cerca  ·  অধ্যায় খুঁজুন';
@@ -100,7 +101,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
   // This artwork also supplies the still image for the printable sheet.
   function showWordDawn(paper, owner) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const scenery = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 450 210" preserveAspectRatio="none">
+    const scenery = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 450 258" preserveAspectRatio="none">
 <defs>
  <linearGradient id="tmm17-air" x2="0" y2="1">
   <stop stop-color="#418d88"/><stop offset=".46" stop-color="#f8c884"/><stop offset="1" stop-color="#f8dcae"/>
@@ -108,12 +109,24 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
  <radialGradient id="tmm17-light"><stop stop-color="#fff5aa"/><stop offset=".38" stop-color="#ffd781" stop-opacity=".85"/><stop offset="1" stop-color="#ffce76" stop-opacity="0"/></radialGradient>
  <linearGradient id="tmm17-sun" x2="0" y2="1"><stop stop-color="#fffbd3"/><stop offset=".58" stop-color="#ffd070"/><stop offset="1" stop-color="#fc9350"/></linearGradient>
  <linearGradient id="tmm17-haze"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff" stop-opacity=".035"/><stop offset=".24" stop-color="#fff" stop-opacity=".25"/><stop offset=".41" stop-color="#fff" stop-opacity=".83"/><stop offset=".61" stop-color="#fff"/></linearGradient>
- <mask id="tmm17-valley"><rect width="450" height="210" fill="url(#tmm17-haze)"/></mask>
- <linearGradient id="tmm17-paper" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff" stop-opacity=".08"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset=".8" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <mask id="tmm17-valley"><rect width="450" height="258" fill="url(#tmm17-haze)"/></mask>
+ <linearGradient id="tmm17-paper" x2="0" y2="1">
+  <stop stop-color="#b6e6d9" stop-opacity="0"/>
+  <stop offset=".1" stop-color="#bcebdd" stop-opacity=".022"/>
+  <stop offset=".2" stop-color="#c5eee2" stop-opacity=".088"/>
+  <stop offset=".3" stop-color="#d2f3e8" stop-opacity=".205"/>
+  <stop offset=".4" stop-color="#ddf6ee" stop-opacity=".36"/>
+  <stop offset=".5" stop-color="#eaf9f4" stop-opacity=".53"/>
+  <stop offset=".6" stop-color="#f3fbf9" stop-opacity=".69"/>
+  <stop offset=".7" stop-color="#f9fdfc" stop-opacity=".825"/>
+  <stop offset=".8" stop-color="#fdfffe" stop-opacity=".925"/>
+  <stop offset=".9" stop-color="#fff" stop-opacity=".983"/>
+  <stop offset="1" stop-color="#fff"/>
+ </linearGradient>
  <g id="tmm17-tree"><path fill="#0c3835" d="M-2 7V0Q-16-3-10-44Q-7-84 0-98C6-76 21-1 2 0V7Z"/><path fill="#366955" d="M-8-10Q-16-30 0-94L-4-55L-2-58L-6-35L-4-39Z"/></g>
  <g id="tmm17-post"><path fill="#fdf1cf" d="M0 0V-28L9-30V0Z"/><path fill="#1e3e3a" d="M0-24H9V-12H0Z"/><path fill="#ff8758" d="M2-22H7V-15H2Z"/></g>
 </defs>
-<rect width="450" height="210" fill="#103f38"/>
+<rect x="-510" width="960" height="258" fill="#103f38"/>
 <g mask="url(#tmm17-valley)">
  <rect width="450" height="210" fill="url(#tmm17-air)"/>
  <g class="wl-sun"><circle cx="224" cy="72" r="152" fill="url(#tmm17-light)"/><circle cx="224" cy="72" r="45" fill="url(#tmm17-sun)"/></g>
@@ -125,16 +138,16 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
  <path fill="#8db872" d="M41 147Q127 111 247 125Q306 132 450 108V210H41Z"/>
  <path fill="#efd291" d="M167 146Q218 109 339 144Q228 120 167 146Z"/>
  <path fill="#589767" d="M238 156Q305 124 450 111V189H239Z"/>
- <path fill="#143f38" d="M0 141Q87 102 201 147Q300 175 450 126V210H0Z"/>
+ <path fill="#143f38" d="M0 141Q87 102 201 147Q300 175 450 126V258H0Z"/>
  <g><use href="#tmm17-tree" transform="translate(95 145) scale(.8)"/><use href="#tmm17-tree" transform="translate(127 140) scale(1.13)"/><use href="#tmm17-tree" transform="translate(151 143) scale(.74)"/><use href="#tmm17-tree" transform="translate(273 118) scale(.42)"/><use href="#tmm17-tree" transform="translate(285 117) scale(.54)"/></g>
  <g transform="translate(-40 1)"><path fill="#f8cf88" d="M339 114V96L349 88L359 96V114Z"/><path fill="#bc7051" d="M359 96H385V114H359Z"/><path fill="#874437" d="M333 98L348 85H373L389 97H359L348 89L338 98Z"/><path fill="#173f39" d="M345 114V104Q348 100 351 104V114M365 101H369V107H365ZM375 101H379V107H375Z"/></g>
- <path fill="#fbe6ae" d="M19 210C99 139 391 141 199 122C438 135 261 153 300 210Z"/>
- <path fill="#22464a" d="M44 210C106 139 405 141 199 122C426 136 243 153 284 210Z"/>
- <path fill="#ffe5a7" d="M122 203L154 181H166L142 203ZM174 172L204 161H213L188 172ZM226 155L247 150H258L235 155ZM263 145L275 141H282L269 145Z"/>
+ <path fill="#fbe6ae" d="M0 258C-2 137 407 146 199 122C438 135 238 146 354 258Z"/>
+ <path fill="#22464a" d="M27 258C18 137 420 146 199 122C426 136 217 146 330 258Z"/>
+ <path fill="#ffe5a7" d="M105 245L124 211H141L132 245ZM133 201L159 181H171L150 201ZM174 172L204 161H213L188 172ZM226 155L247 150H258L235 155ZM263 145L275 141H282L269 145Z"/>
  <use href="#tmm17-tree" transform="translate(432 147) scale(1.19)"/><use href="#tmm17-tree" transform="translate(402 151) scale(.91)"/><use href="#tmm17-tree" transform="translate(377 153) scale(.58)"/>
  <use href="#tmm17-post" transform="translate(315 177)"/><use href="#tmm17-post" transform="translate(326 151) scale(.55)"/>
 </g>
-<rect y="154" width="450" height="56" fill="url(#tmm17-paper)"/>
+<rect x="-510" y="114" width="960" height="144" fill="url(#tmm17-paper)"/>
 </svg>`;
     let sky, flock, frame, nextFlight;
     const modal = owner.tagName === 'DIALOG';
@@ -152,6 +165,8 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
     function flight() {
       if (!sky || !permitted()) return;
       const rect = sky.getBoundingClientRect();
+      // The paper fade extends beyond the landscape. Keep the flock on the original horizon.
+      const landscapeHeight = rect.height * 210 / 258;
       if (rect.height < 20 || rect.bottom < 0 || rect.top >= innerHeight) return;
       // The dialog is in the browser's top layer. Keep the flock outside its scrolling photo.
       const svg = name => document.createElementNS('http://www.w3.org/2000/svg',name);
@@ -180,8 +195,8 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
           const t = Math.min(1,Math.max(0,(elapsed-i*365)/(compact ? 3400 : 4900)));
           const from = rect.left + rect.width * (.48 - i*.085);
           const x = from + (innerWidth+68-from)*(.42*t+.58*t*t);
-          const lift = Math.min(compact ? 78 : 92,Math.max(14,rect.top+rect.height*.44-29));
-          const y = rect.top+rect.height*(.44+i*.085) - Math.sin(Math.PI*t)*lift -
+          const lift = Math.min(compact ? 78 : 92,Math.max(14,rect.top+landscapeHeight*.44-29));
+          const y = rect.top+landscapeHeight*(.44+i*.085) - Math.sin(Math.PI*t)*lift -
             t*(compact ? 26 : 12) + Math.sin(t*9+i)*t*17 + i*t*18;
           const scale = (.19+t*(compact ? .89 : 1.33)) * [1,.75,.88][i];
           const beat = elapsed * (.0128+i*.0007) + i*2;
@@ -205,7 +220,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
       if (!permitted() || !Element.prototype.animate) return;
       // Only local, authored vectors. No lesson text or external image URLs are parsed.
       sky = new DOMParser().parseFromString(scenery,'image/svg+xml').documentElement;
-      sky.style.cssText = 'position:absolute;top:0;right:0;width:46.875%;height:13.907285%;border-top-right-radius:12px;overflow:hidden;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 17%)';
+      sky.style.cssText = 'position:absolute;top:0;right:0;width:46.875%;height:17.086093%;border-top-right-radius:12px;overflow:hidden;pointer-events:none;mask-image:linear-gradient(to right,transparent 11%,#000 26%)';
       paper.append(sky);
       sky.querySelector('.wl-sun').animate([{transform:'translateY(90px)'},{transform:'translateY(0px)'}],
         {duration:5600,easing:'cubic-bezier(.27,.58,.35,1)',fill:'both'});
@@ -259,7 +274,6 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
       search: ['M16.5 10.1a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15.4 21.3 22M6.2 9a3.7 3.7 0 0 1 3.5-2.6', 'M18 16.8 22 21'],
       clear: ['M6 6 18 18M6 18 18 6'],
       fold: ['m4 8 6.7 6.5a1.9 1.9 0 0 0 2.6 0L20 8'],
-      book: ['M12 6C9.6 4.1 5.2 3.8 2 4.7v13c3.4-1 7.5-.5 10 1.7 2.5-2.2 6.6-2.7 10-1.7v-13C18.8 3.8 14.4 4.1 12 6Zm0 0v13', 'M5.2 8.5c1.3-.1 2.5.1 3.6.6M5.2 12c1.3-.1 2.5.1 3.6.6M15 10l1.6 1.6L20 8'],
       ear: ['M6 9a6.1 6.1 0 0 1 12.2 0c0 3.7-3.1 5.2-3.8 8.3-.5 2.3-1.7 3.7-4 3.7-2 0-3.4-1.4-3.4-3.4M9.3 9.2a2.8 2.8 0 0 1 5.6-.3M9 12c1.8-1 3.4.3 2.9 2.1', 'M3.3 4.6Q1.5 8 3 12.2', 'M20.2 4.4q2.2 4 .3 8.2'],
       sound: ['M3.5 8.5H6l5.2-4.1q1.4-.8 1.4.9v13.4q0 1.7-1.4.9L6 15.5H3.5Q2 15.5 2 14V10q0-1.5 1.5-1.5ZM6 9v6', 'M16.1 8.7q2 3.3 0 6.6', 'M19.7 5.9q4.1 6.1 0 12.2'],
       pause: ['M8 5v14M16 5v14'],
@@ -277,6 +291,12 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
       svg.append(path);
     }
     return svg;
+  }
+  function readerImage() {
+    const icon = node('img', '', 'wl-reader-art');
+    icon.alt = '';
+    icon.src = '/icons/impara-parole.png';
+    return icon;
   }
   function readingHint(status) {
     const copy = node('span','Leggi sempre la frase completa.');
@@ -324,7 +344,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
       icon.src = '/icons/confronta.png';
       title.prepend(icon);
     } else {
-      title.prepend(readingIcon('book'));
+      title.prepend(readerImage());
     }
     title.append(bangla(pair ? 'বাক্য দুটো দেখুন' : 'বাক্যটি দেখুন'), readingIcon('fold'));
     const phrases = node('div', '', 'wl-phrases');

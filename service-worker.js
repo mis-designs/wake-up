@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v485-word-clues";
+const CACHE_NAME = "magicbook-pwa-v486-word-reader";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -179,9 +179,10 @@ const STATIC_ASSETS = [
   "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=1&included=1&check=1",
   "/study-quiz.html",
   "/italian-speech.js?v=1",
-  "/study-word-reader.js?v=8-alba",
+  "/study-word-reader.js?v=9-reader",
   "/icons/confronta.png",
-  "/study-word-reader.css?v=7-alba",
+  "/icons/impara-parole.png",
+  "/study-word-reader.css?v=8-reader",
   "/icons/word-lessons-italian-audio.svg",
   "/study-quiz.css?v=66-word-entry",
   "/icons/topic-vero.webp",

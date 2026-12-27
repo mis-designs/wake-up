@@ -746,7 +746,8 @@ The light library uses a desktop chapter rail or a mobile chapter sheet, a bilin
 
 ## Magic Book, capitoli e primo accesso
 
-- Usare `icons/confronta.png` solo accanto a «Confronta le frasi». Per «Leggi la frase» mantenere il libro.
+- Per «Impara parole» e «Leggi la frase» usare il lettore blu fornito in `icons/impara-parole.png`. Rimuovere ovunque il libro verde con la spunta. Conservare `icons/confronta.png` per «Confronta le frasi».
+- Nella scheda 17 sfumare dolcemente il verde e la strada fino al bianco sopra SOS. Verificare che il titolo resti nitido sia con l’animazione attiva sia con la scheda ferma.
 - Nella scheda «Assistenza e divieti» l’alba illustrata sfuma verso il titolo e il foglio. Le rondini in primo piano superano i bordi della scheda e lasciano lo schermo. Nel piè di pagina affiancare «Pial Sir» a «TMM Bangla Patente», senza striscia tricolore.
 - Nelle raccolte usare il carattere Anek Bangla per il bangla, i simboli V/F TMM e i controlli illustrati di ricerca, ascolto e apertura delle frasi. Nella scheda 17 lasciare in testa il titolo bilingue con il paesaggio stradale. Mantenere allineati i cinque cartelli e le righe V/F.
 

@@ -168,6 +168,9 @@
 #wordLessons .wl-term [lang=bn] { color:#274a43; font:600 20px/1.35 "Anek Bangla",sans-serif }
 #wordLessons .wl-term .wl-reveal { color:var(--ink); font-weight:650; font-size:14px; padding:8px 14px; border-radius:10px; background:white; border:1px solid var(--tint); display:block }
 #wordLessons .wl-examples summary { display:flex; align-items:center; gap:10px; list-style:none; cursor:pointer; padding:13px 19px; min-height:50px; box-sizing:border-box; font:650 16px/1.3 WordLatin,sans-serif; color:#104c40; outline-offset:-4px; border-top:1px solid #e0ebe7 }
+#wordLessons .wl-reader-art { display:block; width:24px; height:24px; flex:none; object-fit:contain }
+#wordLessons #wlTitle:has(> .wl-reader-art) { display:flex; align-items:center; gap:.36em }
+#wordLessons #wlTitle .wl-reader-art { width:1.04em; height:1.04em }
 #wordLessons .wl-examples .wl-compare { width:28px; height:28px; flex:none; object-fit:contain; transform:translateY(-1px) }
 #wordLessons .wl-examples summary::-webkit-details-marker { display:none }
 #wordLessons .wl-examples summary::marker { content:"" }
@@ -198,6 +201,6 @@
   #wordLessons .wl-examples summary { gap:5px; padding-inline:9px; font-size:13px }
   #wordLessons .wl-examples summary [lang=bn] { padding-left:6px; font-size:14px }
   #wordLessons .wl-term { padding-inline:9px }
-  #wordLessons .wl-book-art { width:20px }
+  #wordLessons .wl-examples .wl-reader-art { width:20px; height:20px }
   #wordLessons .wl-examples .wl-compare { width:24px; height:24px }
 }
