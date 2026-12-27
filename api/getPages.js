@@ -1,7 +1,9 @@
 import masterAdmin from '../lib/master-admin.cjs';
 import { readRequestObject } from "../lib/request-json.mjs";
 import crypto from "crypto";
-import { fetchUpstream, publicApiError } from "./upstream-fetch.mjs";
+import { fetchUpstreamJson, publicApiError } from "./upstream-fetch.mjs";
+import { writeQuizBankCheck, QUIZ_BANK_ALLOW_TTL_MS } from "../lib/quizbank-validation.mjs";
+import { createWorkCache } from "../lib/bounded-work-cache.mjs";
 import {
   isMagicBookStorageConfigured,
   isMissingMagicBookObject,
@@ -93,10 +95,11 @@ function buildMagicBookPath({ book, type, chapter, page }) {
   return null;
 }
 
+const pendingChecks = createWorkCache({ ttlMs: 0, maxPending: 64 });
 async function validateAccess(phone, deviceId, options = {}) {
   if (!phone || !deviceId) return null;
 
-  const authResponse = await fetchUpstream(GOOGLE_SCRIPT_URL, {
+  const { response: authResponse, data: authData } = await fetchUpstreamJson(GOOGLE_SCRIPT_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -110,14 +113,10 @@ async function validateAccess(phone, deviceId, options = {}) {
     })
   }, { service: "access_service", timeoutMs: 10_000 });
 
-  let authData = null;
-  try {
-    authData = await authResponse.json();
-  } catch (err) {
-    authData = null;
+  if (authResponse.status === 401 || authResponse.status === 403) return { success: false, error: "unauthorized" };
+  if (!authResponse.ok || !authData || typeof authData !== "object" || Array.isArray(authData)) {
+    throw Object.assign(new Error("access_service_unavailable"), { statusCode: 503 });
   }
-
-  if (!authResponse.ok && !authData) return null;
 
   const authStatus = authData?.status || authData?.error;
 
@@ -266,9 +265,12 @@ export default async function handler(req, res) {
       if (!/^[0-9]{6,15}$/.test(phone) || !/^[A-Za-z0-9_-]{8,128}$/.test(deviceId)) {
         return res.status(400).json({ error: "invalid_request" });
       }
-      const authData = await validateAccess(phone, deviceId, {
+      // Share only identical in-flight reads. Registrations can change devices.
+      const validate = async () => ({ checkedAt: Date.now(), authData: await validateAccess(phone, deviceId, {
         registerDevice: registerDevice === true
-      });
+      }) });
+      const { checkedAt, authData } = registerDevice === true ? await validate()
+        : await pendingChecks.run(JSON.stringify([phone, deviceId]), validate);
       if (!isAuthSuccess(authData)) {
         const error = getAuthError(authData);
         return res.status(getAuthStatusCode(error)).json({ error });
@@ -277,6 +279,8 @@ export default async function handler(req, res) {
       const previousTokenStatus = verifyAccessToken(accessToken, phone, deviceId);
       const role = getSessionRole(phone, previousTokenStatus);
       const tokenData = createAccessToken(phone, deviceId, role, role === "admin" && previousTokenStatus.signatureValid ? masterAdmin.preserveClaims(previousTokenStatus.payload) : {});
+      if (role === "user") writeQuizBankCheck(res, tokenData.accessToken,
+        Math.min(checkedAt + QUIZ_BANK_ALLOW_TTL_MS, tokenData.accessTokenExpiresAt), SESSION_SECRET);
 
       return res.status(200).json({
         success: true,

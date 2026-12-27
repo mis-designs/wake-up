@@ -215,7 +215,7 @@ test("translation controls meet touch, focus, Bengali typography, and reduced-mo
 test("review translation asset versions match between the page and service worker", () => {
   const expected = new Map([
     ["mystyle.css", "61-shared-recorder&paint=1&review=1"],
-    ["quiz.js", "20261219-admin-dot&index=1&local=1&paint=2&layout=2&review=1&included=1&fit=1&moments=5"],
+    ["quiz.js", "20261219-admin-dot&index=1&local=1&paint=2&layout=2&review=1&included=1&fit=1&lookup=1&moments=5"],
     ["quiz-help.js", "20261219-words&reading=2"]
   ]);
 

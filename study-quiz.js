@@ -2360,10 +2360,11 @@
     if (QUIZBANK_MODE && !studyVideoIdentity()) { showQuizBankError(new Error("unauthorized")); throw new Error("unauthorized"); }
     const request = createTimedAudioRequest(signal, timeoutMs);
     try {
+      const sentHeaders = authHeaders({ json: true });
       const response = await fetch(API, {
         method: "POST",
         signal: request.signal,
-        headers: authHeaders({ json: true }),
+        headers: sentHeaders,
         body: JSON.stringify({
           ...payload,
           ...(allStudy ? {mode: "allstudy"} : {}),
@@ -2377,7 +2378,11 @@
           audioIdentityToken: question.audioIdentityToken || ""
         })
       });
-      if (QUIZBANK_MODE || allStudy) saveAccessToken(response.headers.get("X-Access-Token"), Number(response.headers.get("X-Access-Token-Expires")));
+      const renewed = response.headers.get("X-Access-Token");
+      if (renewed && !request.signal?.aborted && studyVideoIdentity()
+          && sentHeaders.get("Authorization") === `Bearer ${accessToken()}`) {
+        saveAccessToken(renewed, Number(response.headers.get("X-Access-Token-Expires")));
+      }
       if (QUIZBANK_MODE && (response.status === 401 || response.status === 403)) {
         const data = await response.json().catch(() => ({}));
         showQuizBankError(new Error(data.error || "unauthorized"));

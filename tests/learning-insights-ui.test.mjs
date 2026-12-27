@@ -123,8 +123,8 @@ test("figure media load lazily and expose a visible fallback on failure", () => 
 });
 
 test("figure errors use learner-facing references and optional R2 explanations", () => {
-  assert.match(client, /const EXPLANATION_EXTENSIONS = Object\.freeze\(\["png", "webp", "jpg", "jpeg"\]\)/u);
-  assert.match(client, /method: "HEAD"/u);
+  assert.match(client, /kind=explanationLookup&figure=/u);
+  assert.doesNotMatch(client, /method: "HEAD"/u);
   assert.match(client, /data-li-action="open-explanation"/u);
   assert.match(client, /data-li-explanation-figure=/u);
   assert.match(client, /function figureAssetId\(item\)/u);

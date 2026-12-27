@@ -1,6 +1,7 @@
 import {
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   S3Client
 } from "@aws-sdk/client-s3";
 import { withOperationalTimeout } from "./upstream-fetch.mjs";
@@ -26,7 +27,7 @@ export function isMagicBookStorageConfigured(env = process.env) {
   );
 }
 
-function getMagicBookStorage() {
+export function getMagicBookStorage() {
   const config = getMagicBookStorageConfig();
   if (!isMagicBookStorageConfigured()) {
     const error = new Error("private_book_storage_not_configured");
@@ -47,6 +48,18 @@ function getMagicBookStorage() {
   }
 
   return { client: storage, bucket: config.bucket };
+}
+
+// The only public metadata available here is the exact matching illustration.
+// Never send the prefix listing, other figures or book paths back to the browser.
+export async function listExplanationCandidates(figure, signal) {
+  if (!/^fig[1-9]\d{0,8}$/.test(figure)) throw new Error("invalid_figure");
+  const { client, bucket } = getMagicBookStorage();
+  const page = await client.send(new ListObjectsV2Command({
+    Bucket: bucket, Prefix: `explanations/${figure}`, MaxKeys: 1000
+  }), { abortSignal: signal });
+  if (page.IsTruncated || (!Array.isArray(page.Contents) && page.KeyCount !== 0)) throw new Error("incomplete_explanation_listing");
+  return page.Contents || [];
 }
 
 export function isMissingMagicBookObject(error) {
@@ -85,10 +98,10 @@ export async function readMagicBookObject(key) {
   };
 }
 
-export async function headMagicBookObject(key) {
+export async function headMagicBookObject(key, signal) {
   const { client, bucket } = getMagicBookStorage();
   return withOperationalTimeout(
-    client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })),
+    client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: signal }),
     { service: "private_book_storage", timeoutMs: 8_000 }
   );
 }

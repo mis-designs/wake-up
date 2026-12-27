@@ -45,6 +45,34 @@ test("only confirmed missing public assets get a short negative cache; errors st
   assert.equal(success.headers["Cache-Control"], "public, max-age=300, s-maxage=3600");
 });
 
+test("one prefix request replaces four probes, exact files only, no cached outages", async t => {
+  for (const key of ["BOOK_R2_BUCKET", "BOOK_R2_ACCOUNT_ID", "BOOK_R2_ACCESS_KEY_ID", "BOOK_R2_SECRET_ACCESS_KEY"]) {
+    const previous = process.env[key]; process.env[key] = "local-test-only";
+    t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  }
+  const calls = [];
+  t.mock.method(S3Client.prototype, "send", async command => {
+    calls.push(command.input.Prefix);
+    if (calls.length === 2) throw Object.assign(new Error("offline"), {$metadata:{httpStatusCode:503}});
+    return {Contents: ["fig164_1.jpeg", "fig1640.png", "fig164.html", "fig164_0.webp"].map(name => ({ Key:"explanations/"+name }))};
+  });
+  async function lookup(figure) {
+    const res = {headers:{},setHeader(k,v){this.headers[k]=v},status(code){this.code=code;return this},json(body){this.body=body}};
+    await handler({method:"GET",query:{kind:"explanationLookup",figure}},res);
+    return res;
+  }
+  const [a,b] = await Promise.all([lookup("fig164"),lookup("fig164")]);
+  assert.equal(a.body.file.file, "fig164_0.webp");
+  assert.deepEqual(a.body,b.body); await lookup("fig164");
+  assert.deepEqual(calls,["explanations/fig164"]);
+  const failure = await lookup("fig16");
+  assert.equal(failure.code,503); assert.equal(failure.headers["Cache-Control"],"no-store");
+  assert.equal((await lookup("fig16")).body.file,null);
+  assert.equal((await lookup("fig16")).body.file,null);
+  assert.equal((await lookup("../private")).code,400);
+  assert.equal(calls.length,3);
+});
+
 test("an indexed explanation reads exactly one public object; invalid filenames never reach storage", async t => {
   for (const key of ["BOOK_R2_BUCKET", "BOOK_R2_ACCOUNT_ID", "BOOK_R2_ACCESS_KEY_ID", "BOOK_R2_SECRET_ACCESS_KEY"]) {
     const previous = process.env[key];
