@@ -201,11 +201,16 @@ function buildAssetUrl(params) {
   return `${ASSET_API}?${search.toString()}`;
 }
 
-function buildFigureImageUrl(figure) {
+function quizFigurePresentation() {
+  return window.matchMedia?.("(min-width: 768px) and (min-height: 481px)")?.matches
+    ? "quiz-fit-v1" : QUIZ_FIGURE_PRESENTATION;
+}
+
+function buildFigureImageUrl(figure, presentation = quizFigurePresentation()) {
   return buildAssetUrl({
     kind: "figure",
     figure: String(figure || "").trim(),
-    presentation: QUIZ_FIGURE_PRESENTATION,
+    presentation,
     ...(getNormalizedFigureKey({ figure }) === "fig971" ? { labels: "ab1" } : {})
   });
 }
@@ -214,7 +219,9 @@ function loadQuizBankFigure(img, question, onReady = () => {}, isCurrent = () =>
   img.alt = "Figura della domanda";
   img.style.transform = question.figureRotation === 90 ? "rotate(90deg)" : "";
   img.style.objectFit = "contain";
-  window.MagicQuizBankFigures.load(img, question, { onReady, isCurrent });
+  const presentation = img.id === "figure" ? quizFigurePresentation() : QUIZ_FIGURE_PRESENTATION;
+  const url = window.MagicQuizBankFigures.source(question.figure, presentation);
+  window.MagicQuizBankFigures.load(img, question, { onReady, isCurrent, url });
 }
 
 function stopQuizLoadingFigures() {}
@@ -2809,7 +2816,7 @@ function openModal({
     modalRifai.innerText = quizMode === "exam80" || quizMode === "exam30" ? "Nuovo Exam" : "Rifai scheda";
     modalRifai.style.display = "block";
 
-    // ── Stats banner (fully inline — immune to CSS caching) ──
+    // Keep the summary on the same theme as the review, including live system changes.
     const correttePct    = total > 0 ? (corrette    / total) * 100 : 0;
     const nonRispostePct = total > 0 ? (nonRisposte / total) * 100 : 0;
     const sbagliAtePct   = total > 0 ? (sbagliate   / total) * 100 : 0;
@@ -2818,7 +2825,8 @@ function openModal({
     const banner = document.createElement("div");
     banner.id = "_result_stats_banner";
     banner.style.cssText = [
-      "background:#ffffff",
+      "background:var(--quiz-paper)",
+      "color:var(--quiz-muted)",
       "border-radius:20px",
       "padding:18px 16px 14px",
       "display:flex",
@@ -2831,18 +2839,18 @@ function openModal({
     banner.innerHTML = `
       <div style="display:flex;justify-content:space-around;align-items:center;">
         <div style="text-align:center;">
-          <div style="font-size:2.2rem;font-weight:900;line-height:1;color:#15d66b;">${corrette}</div>
-          <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:rgba(37,41,67,.5);margin-top:4px;">Corrette</div>
+          <div style="font-size:2.2rem;font-weight:900;line-height:1;color:var(--result-positive);">${corrette}</div>
+          <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-top:4px;">Corrette</div>
         </div>
         <div style="font-size:1.4rem;font-weight:300;color:rgba(37,41,67,.15);">|</div>
         <div style="text-align:center;">
-          <div style="font-size:2.2rem;font-weight:900;line-height:1;color:#8a8fa8;">${nonRisposte}</div>
-          <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:rgba(37,41,67,.5);margin-top:4px;">Non risp.</div>
+          <div style="font-size:2.2rem;font-weight:900;line-height:1;">${nonRisposte}</div>
+          <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-top:4px;">Non risp.</div>
         </div>
         <div style="font-size:1.4rem;font-weight:300;color:rgba(37,41,67,.15);">|</div>
         <div style="text-align:center;">
-          <div style="font-size:2.2rem;font-weight:900;line-height:1;color:#ee2f4b;">${sbagliate}</div>
-          <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:rgba(37,41,67,.5);margin-top:4px;">Sbagliate</div>
+          <div style="font-size:2.2rem;font-weight:900;line-height:1;color:var(--result-negative);">${sbagliate}</div>
+          <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-top:4px;">Sbagliate</div>
         </div>
       </div>
       <div style="width:100%;height:14px;border-radius:999px;background:#eef0f8;overflow:hidden;display:flex;">
@@ -2850,7 +2858,7 @@ function openModal({
         <div style="height:100%;width:${nonRispostePct.toFixed(1)}%;background:#c8cad8;transition:width .65s ease;"></div>
         <div style="height:100%;width:${sbagliAtePct.toFixed(1)}%;background:#ee2f4b;${sbagliAtePct > 0 && correttePct === 0 && nonRispostePct === 0 ? "border-radius:999px;" : "border-radius:0 999px 999px 0;"};transition:width .65s ease;"></div>
       </div>
-      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center;font-size:0.76rem;font-weight:700;color:rgba(37,41,67,.42);letter-spacing:.03em;">
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center;font-size:0.76rem;font-weight:700;letter-spacing:.03em;">
         <span>Risultato: ${corrette}/${total} corrette</span>
         <span>Percentuale: ${pct}%</span>
         <span>Minimo richiesto: ${passingScore}/${total}</span>
@@ -3464,8 +3472,11 @@ function renderAnswerReview(items = []) {
 
     const answersText = document.createElement("p");
     answersText.className = "modal-review-answer";
-    if (item.question_en) {
-      status.lang = answersText.lang = "en";
+    if (item.question_en) status.lang = answersText.lang = "en";
+    // Graders that return only a verdict cannot supply a solution for a skipped item.
+    if (isUnanswered && item.correctAnswer == null) {
+      answersText.textContent = item.question_en ? "You skipped this question." : "Non hai risposto a questa domanda.";
+    } else if (item.question_en) {
       answersText.textContent = (isUnanswered ? "" : "Your answer · " + answerLabel(item.userAnswer,true) + "  |  ")
         + "Correct answer · " + answerLabel(item.correctAnswer,true);
     } else answersText.textContent = isUnanswered
@@ -3517,7 +3528,7 @@ function renderAnswerReview(items = []) {
       img.loading = "lazy";
       figureShell.appendChild(img);
       if (QUIZBANK_MODE) loadQuizBankFigure(img, item);
-      else window.MagicQuizBankFigures.load(img, item, { url: buildFigureImageUrl(item.figure) });
+      else window.MagicQuizBankFigures.load(img, item, { url: buildFigureImageUrl(item.figure, QUIZ_FIGURE_PRESENTATION) });
       figureShell.appendChild(reviewAudioControl);
       row.appendChild(figureShell);
     } else {

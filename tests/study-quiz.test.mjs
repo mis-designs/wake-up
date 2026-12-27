@@ -8,6 +8,18 @@ import {
   STUDY_CHAPTER_COUNT
 } from "../api/study-quiz.mjs";
 
+test("the Quiz Book index opens the chapter selector and PC labels the lesson beside the bulb", () => {
+  const js = readFileSync(new URL("../study-quiz.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../study-quiz.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../study-quiz.css", import.meta.url), "utf8");
+  assert.ok(js.includes('function showChapterWords(chapter = "capitoli")'));
+  assert.ok(js.includes("showChapterWords(chapter?.id)"));
+  assert.ok(js.includes('button.dataset.openStudyWords = chapter === "capitoli" ? chapter : "ch"'));
+  assert.ok(html.includes('lang="bn">শব্দার্থ শিখুন</strong>'));
+  assert.ok(js.includes('bn.textContent = "শব্দার্থ শিখুন"'));
+  assert.match(css, /@media \(min-width:960px\)[\s\S]*?\.wl-topic-label \{ display:grid/);
+});
+
 test("study mode accepts only the 25 MagicBook chapters", () => {
   assert.equal(STUDY_CHAPTER_COUNT, 25);
   assert.equal(normalizeStudyChapter("01"), 1);

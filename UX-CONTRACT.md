@@ -268,6 +268,8 @@ Video Class refinement (2026-09-23): `video-progress.mjs` owns validated account
 
 ## Aiuto bilingue durante il quiz
 
+- Confrontare lo stesso cartello in Magic Book e All Books su PC prima e dopo l’apertura degli aiuti. Verificare che un tocco apra il dettaglio senza altre richieste per la figura. Sul telefono, nel ripasso finale e nelle liste conservare la presentazione esistente.
+
 - Su telefono, Android installato e PC si usa il flusso di AllBooks. Si scelgono la correzione immediata o quella finale e il tema prima di avviare il tempo. I comandi A− e A+ regolano il testo dall’85% al 160% e mantengono la preferenza.
 - Un tocco sulla domanda apre la traduzione nella stessa area di lettura. Il comando বাংলা o Parole chiave apre e chiude le due sezioni insieme. Le parole evidenziate aprono la foto. Per le parole chiave senza immagini rimane l’ascolto.
 - Cambiando domanda, il pannello aperto aggiorna il contenuto e ignora le risposte tardive. X, Esc e Indietro chiudono l’aiuto. Le risposte e il timer restano disponibili.
@@ -712,6 +714,8 @@ Opening a tile resolves that video through its existing authenticated player API
 
 ## Percorsi pubblici e materiali di studio
 
+Controllare anche l’ingresso dalla copertina su PC. Uno studente con accesso valido deve poter aprire «শব্দার্থ শিখুন» da /quiz-book/studia e dal capitolo. Caricare il lessico solo all’apertura. Al cambio di account chiudere la lezione e aggiornare i comandi. Prova gratuita e QuizBank restano separati.
+
 Il percorso pubblico non richiede un ruolo. Il collegamento diretto al login apre ancora il telefono. Gli studenti con accesso attivo ricevono gli stessi significati della lampadina degli amministratori. Solo Admin e Master Admin possono richiedere l’indice video del capitolo. Il controllo server precede la lettura degli archivi. Il pulsante di un filmato nell’elenco del capitolo apre il lettore in sola visione anche quando il Master Admin potrebbe modificarlo altrove.
 
 - I due pulsanti pubblici portano al login e ai pacchetti. La scelta di un piano è facoltativa e revocabile. Solo un gesto esplicito apre WhatsApp con testo modificabile. L’app non invia messaggi. Il catalogo promozionale viene montato soltanto aprendo la sezione e smontato alla chiusura o quando si lascia la schermata.
@@ -737,3 +741,7 @@ Fino al 31 dicembre 2026 incluso, ora italiana, lo Starter da 10 € offre 90 gi
 ## Esito immediato del quiz, 23 dicembre 2026
 
 Ogni risposta confermata in modalità immediata mostra un esito testuale e la soluzione. Il simbolo si anima una volta per la domanda corrente. Se si cambia domanda, si disattivano le animazioni o si lascia la pagina, l'animazione si ferma. Con movimento ridotto o in caso di errore dell'immagine rimane il simbolo statico. La correzione finale, le verifiche in corso e gli errori di rete non mostrano un esito anticipato.
+
+## Lettura delle correzioni, 23 dicembre 2026
+
+Il riepilogo conserva un contrasto di almeno 4,5 a 1 per domande, risposte, stati, punteggi e comandi in modalità chiara, scura e di sistema, anche se il tema cambia durante la lettura. Per una domanda saltata, la scheda indica la soluzione solo se è disponibile.

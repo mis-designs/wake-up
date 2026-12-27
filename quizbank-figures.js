@@ -2,11 +2,12 @@
  * through the shared asset API. Never substitute an external or local catalogue. */
 (() => {
   "use strict";
-  function source(figure) {
+  function source(figure, presentation) {
     const id = String(figure || "").trim();
     if (!/^[1-9]\d{0,3}$/.test(id)) return "";
     const labels = id === "971" ? "&labels=ab1" : "";
-    return `/api/asset?kind=figure&figure=${id}&presentation=numberless-v2&catalog=quizbank-r2-v2${labels}`;
+    const format = presentation === "quiz-fit-v1" ? presentation : "numberless-v2";
+    return `/api/asset?kind=figure&figure=${id}&presentation=${format}&catalog=quizbank-r2-v2${labels}`;
   }
 
   function load(image, question, { onReady = () => {}, isCurrent = () => true, url = source(question.figure) } = {}) {

@@ -68,6 +68,13 @@ test("the app marker precedes styles; only named route variants may follow the t
       "study-quiz.html": ["/quiz-video.css", "figure-video-player.css", "/tmm-controls.css", "/quiz-english.css"],
       "aggiungi-spiegazioni.html": ["figure-video-player.css", "/tmm-controls.css"]
     };
+    // The tutorial stylesheet is present once for each lazy entry, outside the live quiz.
+    if (page === "index.html") {
+      for (const part of ["welcome", "home"]) {
+        assert.ok(html.includes(`<template data-part-style="${part}"><link rel="stylesheet" href="/video-tutorial.css?v=1"></template>`));
+        routeStyles[page].push("/video-tutorial.css");
+      }
+    }
     assert.deepEqual(stylesAfterTheme, routeStyles[page] || []);
     if (["index.html", "study-quiz.html"].includes(page)) {
       const atlasIndex = html.indexOf("/android-study-atlas.css?v=5");

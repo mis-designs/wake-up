@@ -66,6 +66,8 @@ Profile quiz preferences follow the renewal action. Use two bilingual full-row s
 
 ## Spazio di lettura del quiz
 
+Su PC il cartello del quiz deve avere la stessa dimensione visibile di All Books. Rispettare le proporzioni e il margine del 3,5% attorno al disegno. Mantenere anche le lettere nelle figure doppie. Il riquadro ha larghezza 220 px e altezza variabile da 114 a 170 px, indipendente dalla lunghezza della domanda.
+
 I pulsanti di risposta mostrano al centro la V verde e la F rossa di Studia quiz. Le etichette Vero e Falso restano disponibili per i lettori di schermo e si vedono se manca l'immagine. In inglese restano True e False.
 
 Un'unica linea sottile separa i numeri dalla domanda. La fila dei numeri scorre in orizzontale senza indicatore di scorrimento e mantiene in evidenza la domanda attiva. Sul telefono, domanda e cartello sono centrati nella zona superiore già prima di aprire il bangla. Il cartello singolo usa lo spazio interno della miniatura, con la figura intera e il testo a fianco. La domanda lunga può estendersi verso il basso quando la traduzione è chiusa.
@@ -744,6 +746,8 @@ The light library uses a desktop chapter rail or a mobile chapter sheet, a bilin
 
 ## Magic Book, capitoli e primo accesso
 
+Nell’indice di Quiz Book «Impara parole» apre la scelta del capitolo. Dal capitolo e dall’argomento apre il lessico corrispondente, accanto alla lampadina. Da 960 px mostrare anche «Impara parole» e «শব্দার্থ শিখুন» su due righe. Sotto questa misura conservare l’icona con nome accessibile.
+
 La nuova pagina pubblica con accesso telefonico, guida e pacchetti è visibile a tutti, anche nella vista Android. In All Quiz gli studenti con accesso attivo, gli Admin e i Master Admin vedono le traduzioni della lampadina e l’icona di «শব্দার্থ» al suo fianco. L’indice video del capitolo resta riservato agli amministratori. Solo il Master Admin può gestire i video.
 
 Nel quiz il suggerimento sotto la risposta corretta è un punto di 4 px senza ombra, centrato sotto la V o la F. È visibile solo agli amministratori autorizzati e non sposta i pulsanti.
@@ -759,3 +763,7 @@ La guida in bangla sotto Continua usa l’illustrazione di Pial Sir e la manina 
 Il profilo usa una pagina chiara con il numero di telefono, il ruolo e la tessera Magic Book con la foto della strada sfumata. La durata in bangla usa Anek Bangla. Sul telefono la tessera precede il rinnovo, sul PC affianca numero e comandi. Il pulsante rosso «Log out» conserva l'icona di uscita e rimane nel piè di pagina sopra il marchio MiskatDesigns, separato dal rinnovo.
 
 La barra color miele riserva spazio sopra la testata e porta allo stesso profilo. All'avvicinarsi della scadenza il tono diventa più caldo. I tre pacchetti riprendono nomi, durate e prezzi della pagina pubblica.
+
+## Riepilogo del quiz, 23 dicembre 2026
+
+L'esito, i conteggi e le schede di correzione seguono il tema del quiz. Ogni scheda usa insieme i colori di sfondo e testo del tema. Le risposte restano opache. Le figure stradali mantengono lo sfondo bianco e i pulsanti con sfumatura blu mantengono le scritte bianche.

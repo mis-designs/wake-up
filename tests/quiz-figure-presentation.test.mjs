@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import sharp from "sharp";
-import { QUIZ_FIGURE_PRESENTATION_VERSION, renderNumberlessQuizFigure } from "../api/quiz-figure-image.mjs";
+import { QUIZ_FIGURE_PRESENTATION_VERSION, QUIZ_FIT_PRESENTATION, renderNumberlessQuizFigure } from "../api/quiz-figure-image.mjs";
 
 const source = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const pixels = input => sharp(input).flatten({ background: "white" }).toColourspace("srgb").removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -56,10 +57,31 @@ for (const { id, label } of fixtures) {
   });
 }
 
+test("desktop signs match the All Books bounds without changing drawing pixels or the normal image", async () => {
+  for (const [id, left, top, width, height] of [
+    [40,127,61,546,478], [698,177,106,446,388], [552,100,118,595,364], [704,859,586,1484,1228]
+  ]) {
+    const raw = readFileSync(new URL(`fixtures/quiz-figures/fig${id}.jpg`, import.meta.url));
+    const figure = 'fig' + id;
+    const normal = await renderNumberlessQuizFigure(raw, { figure });
+    const options = { figure, presentation: QUIZ_FIT_PRESENTATION };
+    const fit = await renderNumberlessQuizFigure(raw, options);
+    const expected = await sharp(normal).extract({left, top, width, height}).raw().toBuffer();
+    assert.ok(expected.equals((await pixels(fit)).data), figure);
+    assert.equal(await renderNumberlessQuizFigure(raw, options), fit);
+    assert.equal(await renderNumberlessQuizFigure(raw, { figure }), normal);
+  }
+});
+
 test("the reviewed roundabout pair adds A and B in the right margin only", async () => {
   const original = readFileSync(new URL("fixtures/quiz-figures/fig971.jpg", import.meta.url));
   const plain = await renderNumberlessQuizFigure(original, { figure: "fig972" });
   const rendered = await renderNumberlessQuizFigure(original, { figure: "fig971" });
+  const fitted = await renderNumberlessQuizFigure(original, { figure: "fig971", presentation: QUIZ_FIT_PRESENTATION });
+  const fit = await pixels(fitted);
+  assert.deepEqual([fit.info.width, fit.info.height], [406, 602]);
+  const drawing = await sharp(rendered).removeAlpha().extract({ left:235, top:0, width:406, height:600 }).raw().toBuffer();
+  assert.ok(drawing.equals(fit.data.subarray(406*3, 601*406*3)));
   assert.equal(await renderNumberlessQuizFigure(original, { figure: "fig971" }), rendered);
   const { data: before } = await pixels(plain);
   const { data: after, info } = await pixels(rendered);
@@ -122,15 +144,35 @@ test("figure delivery stays in the shared API and returns the correct lossless m
   assert.equal(QUIZ_FIGURE_PRESENTATION_VERSION, "numberless-v2");
   await assert.rejects(renderNumberlessQuizFigure(Buffer.from("not-an-image")));
   const api = source("../api/asset.js");
+  assert.ok(api.includes("query.presentation === QUIZ_FIT_PRESENTATION ? QUIZ_FIT_PRESENTATION"));
   assert.ok(api.includes("query.presentation === TOPIC_FIGURE_PRESENTATION ? TOPIC_FIGURE_PRESENTATION : QUIZ_FIGURE_PRESENTATION_VERSION"));
   assert.ok(api.includes("renderNumberlessQuizFigure(selectedObject.buffer, { figure: selectedAsset.figure, presentation: selectedAsset.figurePresentation })"));
   assert.match(api, /`Figure\/\$\{figure\}\.jpg`,\s*contentType: "image\/png"/u);
 });
 
+test("the desktop reader requests the All Books fit, while mobile and review retain the original", () => {
+  const quiz = source("../quiz.js");
+  const helpers = quiz.slice(quiz.indexOf("function buildAssetUrl("), quiz.indexOf("function loadQuizBankFigure("));
+  for (const desktop of [true, false]) {
+    const window = { matchMedia: query => {
+      assert.equal(query, "(min-width: 768px) and (min-height: 481px)");
+      return { matches: desktop };
+    }};
+    const build = runInNewContext(helpers + "\nbuildFigureImageUrl", {
+      ASSET_API: "/api/asset", QUIZ_FIGURE_PRESENTATION: QUIZ_FIGURE_PRESENTATION_VERSION,
+      getNormalizedFigureKey: () => "fig40", window, URLSearchParams
+    });
+    const full = "/api/asset?kind=figure&figure=40&presentation=numberless-v2";
+    assert.equal(build("40"), desktop ? full.replace("numberless-v2", "quiz-fit-v1") : full);
+    assert.equal(build("40", QUIZ_FIGURE_PRESENTATION_VERSION), full);
+  }
+  assert.match(source("../quiz-live.css"), /height: clamp\(114px, 25dvh - 34px, 170px\)/);
+});
+
 test("every figure consumer bypasses cached rectangular covers", () => {
   assert.ok(source("../study-quiz.js").includes('function assetUrl(figure, presentation = "numberless-v2")'));
   for (const path of ["../quiz.js", "../src/learning-insights.js", "../aggiungi-spiegazioni.js"]) {
-    assert.match(source(path), /kind:\s*"figure"[\s\S]{0,180}presentation:\s*(?:QUIZ_FIGURE_PRESENTATION|"numberless-v2")/u, path);
+    if (path !== "../quiz.js") assert.match(source(path), /kind:\s*"figure"[\s\S]{0,180}presentation:\s*"numberless-v2"/u, path);
     assert.doesNotMatch(source(path), /numberless-v1/u);
   }
   assert.doesNotMatch(source("../study-quiz.css"), /\.study-figure-frame::after/u);

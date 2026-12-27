@@ -344,10 +344,13 @@ html.is-standalone body.quiz-workspace .quiz-reading-space .question-area {
   grid-template-rows: auto;
   align-content: safe center;
 }
-@media (min-width: 768px) {
-  body.quiz-workspace .quiz-reading-space .figure-wrap { height: clamp(110px, 20dvh, 174px); }
+@media (min-width: 768px) and (max-height: 480px) {
+  body.quiz-workspace .quiz-reading-space .figure-wrap { height: 110px; }
 }
 @media (min-width: 768px) and (min-height: 481px) {
+  /* Match All Books' 148–204px reading pane less its 20px + 14px padding.
+     The text pane can still grow independently for longer questions. */
+  body.quiz-workspace .quiz-reading-space .figure-wrap { height: clamp(114px, 25dvh - 34px, 170px); }
   body.quiz-workspace .quiz-reading-space .question-area,
   html.is-standalone body.quiz-workspace .quiz-reading-space .question-area {
     height: auto;

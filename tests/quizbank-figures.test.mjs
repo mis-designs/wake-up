@@ -41,6 +41,12 @@ test('obsolete image callbacks cannot change a new question or start retry reque
   api.load(image,{figure:564}); oldError(); assert.equal(notes.length,0);
   assert.equal(requests.length,2);
 });
+test('one desktop request keeps pair labels and uses the same catalogue as mobile', () => {
+  const {api,image,requests}=setup();
+  api.load(image,{figure:'971'},{url:api.source('971','quiz-fit-v1')});
+  assert.deepEqual(requests,['/api/asset?kind=figure&figure=971&presentation=quiz-fit-v1&catalog=quizbank-r2-v2&labels=ab1']);
+  assert.equal(api.source('971','invalid'),api.source('971'));
+});
 test('invalid IDs cannot escape the reviewed image directory or trigger any request', () => {
   const {api,image,requests}=setup();
   for(const figure of ['../565','https://example.com/565','fig565.jpg','',null]) {

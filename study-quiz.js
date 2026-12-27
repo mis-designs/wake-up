@@ -416,22 +416,28 @@
       }
       if (slot.firstChild) continue;
       const chapter = slot.dataset.studyWordEntry;
-      if (chapter === "capitoli") {
+      if (chapter === "capitoli" && !slot.closest(".study-header-tools")) {
         slot.append(document.getElementById("study-word-hero").content.cloneNode(true));
       } else {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "wl-topic-entry";
-        button.title = "Impara parole · শব্দার্থ";
+        button.title = "Impara parole · শব্দার্থ শিখুন";
         button.setAttribute("aria-label", button.title);
         button.setAttribute("aria-haspopup", "dialog");
         button.setAttribute("aria-controls", "wordLessons");
-        button.dataset.openStudyWords = "ch" + chapter.padStart(2, "0");
+        button.dataset.openStudyWords = chapter === "capitoli" ? chapter : "ch" + chapter.padStart(2, "0");
         const icon = document.createElement("img");
         icon.src = "/icons/dizionario.png?v=6d8000501111";
         icon.width = icon.height = 30;
         icon.alt = "";
-        button.append(icon);
+        const label = document.createElement("span");
+        label.className = "wl-topic-label";
+        const bn = document.createElement("span");
+        bn.lang = "bn";
+        bn.textContent = "শব্দার্থ শিখুন";
+        label.append("Impara parole", bn);
+        button.append(icon, label);
         slot.append(button);
       }
     }
@@ -452,9 +458,11 @@
     });
     return slot;
   }
-  function showChapterWords(chapter) {
+  function showChapterWords(chapter = "capitoli") {
     if (TRIAL_MODE || QUIZBANK_MODE) return;
-    document.querySelector(".study-header-tools").append(wordSlot(chapter));
+    const tools = document.querySelector(".study-header-tools");
+    tools.querySelector("[data-study-word-entry]")?.remove();
+    tools.append(wordSlot(chapter));
     syncWordEntries();
   }
   window.addEventListener("storage", syncWordEntries);
@@ -876,6 +884,7 @@
     renderStudyIntro();
     document.title = FIGURE_STUDY_ENABLED ? "MagicBook | Studia" : "MagicBook | Studia quiz";
     if (updateHistory) routePush({ screen: "study" }, "", QUIZBANK_MODE ? "/quizbank" : TRIAL_MODE ? "/studia-quiz/prova-gratis" : magicLibraryPicker);
+    if (updateHistory && !allStudy) showChapterWords();
     if (QUIZBANK_MODE) {
       document.body.dataset.quizbankView = "catalog";
       elements.title.textContent = "QuizBank";
@@ -3177,10 +3186,8 @@
       }
       root.classList.remove("study-bank-picker");
       root.replaceChildren(grid);
-      if (chapter) {
-        showChapterWords(chapter.id);
-        if (data.canViewChapterVideos === true && studyAdmin()) root.prepend(chapterVideos(chapter));
-      }
+      showChapterWords(chapter?.id);
+      if (chapter && data.canViewChapterVideos === true && studyAdmin()) root.prepend(chapterVideos(chapter));
       if (chapter && chapter.topics.length) enableTopicQuiz(root, grid, chapter, data.canManageTopicVideos === true);
       root.classList.remove("hidden");
       document.body.classList.toggle("study-topic-directory", Boolean(chapter));
@@ -3281,7 +3288,10 @@
     else if (chapter) void openChapter(chapter, { updateHistory: false });
     else if (!TRIAL_MODE && view === 'videos') void showVideoClass(options);
     else if (!TRIAL_MODE && (!view || view === 'chapters') && !new URLSearchParams((window.MagicRoutes?.current() || window.location).search).has("bank")) void showStudyDirectory(true);
-    else if (TRIAL_MODE || view === 'chapters') showPicker();
+    else if (TRIAL_MODE || view === 'chapters') {
+      showPicker();
+      showChapterWords();
+    }
     else showStudyHub();
   }
 

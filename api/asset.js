@@ -1,6 +1,7 @@
 import { normalizeExplanationFigureKey } from "./quiz-explanation-availability.mjs";
 import {
   QUIZ_FIGURE_PRESENTATION_VERSION,
+  QUIZ_FIT_PRESENTATION,
   TOPIC_FIGURE_PRESENTATION,
   renderNumberlessQuizFigure
 } from "./quiz-figure-image.mjs";
@@ -90,7 +91,8 @@ function getDynamicAsset(query = {}) {
       path: `Figure/${figure}.jpg`,
       contentType: "image/png",
       figure,
-      figurePresentation: query.presentation === TOPIC_FIGURE_PRESENTATION ? TOPIC_FIGURE_PRESENTATION : QUIZ_FIGURE_PRESENTATION_VERSION
+      figurePresentation: query.presentation === QUIZ_FIT_PRESENTATION ? QUIZ_FIT_PRESENTATION
+        : query.presentation === TOPIC_FIGURE_PRESENTATION ? TOPIC_FIGURE_PRESENTATION : QUIZ_FIGURE_PRESENTATION_VERSION
     };
   }
 

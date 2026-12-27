@@ -112,6 +112,46 @@ function numberRegions(data, width, height, expectedDigits) {
 }
 
 export const TOPIC_FIGURE_PRESENTATION = "topic-cutout-v1";
+export const QUIZ_FIT_PRESENTATION = "quiz-fit-v1";
+
+// Use the same ink bounds and 3.5% paper margin as All Books' quiz-figure-presentation.
+// The catalogue number is already removed. Ignore faint JPEG residue only next
+// to confirmed digits, never coloured lines, lettering or symbols in the sign.
+function fitQuizFigure(data, info, regions) {
+  const { width, height, channels } = info;
+  const image = sharp(data, { raw: info });
+  if (width * height > 12_000_000) return image.png().toBuffer();
+  const halo = Math.max(3, Math.ceil(height / 200));
+  const label = regions.length && {
+    left: Math.min(...regions.map(r => r.left)) - halo,
+    top: Math.min(...regions.map(r => r.top)) - halo,
+    right: Math.max(...regions.map(r => r.right)) + halo,
+    bottom: Math.max(...regions.map(r => r.bottom)) + halo
+  };
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let y = 0, i = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, i += channels) {
+      const min = Math.min(data[i], data[i + 1], data[i + 2]);
+      if (min >= 245) continue;
+      if (label && min >= 240 && x >= label.left && x <= label.right &&
+          y >= label.top && y <= label.bottom &&
+          Math.max(data[i], data[i + 1], data[i + 2]) - min <= 8) continue;
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+  }
+  if (right < left) return image.png().toBuffer();
+  const pad = Math.max(4, Math.ceil(Math.max(right - left, bottom - top) * 0.035));
+  const x = Math.max(0, left - pad), y = Math.max(0, top - pad);
+  return image.extract({
+    left: x, top: y, width: Math.min(width, right + pad + 1) - x,
+    height: Math.min(height, bottom + pad + 1) - y
+  }).extend({
+    left: x + pad - left, top: y + pad - top,
+    right: Math.max(0, right + pad + 1 - width),
+    bottom: Math.max(0, bottom + pad + 1 - height), background: "#fff"
+  }).png().toBuffer();
+}
 
 // Remove only light paper connected to an outer edge. Enclosed white arrows, symbols
 // and sign interiors retain their original colour. Bound the fill queue to thumbnail size.
@@ -181,10 +221,12 @@ async function transformNumberlessQuizFigure(input, figure, presentation, digest
   }
   if (figure === "fig971" && digest === ROTATORIA_PLATE) {
     const annotated = sharp(data, { raw: info }).composite([{ input: ROTATORIA_LABELS, left: 574, top: 141 }]);
-    if (presentation !== TOPIC_FIGURE_PRESENTATION) return annotated.png().toBuffer();
+    if (presentation !== TOPIC_FIGURE_PRESENTATION && presentation !== QUIZ_FIT_PRESENTATION) return annotated.png().toBuffer();
     const rgb = await annotated.raw().toBuffer({ resolveWithObject: true });
+    if (presentation === QUIZ_FIT_PRESENTATION) return fitQuizFigure(rgb.data, rgb.info, regions);
     return topicCutout(rgb.data, rgb.info);
   }
+  if (presentation === QUIZ_FIT_PRESENTATION) return fitQuizFigure(data, info, regions);
   if (presentation === TOPIC_FIGURE_PRESENTATION) return topicCutout(data, info);
   // Lossless output preserves every decoded source pixel outside the digits.
   // If the label cannot be separated confidently, preserve the whole figure.
