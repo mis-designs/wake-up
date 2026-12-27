@@ -111,3 +111,86 @@
   #wordLessons #wlPages { gap:12px }
 }
 @media(max-height:500px) { #wordLessons #wlPages { position:static } }
+/* Word counts and examples. Keep paired terms aligned with the two phrases. */
+@font-face { font-family:WordLatin; src:url('/assets/fonts/exo2/exo2.woff2') format('woff2'); font-weight:100 900; font-display:swap }
+@font-face { font-family:"Anek Bangla"; src:url('/assets/fonts/anek-bangla/bengali-600.woff2') format('woff2'); font-weight:600; font-display:swap; unicode-range:U+0964-0965,U+0980-09FF,U+200C-200D }
+#wordLessons .wl-drawing { display:block; width:24px; height:24px; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linejoin:round; stroke-linecap:round }
+#wordLessons .wl-drawing path:nth-child(2) { stroke:#108359 }
+#wordLessons .wl-drawing path:nth-child(3) { stroke:#d33e45 }
+#wordLessons .wl-find { position:relative; flex:1 1 auto; min-width:0; display:flex; align-items:center }
+#wordLessons .wl-find .wl-search-art { position:absolute; inset:50% auto auto 15px; translate:0 -50%; color:#14463e; width:23px; height:23px; pointer-events:none }
+#wordLessons .wl-find .wl-search-art path+path { stroke-width:3.7 }
+#wordLessons #wlSearch { box-sizing:border-box; width:100%; min-width:0; min-height:50px; border:1px solid #c1d9d2; border-radius:14px; padding:10px 40px 10px 49px; color:#122f32; background:#fff; font:550 16px/1.35 WordLatin,"Anek Bangla",sans-serif; appearance:none }
+#wordLessons #wlSearch::-webkit-search-cancel-button { appearance:none }
+#wordLessons #wlSearch:focus { outline:2px solid #167560; outline-offset:1px }
+#wordLessons #wlSearch::placeholder { color:#59746f; opacity:1 }
+#wordLessons .wl-clear { display:grid; place-items:center; position:absolute; right:3px; width:40px; height:40px; border:0; border-radius:12px; color:#385e55; padding:0; background:none }
+#wordLessons .wl-clear svg { position:static; translate:none; width:20px; height:20px }
+#wordLessons #wlSearch:placeholder-shown + .wl-clear { display:none }
+#wordLessons #wlModes button { display:flex; align-items:center; justify-content:center; gap:9px; font-family:WordLatin,sans-serif; font-weight:650; border-radius:14px }
+#wordLessons #wlModes button [lang=bn], #wordLessons #wlSubtitle { font-family:"Anek Bangla",sans-serif; font-weight:600 }
+#wordLessons .wl-true { --ink:#086248; --wash:#edf8f2; --tint:#cbf0df; --icon:url('/icons/topic-vero.webp') }
+#wordLessons .wl-false { --ink:#aa263e; --wash:#fff2ef; --tint:#ffded9; --icon:url('/icons/topic-falso.webp') }
+#wordLessons .wl-badge { display:flex; flex:none; gap:4px }
+#wordLessons .wl-badge b { background:var(--icon) center / 20px 20px no-repeat var(--wash); width:32px; height:40px; border-radius:10px }
+#wordLessons #wlStatus:has(.wl-read-art) { display:flex; gap:12px; align-items:center; margin:15px 3px; color:#365950; font:550 15px/1.3 WordLatin,sans-serif }
+#wordLessons #wlStatus .wl-read-art { color:#185145; width:25px; height:25px }
+#wordLessons #wlStatus [lang=bn] { display:block; font:600 16px/1.28 "Anek Bangla",sans-serif; color:#39675e; margin-top:4px }
+#wordLessons .wl-clues { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr)); gap:15px; align-items:start; padding-bottom:16px; font-family:WordLatin,sans-serif }
+#wordLessons .wl-clue-card { min-width:0; background:#fff; border:1px solid #ccdcd7; border-radius:18px; overflow:hidden; color:#152e30; overflow-wrap:anywhere; text-align:left }
+#wordLessons .wl-terms { display:grid; grid-template-columns:minmax(0,1fr) }
+#wordLessons .wl-pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#wordLessons .wl-clues:has(.wl-pair) { grid-template-columns:minmax(0,1fr) }
+#wordLessons .wl-pair + .wl-examples .wl-phrases { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr)) }
+#wordLessons .wl-phrases .wl-example + .wl-example { border-left:1px solid #e1ece8 }
+@supports (grid-template-rows:subgrid) {
+  #wordLessons .wl-pair + .wl-examples .wl-example { display:grid; grid-row:span 3; grid-template-rows:subgrid; align-items:start }
+}
+#wordLessons .wl-term { position:relative; background:var(--wash); padding:10px 19px 16px }
+#wordLessons .wl-term-head { display:flex; gap:4px; justify-content:space-between; align-items:center; min-height:42px }
+#wordLessons .wl-term-head strong, #wordLessons .wl-example strong { display:flex; align-items:center; gap:9px; font:680 15px/1.25 WordLatin,sans-serif; color:var(--ink); font-variant-numeric:tabular-nums }
+#wordLessons .wl-term-head strong::before { content:""; width:21px; height:24px; display:block; background:var(--icon) center / contain no-repeat }
+#wordLessons .wl-term-head strong span { font-size:14px; font-weight:570; padding-left:10px; border-left:1px solid currentColor; line-height:1 }
+#wordLessons .wl-term-head .wl-sound { border:1px solid #15372b15; display:grid; place-items:center; border-radius:14px; padding:0; width:42px; height:42px; flex:none; background:#ffffffec; color:#173e37 }
+#wordLessons .wl-sound .wl-pause-art { stroke-width:4 }
+#wordLessons .wl-sound.is-playing { background:#104e43; color:#fff }
+#wordLessons .wl-sound:not(.is-playing) .wl-pause-art, #wordLessons .wl-sound.is-playing .wl-sound-art, #wordLessons .wl-sound[aria-busy=true] .wl-sound-art { display:none }
+#wordLessons .wl-voice-note:not(:empty) { display:block; color:#773324; margin-top:6px; font-size:14px }
+#wordLessons .wl-voice-note [lang=bn] { display:block; font-size:15px }
+#wordLessons .wl-term h3 { font:710 25px/1.2 WordLatin,sans-serif; margin:6px 0; color:#122d31; letter-spacing:-.025em; hyphens:auto }
+#wordLessons .wl-term [lang=bn] { color:#274a43; font:600 20px/1.35 "Anek Bangla",sans-serif }
+#wordLessons .wl-term .wl-reveal { color:var(--ink); font-weight:650; font-size:14px; padding:8px 14px; border-radius:10px; background:white; border:1px solid var(--tint); display:block }
+#wordLessons .wl-examples summary { display:flex; align-items:center; gap:10px; list-style:none; cursor:pointer; padding:13px 19px; min-height:50px; box-sizing:border-box; font:650 16px/1.3 WordLatin,sans-serif; color:#104c40; outline-offset:-4px; border-top:1px solid #e0ebe7 }
+#wordLessons .wl-examples .wl-compare { width:28px; height:28px; flex:none; object-fit:contain; transform:translateY(-1px) }
+#wordLessons .wl-examples summary::-webkit-details-marker { display:none }
+#wordLessons .wl-examples summary::marker { content:"" }
+#wordLessons .wl-examples summary [lang=bn] { font:600 17px/1.3 "Anek Bangla",sans-serif; border-left:1px solid #cddcd7; color:#37635a; padding-left:11px; padding-top:2px }
+#wordLessons .wl-fold-art { width:21px; height:21px; stroke-width:2.6; margin-left:auto }
+#wordLessons .wl-examples[open] .wl-fold-art { transform:rotate(180deg) }
+#wordLessons .wl-example { padding:15px 19px 18px; border-top:1px solid #e1ece8 }
+#wordLessons .wl-example p { font:490 17px/1.45 WordLatin,sans-serif; margin:6px 0 8px; color:#162c34 }
+#wordLessons .wl-example mark { border-radius:4px; background:var(--tint); color:var(--ink); font-weight:700 }
+#wordLessons .wl-example [lang=bn] { font:600 19px/1.45 "Anek Bangla",sans-serif; color:#315450 }
+@media(hover:hover) { #wordLessons .wl-examples summary:hover { background:#f6faf8 } }
+@media(prefers-reduced-motion:no-preference) { #wordLessons .wl-fold-art { transition:transform .18s ease-out } }
+@media(max-width:620px) {
+  #wordLessons .wl-term { padding:7px 12px 12px }
+  #wordLessons .wl-pair h3 { font-size:clamp(16px,4.85vw,21px) }
+  #wordLessons .wl-pair .wl-term-head strong { display:grid; grid-template-columns:19px auto; gap:1px 5px; font-size:14px }
+  #wordLessons .wl-pair .wl-term-head strong::before { grid-row:1/3; width:18px }
+  #wordLessons .wl-pair .wl-term-head strong span { font-size:12px; padding:0; border:0 }
+  #wordLessons .wl-pair [lang=bn] { font-size:17px }
+  #wordLessons .wl-term-head .wl-sound { margin-right:-4px; width:40px; height:40px }
+  #wordLessons .wl-examples summary { font-size:14px; gap:8px; padding:10px 12px }
+  #wordLessons .wl-examples summary [lang=bn] { font-size:15px; padding-left:8px }
+  #wordLessons .wl-example { padding:12px }
+  #wordLessons .wl-example p { font-size:16px }
+  #wordLessons .wl-example [lang=bn] { font-size:18px }
+}
+@media(max-width:365px) {
+  #wordLessons .wl-examples summary { gap:5px; padding-inline:9px; font-size:13px }
+  #wordLessons .wl-examples summary [lang=bn] { padding-left:6px; font-size:14px }
+  #wordLessons .wl-term { padding-inline:9px }
+  #wordLessons .wl-book-art { width:20px }
+  #wordLessons .wl-examples .wl-compare { width:24px; height:24px }
+}

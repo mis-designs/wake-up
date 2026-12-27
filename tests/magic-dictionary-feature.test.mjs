@@ -23,6 +23,8 @@ const context = {
   addEventListener() {}
 };
 context.globalThis = context;
+context.window = context;
+vm.runInNewContext(fs.readFileSync(path.join(root,"italian-speech.js"),"utf8"), context);
 vm.runInNewContext(source, context, { filename: "magic-dictionary.js" });
 const feature = context.MagicDictionaryFeature;
 
@@ -159,7 +161,9 @@ test("Magic Book exposes the dictionary from home and the chapter menu", () => {
   assert.match(studyQuiz, /magic-dictionary\.js\?v=1\.4\.2-headlight/u);
   for (const html of [index, quiz, studyQuiz]) {
     assert.match(html, /https:\/\/banglawebfonts\.pages\.dev\/css\/tiro-bangla\.css/u);
-    assert.match(html, /https:\/\/banglawebfonts\.pages\.dev\/fonts\/tiro-bangla\/tiro-bangla-regular\.woff2/u);
+    if (html === index) assert.match(html, /tiro-bangla\.css" rel="stylesheet" media="print"/u);
+    else assert.match(html, /https:\/\/banglawebfonts\.pages\.dev\/fonts\/tiro-bangla\/tiro-bangla-regular\.woff2/u);
+    assert.ok(html.indexOf('italian-speech.js?v=1') >= 0 && html.indexOf('italian-speech.js?v=1') < html.indexOf('magic-dictionary.js?v='));
     assert.match(html, /magic-dictionary\.css\?v=1\.4\.1-dictionary-cleanup/u);
   }
   assert.match(dictionaryCss, /--magic-dictionary-bangla-font:\s*"Tiro Bangla"/u);

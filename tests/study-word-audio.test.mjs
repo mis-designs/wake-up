@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const read = file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const focus = read('audio-focus.js');
-const lesson = read('study-word-reader.js');
+const lesson = read('italian-speech.js')+'\n'+read('study-word-reader.js');
 const word = (it='Trova')=>({it,speechToken:'proof-'+it});
 const clip = {ok:true,json:async()=>({audio:'AA==',mimeType:'audio/mpeg'})};
 
@@ -18,8 +18,8 @@ function fixture(){
   const window={speechSynthesis:synth,SpeechSynthesisUtterance:class{ constructor(text){this.text=text;} }};
   const document={hidden:false};
   const context=vm.createContext({
-    window,document,AbortController,
-    Date:{now:()=>now}, URL:{revokeObjectURL:url=>revoked.push(url)},
+    window,document,AbortController,atob,Blob,
+    Date:{now:()=>now}, URL:{revokeObjectURL:url=>revoked.push(url),createObjectURL:blob=>'blob:'+blob.type},
     Audio:class extends EventTarget{
       constructor(url){super();this.url=url;speakers.push(this);}
       pause(){this.paused=true;}
@@ -51,6 +51,27 @@ function fixture(){
     focus:window.MagicAudioFocus, tick:ms=>{now+=ms;}};
 }
 
+test('a bundled word plays locally, stops on navigation and never needs the voice API', async()=>{
+  const q=fixture();
+  await q.voice.listen({it:'elevata', italianAudio:'SUQz'},()=>{});
+  assert.equal(q.calls.length,0);
+  assert.equal(q.speakers[0].url,'blob:audio/mpeg');
+  q.voice.stop();
+  assert.deepEqual(q.revoked,['blob:audio/mpeg']);
+  assert.equal(q.speakers[0].paused,true);
+  assert.equal(q.utterances.length,0);
+});
+test('prefer a natural Italian voice and skip a foreign default or unavailable online speaker',()=>{
+  const context=vm.createContext({window:{navigator:{onLine:true}}});
+  vm.runInContext(read('italian-speech.js'),context);
+  const voices=[{lang:'en-US',default:true},{lang:'it-IT',name:'Elsa'},{lang:'it_IT',name:'Italiano',localService:true},{lang:'it-IT',name:'Italiano Natural',localService:false}];
+  const choose=()=>context.chooseItalianVoice({getVoices:()=>voices});
+  assert.equal(choose(),voices[3]);
+  context.window.navigator.onLine=false;
+  assert.equal(choose(),voices[2]);
+  voices.splice(2);
+  assert.equal(choose(),null);
+});
 test('word audio stays lazy, deduplicates taps, expires at ten minutes and clears on close',async()=>{
   const q=fixture();
   const a=q.row('Trova');

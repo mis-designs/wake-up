@@ -139,6 +139,31 @@ test("Italian word audio is on demand and limited to issued entries on the same 
   assert.deepEqual(calls,['www.tmmbooks.eu','voice.invalid']);
 });
 
+test("Trucchi Falso and word comparisons offer separate Italian audio for each word", async t => {
+  const member=token('user');
+  const heard=[];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    const u=new URL(url);
+    if(u.hostname==='www.tmmbooks.eu') {
+      const {section}=JSON.parse(options.body);
+      const words=section==='confronto'?['elevate','elevata']:['elevata'];
+      return Response.json({items:[{it:words.join(', '),clues:words.map(word=>({word}))}]});
+    }
+    heard.push(u.searchParams.get('text'));
+    return Response.json({audio:'SUQzBAAAAAAA'});
+  });
+  for(const section of ['falso','confronto']) {
+    const page=await request({action:'getStudyWords',vocabulary:{section}},member,'POST');
+    assert.equal(page.code,200);
+    for(const {word,spokenIt,speechToken} of page.data.items[0].clues) {
+      assert.equal(spokenIt,word);
+      const audio=await request({action:'getStudyWordAudio',vocabulary:{speechToken}},member,'POST');
+      assert.equal(audio.code,200);
+    }
+  }
+  assert.deepEqual(heard,['elevata','elevate','elevata']);
+});
+
 test("a refusal from the vocabulary service is retriable and cannot return private content", async t => {
   const query = {action:"getStudyWords", vocabulary:{section:"ch02"}};
   const replies = [401,403];

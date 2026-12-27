@@ -714,6 +714,11 @@ Opening a tile resolves that video through its existing authenticated player API
 
 ## Percorsi pubblici e materiali di studio
 
+- Usare `icons/confronta.png` solo accanto a «Confronta le frasi». Per «Leggi la frase» mantenere il libro.
+- Per il totale dell’intera banca quiz, scrivere «oltre 7.000 domande» o «nell’intera raccolta dei quiz». Evitare il totale esatto anche nei metadati pubblici. I conteggi per singola parola restano precisi. Le nuove raccolte hanno pronunce italiane incluse solo nella pagina richiesta. Per la sintesi sul dispositivo preferire voci naturali italiane e impedire l’uso della voce predefinita di un’altra lingua.
+
+- Le raccolte «falso» e «confronto» seguono gli stessi permessi delle altre lezioni. Conteggi per parola intera, al massimo una volta per domanda. Mostrare il contesto italiano e bangla, distinguere Vero e Falso anche con testo e ricordare di leggere l’intera domanda. Ricalcolare e ricontrollare gli esempi quando cambia la banca quiz.
+
 Controllare anche l’ingresso dalla copertina su PC. Uno studente con accesso valido deve poter aprire «শব্দার্থ শিখুন» da /quiz-book/studia e dal capitolo. Caricare il lessico solo all’apertura. Al cambio di account chiudere la lezione e aggiornare i comandi. Prova gratuita e QuizBank restano separati.
 
 Il percorso pubblico non richiede un ruolo. Il collegamento diretto al login apre ancora il telefono. Gli studenti con accesso attivo ricevono gli stessi significati della lampadina degli amministratori. Solo Admin e Master Admin possono richiedere l’indice video del capitolo. Il controllo server precede la lettura degli archivi. Il pulsante di un filmato nell’elenco del capitolo apre il lettore in sola visione anche quando il Master Admin potrebbe modificarlo altrove.

@@ -51,14 +51,6 @@
   const dictionaryAudioCache = new Map();
   const memoryStorage = new Map();
 
-  function italianSpeechVoice(synthesis) {
-    const voices = typeof synthesis?.getVoices === "function" ? synthesis.getVoices() : [];
-    if (!Array.isArray(voices)) return null;
-    return voices.find(voice => String(voice?.lang || "").toLocaleLowerCase("it-IT") === "it-it")
-      || voices.find(voice => String(voice?.lang || "").toLocaleLowerCase("it-IT").startsWith("it"))
-      || null;
-  }
-
   function clearItalianSpeech() {
     italianSpeechRequestId += 1;
     if (italianSpeechTimer) {
@@ -118,6 +110,7 @@
     }
     italianSpeechFocusToken = focusToken;
     const requestId = ++italianSpeechRequestId;
+    let waited = false;
 
     const speak = () => {
       italianSpeechTimer = 0;
@@ -128,8 +121,20 @@
         utterance.rate = 0.92;
         utterance.pitch = 1;
         utterance.volume = 1;
-        const voice = italianSpeechVoice(synthesis);
-        if (voice) utterance.voice = voice;
+        const voice = chooseItalianVoice(synthesis);
+        if (!voice) {
+          // Voices can arrive just after the exercise opens. The same timer is
+          // cancelled on navigation and never speaks for a superseded word.
+          if (!waited && typeof root.setTimeout === "function") {
+            waited = true;
+            italianSpeechTimer = root.setTimeout(speak, 850);
+            return;
+          }
+          completeItalianSpeech(focusToken, requestId, { resume: true });
+          return;
+        }
+        utterance.voice = voice;
+        utterance.lang = voice.lang.replace("_", "-");
         utterance.onend = () => completeItalianSpeech(focusToken, requestId, { resume: true });
         utterance.onerror = () => completeItalianSpeech(focusToken, requestId, { resume: true });
         synthesis.speak(utterance);

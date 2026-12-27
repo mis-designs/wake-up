@@ -746,6 +746,11 @@ The light library uses a desktop chapter rail or a mobile chapter sheet, a bilin
 
 ## Magic Book, capitoli e primo accesso
 
+- Usare `icons/confronta.png` solo accanto a «Confronta le frasi». Per «Leggi la frase» mantenere il libro.
+- Nelle raccolte usare il carattere Anek Bangla per il bangla, i simboli V/F TMM e i controlli illustrati di ricerca, ascolto e apertura delle frasi. Nella scheda 17 lasciare in testa il titolo bilingue con il paesaggio stradale. Mantenere allineati i cinque cartelli e le righe V/F.
+
+- In «Impara parole» → «Trucchi e Raccolte», la scheda 17 distingue ALT Polizia (posto di blocco) da ALT Stazione (casello e pedaggio). «Trucchi Falso» e «Vero Word vs Falso Word» riportano le occorrenze nella banca quiz. Ogni parola ha significato in bangla, pronuncia e frase di esempio espandibile. Il confronto resta affiancato anche su telefono.
+
 Nell’indice di Quiz Book «Impara parole» apre la scelta del capitolo. Dal capitolo e dall’argomento apre il lessico corrispondente, accanto alla lampadina. Da 960 px mostrare anche «Impara parole» e «শব্দার্থ শিখুন» su due righe. Sotto questa misura conservare l’icona con nome accessibile.
 
 La nuova pagina pubblica con accesso telefonico, guida e pacchetti è visibile a tutti, anche nella vista Android. In All Quiz gli studenti con accesso attivo, gli Admin e i Master Admin vedono le traduzioni della lampadina e l’icona di «শব্দার্থ» al suo fianco. L’indice video del capitolo resta riservato agli amministratori. Solo il Master Admin può gestire i video.

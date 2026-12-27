@@ -1412,7 +1412,7 @@ export default async function handler(req, res) {
         const bytes = Buffer.from(data.audio.replace(/^data:[^,]+,/u, ''), 'base64');
         return res.status(200).json({audio:data.audio,mimeType:detectQuizAudioMimeType(bytes,'audio/mpeg')});
       }
-      if ((section !== undefined && (typeof section !== 'string' || !/^(?:ch(?:0[1-9]|1\d|2[0-5])|indizi|simili|illustrate|schede)$/.test(section))) ||
+      if ((section !== undefined && (typeof section !== 'string' || !/^(?:ch(?:0[1-9]|1\d|2[0-5])|indizi|simili|illustrate|schede|falso|confronto)$/.test(section))) ||
           !Number.isSafeInteger(page) || page < 1 || typeof query !== 'string' || query.length > 100 || typeof illustrated !== 'boolean') {
         return res.status(400).json({error:'invalid_lesson'});
       }
@@ -1424,9 +1424,10 @@ export default async function handler(req, res) {
         const words = await bridge.forward(bridge.vocabulary, {action:'wordLessons', section, page, query, illustrated},
           AbortSignal.any([cancel.signal, AbortSignal.timeout(18000)]));
         if (section && Array.isArray(words.items)) {
-          for (const item of words.items) {
-            if (typeof item?.it !== 'string') continue;
-            const spokenIt = item.it.normalize('NFC').trim()
+          for (const item of words.items.flatMap(row => row?.clues || [row])) {
+            const phrase = item?.word || item?.it;
+            if (typeof phrase !== 'string') continue;
+            const spokenIt = phrase.normalize('NFC').trim()
               .replace(/\b(velocit|priorit|citt|visibilit|possibilit|necessit|stabilit|capacit|propriet|validit|unit|localit|facolt)a\b/giu, '$1à')
               .replace(/\bpiu\b/giu,'più').replace(/\bkm\s*\/\s*h\b/giu,'chilometri orari');
             if (!spokenIt || spokenIt.length > 180) continue;

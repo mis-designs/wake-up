@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v483-quiz-fit";
+const CACHE_NAME = "magicbook-pwa-v484-word-clues";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -178,8 +178,10 @@ const STATIC_ASSETS = [
   "/audio-player-ui.css?v=10-web-quiz-slim",
   "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=1&included=1",
   "/study-quiz.html",
-  "/study-word-reader.js?v=4-voice",
-  "/study-word-reader.css?v=3-voice",
+  "/italian-speech.js?v=1",
+  "/study-word-reader.js?v=7-confronta",
+  "/icons/confronta.png",
+  "/study-word-reader.css?v=6-confronta",
   "/icons/word-lessons-italian-audio.svg",
   "/study-quiz.css?v=66-word-entry",
   "/icons/topic-vero.webp",
@@ -215,7 +217,7 @@ const STATIC_ASSETS = [
   "/patenteContextResolverV3.js?v=4.2.0-word-senses",
   "/quizHelpRuntimeV3Loader.js?v=3.0.2-translation-integrity",
   "/quiz-help-preview.js?v=1-personal-bangla-preview-context",
-  "/magic-dictionary.js?v=1.4.2-headlight&button=wordbook-pairs",
+  "/magic-dictionary.js?v=1.4.2-headlight&button=wordbook-pairs&voice=it2",
   "/screen-protection.js?v=1.2.0-paths1",
   "/icons/no-internet.gif",
   "/icons/explain_quiz.svg",

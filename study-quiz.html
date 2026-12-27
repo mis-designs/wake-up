@@ -231,7 +231,7 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="loading-ui.css?v=4-context&paint=1" media="print" onload="this.media='all'" data-mb-css="base">
   <script src="loading-ui.js?v=2-context&paint=1" defer></script>
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="/study-word-reader.css?v=3-voice" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/study-word-reader.css?v=6-confronta" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="study-quiz.css?v=66-word-entry" media="print" onload="this.media='all'" data-mb-css="base">
   <link rel="stylesheet" href="study-topic-reader.css?v=21-soft-dock" media="print" onload="this.media='all'" data-mb-css="topic">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1" media="print" onload="this.media='all'">
@@ -448,7 +448,7 @@ return { mounted, done, problem, show };
         <button type="button" id="wlClose" class="wl-icon wl-close" aria-label="Chiudi"><img src="/icons/tmm-close.svg" alt=""></button>
       </header>
       <div class="wl-controls">
-        <label class="wl-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="wlSearch" type="search" maxlength="100" aria-label="Cerca"></label>
+        <div class="wl-find"><input id="wlSearch" type="search" maxlength="100" aria-label="Cerca" placeholder="Cerca" autocomplete="off"></div>
         <div id="wlModes"></div>
       </div>
       <p id="wlStatus" role="status"></p>
@@ -474,7 +474,8 @@ return { mounted, done, problem, show };
   </script>
   <script defer src="quizHelpRuntimeV3Loader.js?v=3.0.2-translation-integrity"></script>
   <script src="audio-focus.js?v=1-resumable-tts&effects=1"></script>
-  <script defer src="magic-dictionary.js?v=1.4.2-headlight&button=wordbook-pairs"></script>
+  <script src="/italian-speech.js?v=1"></script>
+  <script defer src="magic-dictionary.js?v=1.4.2-headlight&button=wordbook-pairs&voice=it2"></script>
   <script src="quiz-audio-identity.js?v=2"></script>
   <script src="screen-protection.js?v=1.2.0-paths1"></script>
   <script src="learning-sync.js?v=8-device-only"></script>
@@ -491,7 +492,7 @@ return { mounted, done, problem, show };
   <script src="study-topic-reader.js?v=17-preferences"></script>
   <script src="study-word-insights.js?v=4-bn"></script>
   <script src="/account-role.js?v=3-study-admin"></script>
-  <script src="/study-word-reader.js?v=4-voice"></script>
+  <script src="/study-word-reader.js?v=7-confronta"></script>
   <script src="/study-chapter-art.js?v=1"></script>
   <script src="study-chapter-index.js?v=4-groups"></script>
   <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
