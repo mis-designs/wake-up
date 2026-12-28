@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v486-word-reader";
+const CACHE_NAME = "magicbook-pwa-v487-public-cache";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -179,10 +179,11 @@ const STATIC_ASSETS = [
   "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=1&included=1&check=1",
   "/study-quiz.html",
   "/italian-speech.js?v=1",
-  "/study-word-reader.js?v=9-reader",
+  "/study-word-reader.js?v=10-sheets",
+  "/illustrated-sheets.mjs?v=1",
   "/icons/confronta.png",
   "/icons/impara-parole.png",
-  "/study-word-reader.css?v=8-reader",
+  "/study-word-reader.css?v=9-sheets",
   "/icons/word-lessons-italian-audio.svg",
   "/study-quiz.css?v=66-word-entry",
   "/icons/topic-vero.webp",
@@ -251,18 +252,24 @@ const PUBLIC_FILES = new Set(STATIC_ASSETS.filter(asset =>
 const VERSIONED_STATIC_ASSETS = new Set([...PUBLIC_FILES].filter(asset =>
   new URL(asset, self.location.origin).searchParams.has("v")));
 function bypassStorage(request) {
-  return ["no-store","no-cache","reload"].includes(request.cache) ||
-    ["Authorization","X-Quiz-Session","Range"].some(name => request.headers.has(name)) ||
+  return ["no-store","no-cache","reload","only-if-cached"].includes(request.cache) ||
+    ["Authorization","X-Quiz-Session","Range","If-Range","X-TMM-Vocabulary-Proof"].some(name => request.headers.has(name)) ||
+    /\bno-cache\b/i.test(request.headers.get("Pragma") || "") ||
     /\b(no-store|no-cache)\b/i.test(request.headers.get("Cache-Control") || "");
 }
 function reusableStaticResponse(response, asset) {
   if (response?.status !== 200 || response.redirected) return false;
   if (response.url && response.url !== new URL(asset, self.location.origin).href) return false;
   const h = response.headers;
-  return !/\b(private|no-store|no-cache)\b/i.test(h.get("Cache-Control") || "")
-    && !/(?:^|,)\s*(?:\*|authorization|cookie|x-quiz-session)\s*(?:,|$)/i.test(h.get("Vary") || "")
-    && !/^(?:text\/html|application\/(?:json|xhtml\+xml))\b/i.test(h.get("Content-Type") || "")
-    && !h.has("Content-Range") && !h.has("Set-Cookie");
+  if (/\b(private|no-store|no-cache)\b/i.test(h.get("Cache-Control") || "") ||
+      h.has("Content-Range") || h.has("Set-Cookie") ||
+      (h.get("Vary") || "").split(",").some(key => key.trim() && !/^accept-encoding$/i.test(key.trim()))) return false;
+  const type = (h.get("Content-Type") || "").split(";")[0].toLowerCase().trim();
+  const path = asset.split("?")[0];
+  if (/\.m?js$/.test(path)) return /^(text|application)\/(java|ecma)script$/.test(type);
+  if (path.endsWith(".css")) return type === "text/css";
+  if (/\.(woff2?|ttf)$/.test(path)) return /^font\/(woff2?|ttf)$/.test(type);
+  return type.startsWith("image/");
 }
 
 // The browser already loaded the no-store document. Do not fetch it again.
@@ -301,7 +308,7 @@ async function installStaticAssets() {
       } catch { /* Fetch entry files normally when migration fails. */ }
     }
     if (!ENTRY_PATHS.has(asset.split("?")[0])) return;
-    const fresh = await fetch(asset);
+    const fresh = await fetch(asset, {credentials:"omit", redirect:"error"});
     if (reusableStaticResponse(fresh, asset)) await cache.put(asset, fresh);
   };
   for (let i = 0; i < entries.length; i += 3) {
@@ -368,25 +375,33 @@ self.addEventListener("fetch", event => {
   const asset = url.pathname + url.search;
   if (!PUBLIC_FILES.has(asset) || bypassStorage(request)) return;
   event.respondWith((async () => {
-    let cache, saved;
-    try {
-      cache = await caches.open(CACHE_NAME);
-      saved = await cache.match(request);
-    } catch { /* Quota errors must not block an online load. */ }
-    const usable = reusableStaticResponse(saved,asset);
-    if (usable && VERSIONED_STATIC_ASSETS.has(asset)) return saved;
+    const versioned = VERSIONED_STATIC_ASSETS.has(asset);
+    const savedFile = async () => {
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        const saved = await cache.match(asset);
+        if (reusableStaticResponse(saved,asset)) return saved;
+      } catch { /* Quota errors must not block an online load. */ }
+    };
+    if (versioned) {
+      const copy = await savedFile();
+      if (copy) return copy;
+    }
     let response;
     try { response = await fetch(request); }
     catch (error) {
-      if (usable) return saved;
+      // Unversioned files only need a storage read when the network is down.
+      if (!versioned) {
+        const fallback = await savedFile();
+        if (fallback) return fallback;
+      }
       throw error;
     }
-    if (cache && reusableStaticResponse(response,asset)) {
-      const copy = response.clone();
-      event.waitUntil(cache.put(request,copy).catch(()=>{}));
-    } else if (cache && saved) {
-      event.waitUntil(cache.delete(request).catch(()=>{}));
-    }
+    // Keep only the public key. Request headers can contain device identifiers.
+    const copy = reusableStaticResponse(response,asset) ? response.clone() : null;
+    event.waitUntil(caches.open(CACHE_NAME).then(cache =>
+      copy ? cache.put(asset,copy) : cache.delete(asset)
+    ).catch(()=>{}));
     return response;
   })());
 });

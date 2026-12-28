@@ -54,6 +54,8 @@ design_context:
 
 # Magic Book design context
 
+Le 38 schede del docente seguono la scheda 17. Ogni testata illustra il proprio argomento e sfuma sul foglio, con testi bilingui leggibili anche a scena ferma. Mantenere l’indice consultabile sul telefono e l’originale ingrandibile.
+
 The Bengali video tutorial uses one screen-and-play symbol on the welcome page, under the login form and in the Home dock. Keep the offline-friendly short guide beside the video entry. Use Anek Bangla for topics and time stamps, highlight the current section in green, and let the list scroll below the player. On short landscape screens the list sits beside the video.
 
 The mobile shelf shows Magic Book, Quiz Book 2027 and Success Book from left to right. Use the supplied quizbookmockup.svg exported as a transparent WebP for the middle cover. Preserve its perspective and guide the user with one hand at a time.

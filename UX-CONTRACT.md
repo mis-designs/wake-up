@@ -1,5 +1,7 @@
 # Magic Book learning insights UX contract
 
+In «Impara parole» la miniatura apre il lettore sulla scheda selezionata. Verificare indice, ricerca, scorrimento, tastiera, pausa e movimento ridotto. Le pagine complete restano disponibili da «Originale». Chiudere il lettore al cambio di sessione e non conservare le risposte nella cache pubblica.
+
 The web Home header reads Magic Patente. Opening a book replaces that title with Magic Book or Quiz Book. Returning to the shelf restores Magic Patente.
 
 The public tutorial is available before and after sign-in. Only an explicit tap opens YouTube. Share the API for the document lifetime and keep one privacy-enhanced embed per open dialog. Chapter selections seek within that player. Pause on backgrounding, destroy on dismissal or navigation and retry a failed load only on request. On failure, also offer a link to the same timestamp on YouTube. Tutorial playback has no effect on course history or access.

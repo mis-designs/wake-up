@@ -1,3 +1,6 @@
+@font-face{font-family:TmmSheetExo;src:url('/assets/fonts/exo2/exo2.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:TmmSheetBn;src:url('/assets/fonts/anek-bangla/bengali-600.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:TmmSheetBrand;src:url('/assets/fonts/norwester/norwester.woff') format('woff');font-display:swap}
 #wordLessons [hidden] { display:none!important }
 #wordLessons, #wlViewer { border:0; padding:0; color:#132e2b; color-scheme:light; font-family:var(--font-ui) }
 #wordLessons::backdrop, #wlViewer::backdrop { background:rgb(8 35 33 / .55); backdrop-filter:blur(7px) }

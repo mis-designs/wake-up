@@ -21,6 +21,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
     const b = node('button', text, cls); b.type = 'button'; b.addEventListener('click', fn); return b;
   }
   function stop() {
+    closeSheets();
     clearTimeout(debounce); controller?.abort(); controller = null;
     pronunciation.stop();
   }
@@ -99,6 +100,59 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
     el('wlStatus').textContent = list.length ? list.length + (extras ? ' raccolte' : ' capitoli') : 'Nessun titolo trovato.';
   }
   // This artwork also supplies the still image for the printable sheet.
+  let sheetSession;
+  function closeSheets() {
+    sheetSession?.abort();
+    sheetSession = null;
+  }
+
+  async function browseSheets(item, fallback) {
+    closeSheets();
+    pronunciation.stop();
+    const session = new AbortController();
+    sheetSession = session;
+    const status = el('wlStatus');
+    const before = status.textContent;
+    const loaded = response;
+    const fetchSheet = async (sheet, cancel = session.signal) => {
+      if (session.signal.aborted || cancel.aborted) throw Error('closed');
+      const original = loaded?.media?.['guida-'+sheet];
+      if (original) return {original};
+      const read = new AbortController();
+      const abort = () => read.abort();
+      cancel.addEventListener('abort',abort,{once:true});
+      const deadline = setTimeout(abort,22000);
+      try {
+        const res = await request({section:'schede',sheet},read.signal);
+        if (cancel.aborted || session.signal.aborted || !dialog.open) throw Error('closed');
+        if (res.status===401 || res.status===403) {
+          closeReader(); onDenied(res.status);
+          throw Error('denied');
+        }
+        if (!res.ok) throw Error('unavailable');
+        return await res.json();
+      } finally {
+        clearTimeout(deadline);
+        cancel.removeEventListener('abort',abort);
+      }
+    };
+    status.textContent = 'Apro la scheda…';
+    session.signal.addEventListener('abort',()=>{ status.textContent = before; },{once:true});
+    try {
+      const [{openSheets},data] = await Promise.all([
+        import('/illustrated-sheets.mjs?v=1'),fetchSheet('book')
+      ]);
+      if (session.signal.aborted || !dialog.open) return;
+      status.textContent = before;
+      openSheets({data,first:item.page,showWordDawn,fetchSheet,close:closeSheets,signal:session.signal});
+    } catch {
+      if (session.signal.aborted || !dialog.open) return;
+      closeSheets();
+      status.textContent = 'Aperta la pagina originale. Tocca di nuovo per riprovare.';
+      fallback();
+    }
+  }
+
   function showWordDawn(paper, owner) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scenery = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 450 258" preserveAspectRatio="none">
@@ -252,7 +306,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
 
   function photo(sources, item) {
     const im = node('img'); let index = 0;
-    const btn = button('', () => {
+    const openPhoto = () => {
       el('wlPhoto').src = im.currentSrc || im.src;
       el('wlPhoto').alt = item.it;
       el('wlCaption').textContent = item.it;
@@ -262,8 +316,10 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
       viewer.classList.toggle('wl-dawn',illustrated);
       viewer.showModal();
       if (illustrated) showWordDawn(el('wlPhoto').parentElement, viewer);
-    }, 'wl-thumb');
-    btn.setAttribute('aria-label','Ingrandisci '+item.it);
+    };
+    const sheet = section?.id==='schede' && Number.isInteger(item.page) && !item.upload;
+    const btn = button('', sheet ? () => browseSheets(item,openPhoto) : openPhoto, 'wl-thumb');
+    btn.setAttribute('aria-label',sheet ? 'Sfoglia dalla scheda '+item.page+' · '+item.it : 'Ingrandisci '+item.it);
     im.onerror = () => { if (++index < sources.length) im.src = sources[index]; else btn.remove(); };
     im.src = sources[0]; im.alt = ''; btn.append(im);
     return btn;
@@ -397,7 +453,7 @@ window.createStudyWordReader = function createStudyWordReader(request, onDenied,
     const start = (data.page - 1) * 12 + 1;
     const range = data.total > data.items.length ? start + '–' + (start + data.items.length - 1) + ' di ' : '';
     el('wlStatus').textContent = data.total ? (section.id==='indizi' ? 'Parole nell’intera raccolta dei quiz. Leggi sempre la frase completa.' :
-      section.id==='schede' ? 'Tocca una scheda per ingrandirla.' : range + data.total+(data.total===1 ? ' voce' : ' voci')) : 'Nessuna parola trovata. Provi con una forma più breve.';
+      section.id==='schede' ? 'Tocca una scheda per sfogliare la raccolta.' : range + data.total+(data.total===1 ? ' voce' : ' voci')) : 'Nessuna parola trovata. Provi con una forma più breve.';
     if (data.total && ['falso','confronto'].includes(section.id)) {
       results.className = 'wl-clues';
       readingHint(el('wlStatus'));

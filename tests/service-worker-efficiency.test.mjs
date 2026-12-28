@@ -11,7 +11,13 @@ function harness({ cacheBroken = false, network } = {}) {
   const handlers = new Map();
   const requests = [];
   const keyOf = input => new URL(typeof input === "string" ? input : input.url, origin).href;
-  const fresh = text => new Response(text, { headers: { "Cache-Control": "public, max-age=0" } });
+  const reads = [], writes = [];
+  const fresh = text => {
+    const path = text.split("?")[0];
+    const type = /\.m?js$/.test(path) ? "text/javascript" : /\.css$/.test(path) ? "text/css" :
+      /\.(ttf|woff2?)$/.test(path) ? "font/woff2" : "image/png";
+    return new Response(text, { headers: { "Cache-Control": "public, max-age=0", "Content-Type": type } });
+  };
   const fetch = async input => {
     requests.push(keyOf(input));
     return network ? network(input) : fresh(`network:${keyOf(input)}`);
@@ -29,8 +35,8 @@ function harness({ cacheBroken = false, network } = {}) {
       return {
         async keys() { return [...store.keys()].map(url=>new Request(url)); },
         async delete(input) { return store.delete(keyOf(input)); },
-        async match(input) { return store.get(keyOf(input))?.clone(); },
-        async put(input, response) { store.set(keyOf(input), response.clone()); },
+        async match(input) { reads.push(input); return store.get(keyOf(input))?.clone(); },
+        async put(input, response) { writes.push(input); store.set(keyOf(input), response.clone()); },
         async add(input) { store.set(keyOf(input), await fetch(input)); }
       };
     }
@@ -53,7 +59,7 @@ function harness({ cacheBroken = false, network } = {}) {
     handlers.get(type)({ waitUntil: p => waits.push(p) });
     await Promise.all(waits);
   }
-  return { stores, requests, caches, fresh, dispatch, lifecycle,
+  return { stores, requests, reads, writes, caches, fresh, dispatch, lifecycle,
     name: vm.runInContext("CACHE_NAME", context),
     versioned: [...vm.runInContext("VERSIONED_STATIC_ASSETS", context)],
     entry: [...vm.runInContext("ENTRY_PATHS", context)],
@@ -153,12 +159,40 @@ test("only reusable public responses can enter storage during install or runtime
     {"Cache-Control":"private"}, {"Cache-Control":"no-store"}, {"Cache-Control":"no-cache"},
     {"Vary":"Accept-Encoding, Cookie"}, {"Vary":"Authorization"}, {"Content-Type":"text/html; charset=utf-8"}
   ]){
-    const h=harness({network:()=>new Response("restricted",{headers})});
+    const h=harness({network:input=>new Response("restricted",{headers:{
+      "Content-Type":String(input.url || input).includes(".css") ? "text/css" : "text/javascript", ...headers
+    }})});
     await h.lifecycle("install");
     const file=h.versioned[0];
     await h.dispatch(file);await h.dispatch(file);
     assert.equal(h.requests.length,h.entry.length+2);
     assert.equal(h.stores.get(h.name).size,0);
+  }
+});
+
+test("online unversioned images make no cache reads, use bare storage keys and recover offline", async () => {
+  let online = true;
+  const h = harness({network:() => {
+    if (!online) throw Error("offline");
+    return new Response("logo", {headers:{"Content-Type":"image/png"}});
+  }});
+  const file = "/icons/video-upload.png";
+  await h.dispatch(file,{headers:new Headers({"X-Device-Id":"local-test"})});
+  assert.deepEqual(h.writes,[file]);
+  assert.equal(h.reads.length,0);
+  online = false;
+  assert.equal(await (await h.dispatch(file)).text(),"logo");
+  assert.deepEqual(h.reads,[file]);
+});
+
+test("wrong file types, varying user headers and explicit revalidation cannot reuse a stored script", async () => {
+  for (const headers of [{"Content-Type":"image/png"},{"Content-Type":"text/javascript","Vary":"X-Device-Id"}]) {
+    const h=harness({network:()=>new Response("ignore",{headers})});
+    const script=h.versioned.find(url=>url.startsWith("/learning-sync.js?"));
+    await h.dispatch(script); await h.dispatch(script);
+    assert.equal(h.requests.length,2);
+    assert.equal(h.stores.get(h.name).size,0);
+    assert.equal(await h.dispatch(script,{headers:new Headers({Pragma:"no-cache"})}),undefined);
   }
 });
 

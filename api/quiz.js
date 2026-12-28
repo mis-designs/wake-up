@@ -1427,7 +1427,7 @@ export default async function handler(req, res) {
       if (!vocabulary || typeof vocabulary !== 'object' || Array.isArray(vocabulary)) {
         return res.status(400).json({error:'invalid_lesson'});
       }
-      const {section, page = 1, query = '', illustrated = false, speechToken} = vocabulary;
+      const {section, page = 1, query = '', illustrated = false, speechToken, sheet} = vocabulary;
       if (action === 'getStudyWordAudio') {
         if (typeof speechToken !== 'string') return res.status(400).json({error:'invalid_study_word'});
         // The catalogue can open before any quiz is issued. Authorize only a
@@ -1445,12 +1445,16 @@ export default async function handler(req, res) {
           !Number.isSafeInteger(page) || page < 1 || typeof query !== 'string' || query.length > 100 || typeof illustrated !== 'boolean') {
         return res.status(400).json({error:'invalid_lesson'});
       }
+      if (sheet !== undefined && (section !== 'schede' ||
+          (sheet !== 'book' && (!Number.isSafeInteger(sheet) || sheet < 1 || sheet > 38)))) {
+        return res.status(400).json({error:'invalid_lesson'});
+      }
       const bridge = require('../lib/classroom-bridge.cjs');
       const cancel = new AbortController();
       const close = () => { if (!res.writableEnded) cancel.abort(); };
       res.once?.('close', close);
       try {
-        const words = await bridge.forward(bridge.vocabulary, {action:'wordLessons', section, page, query, illustrated},
+        const words = await bridge.forward(bridge.vocabulary, {action:'wordLessons', section, page, query, illustrated, sheet},
           AbortSignal.any([cancel.signal, AbortSignal.timeout(18000)]));
         if (section && Array.isArray(words.items)) {
           for (const item of words.items.flatMap(row => row?.clues || [row])) {

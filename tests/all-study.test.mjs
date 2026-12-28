@@ -177,6 +177,28 @@ test("a refusal from the vocabulary service is retriable and cannot return priva
   }
 });
 
+test("illustrated sheets require a signed-in member and valid sheet selection", async t => {
+  const open = (sheet, section = "schede", auth = token("user")) =>
+    request({action:"getStudyWords", vocabulary:{section,sheet}}, auth, "POST");
+  const reads = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://www.tmmbooks.eu/api/admin");
+    const body = JSON.parse(options.body);
+    assert.equal(body.section, "schede");
+    const verified = await request({action:"verifyVocabularyRequest", entryId:createHash("sha256").update(options.body).digest("hex"),
+      questionId:new Headers(options.headers).get("X-TMM-Vocabulary-Proof")}, "", "POST");
+    assert.equal(verified.data.verified, true);
+    reads.push(body.sheet);
+    return Response.json({sheets:[]});
+  });
+  assert.equal((await open("book","schede","")).code,401);
+  assert.equal((await open("book","schede",token("guest"))).code,403);
+  assert.equal((await open("book","ch01")).code,400);
+  for (const sheet of [0,39,0.5,"1",null]) assert.equal((await open(sheet)).code,400);
+  for (const sheet of ["book",38]) assert.equal((await open(sheet)).code,200);
+  assert.deepEqual(reads,["book",38]);
+});
+
 test("study vocabulary is available to signed-in students and administrators on their own device", async t => {
   const html = readFileSync(new URL("../study-quiz.html", import.meta.url), "utf8");
   assert.match(html, /<button[^>]+data-open-study-words="capitoli"/);
