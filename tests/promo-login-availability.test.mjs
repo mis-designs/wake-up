@@ -23,6 +23,6 @@ test("disabled promo access does not initialize or request campaign status", () 
 
 test("the disabled promo release uses matching cache-busted assets", () => {
   assert.match(page, /script\.js\?v=20261221-private/u);
-  assert.match(worker, /CACHE_NAME = "magicbook-pwa-v489-episodes"/u);
+  assert.match(worker, /CACHE_NAME = "magicbook-pwa-v490-jumps"/u);
   assert.match(worker, /script\.js\?v=20261221-private/u);
 });

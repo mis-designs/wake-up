@@ -714,6 +714,8 @@ Nel menu All Quiz ogni capitolo usa la propria immagine. Tutto il capitolo e i s
 In the All Quiz study reader, the lamp opens Parole ricorrenti for the current chapter or topic on phone and desktop. Use the actual figure silhouette, the bilingual section heading, the exclusive-verdict clue, whole-word counts, the existing verdict icons, an expandable search and the bottom close control.
 ## Video nelle card di Studia quiz
 
+I salti di dieci secondi nel lettore condiviso usano i disegni originali 10_second_back.png e 10_second_forward.png. Le doppie frecce restano verde scuro accanto a Play e bianche sui comandi in sovrimpressione a schermo intero.
+
 Nel capitolo 1, le intestazioni raggruppano le card direttamente nella griglia. Un tocco sull’argomento apre le domande. Il master verificato apre l’editor video dalla card e sceglie archivio o dispositivo, intervallo e audio. Per i video in archivio ritrova l’intervallo in «Modifica spezzone». Lo studente riceve solo il taglio confermato quando apre «Guarda video».
 
 ## Foto degli argomenti

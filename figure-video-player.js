@@ -8,9 +8,6 @@
    return{phone:stored.phone||localStorage.getItem('phone')||'',deviceId:stored.deviceId||localStorage.getItem('deviceId')||'',accessToken:localStorage.getItem('accessToken')||stored.accessToken||''};
   }catch{return{};}
  }
- function hasStudyPlayer() {
-  return Boolean(root.AccountRole?.status(credentials(false).accessToken)?.studyPrincipal);
- }
  async function lookupOnce(figure,options,signal,force=false,cutId){
   const auth=credentials(options.allBooks);
   const endpoint=(options.allBooks?'/api/quiz':location.pathname.includes('quizbank')?'/api/quizbank':'/api/quiz')+languageQuery(options);
@@ -145,7 +142,7 @@
     if (document.fullscreenElement === video) void document.exitFullscreen().catch(() => {});
     if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
   });
-  const enhanced = !options.allBooks && hasStudyPlayer();
+  const enhanced = !options.allBooks;
   if (!enhanced) {
     video.setAttribute('controlslist','nodownload');
     video.removeAttribute('disablepictureinpicture');
@@ -157,7 +154,7 @@
   if (enhanced) {
     dialog.classList.add('mb-film-opening');
     s.media = new AbortController();
-    import('/study-media.mjs?v=2').then(player => player.mount(video,s.media.signal)).catch(() => dialog.classList.remove('mb-film-opening'));
+    import('/study-media.mjs?v=3').then(player => player.mount(video,s.media.signal)).catch(() => dialog.classList.remove('mb-film-opening'));
   }
   exit.onclick=()=>close();
   async function start(result) {
@@ -249,5 +246,5 @@
    if(event.key?.startsWith('magicbook-video-progress-v1:episodes.'))return;
    cache.clear();close();
  });
- root.MagicFigureVideo=Object.freeze({hasStudyPlayer,attach,observeFigure,close,invalidate:()=>cache.clear(),ownsHistory:()=>Boolean(active||returning)});
+ root.MagicFigureVideo=Object.freeze({attach,observeFigure,close,invalidate:()=>cache.clear(),ownsHistory:()=>Boolean(active||returning)});
 })(window);

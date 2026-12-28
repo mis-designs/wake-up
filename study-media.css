@@ -83,9 +83,13 @@
   display:grid; place-items:center; position:relative; margin:0; padding:0; width:44px; height:44px;
   min-width:0; min-height:0; color:inherit; border:0; border-radius:50%; cursor:pointer;
   background:transparent; box-shadow:none; transform:none; transition:background .15s;
+  -webkit-tap-highlight-color:transparent;
 }
 :is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key][hidden] { display:none }
-:is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key]:not([data-key=play]):is(:active,:hover) { background:#7ab9a537 }
+:is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key]:not([data-key=play]):active { background:#7ab9a537 }
+@media (hover:hover) {
+  :is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key]:not([data-key=play]):hover { background:#7ab9a537 }
+}
 .mb-cinema button svg { width:23px; height:23px; position:relative; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
 :is(.fvp-card,.quiz-video-dialog) .mb-cinema button[data-key=play] { width:60px; height:60px; color:white; filter:drop-shadow(0 4px 5px #084e3c2a) }
 .mb-cinema [data-key=play]::before {
@@ -95,6 +99,10 @@
 }
 .mb-cinema [data-icon=play] svg { fill:currentColor; width:24px }
 .mb-cinema [data-icon=pause] svg { stroke-width:3.4 }
+.mb-cinema .mb-film-keys button[data-key] > img {
+  display:block; width:36px; height:36px; object-fit:contain; pointer-events:none;
+}
+.mb-cinema:fullscreen .mb-film-keys button[data-key] > img { filter:brightness(0) invert(1) }
 .mb-cinema :is([data-key=back],[data-key=skip]) svg { width:34px; height:34px; stroke-width:2 }
 .mb-cinema [data-key=skip] svg path { transform:scaleX(-1); transform-origin:center }
 .mb-cinema button svg text { fill:currentColor; stroke:none; font:750 11.5px Inter,sans-serif; letter-spacing:-.04em }

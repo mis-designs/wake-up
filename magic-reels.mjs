@@ -1,4 +1,4 @@
-import { mount as mountPlayer, formatFilmTime } from './study-media.mjs?v=2';
+import { mount as mountPlayer, formatFilmTime } from './study-media.mjs?v=3';
 
 const glyphs={
  search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',

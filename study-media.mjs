@@ -4,13 +4,17 @@ function layout() {
   if (!stylesheet) stylesheet = new Promise((resolve, reject) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/study-media.css?v=2';
+    link.href = '/study-media.css?v=3';
     link.onload = resolve;
     link.onerror = () => { link.remove(); stylesheet = null; reject(new Error('media_styles')); };
     document.head.append(link);
   });
   return stylesheet;
 }
+const jumpArt = {
+  back: '/icons/10_second_back.webp?v=760e94adcb60',
+  skip: '/icons/10_second_forward.webp?v=eb7f5420a885'
+};
 const glyphs = {
   play:'M7 4v16l13-8z', pause:'M8 5v14M16 5v14',
   muted:'M11 4 5 9H2v6h3l6 5zM16 9l6 6M22 9l-6 6',
@@ -69,9 +73,21 @@ export async function mount(video, signal) {
       if (!jump) continue;
       button.title = direction + ' di ' + jump + ' secondi';
       button.setAttribute('aria-label', button.title);
-      button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 32 32">
+      const fallback = `<svg aria-hidden="true" viewBox="0 0 32 32">
         <path d="M10 7a11.8 11.8 0 1 1-5.6 8M10.8 1.8 10 7l5.3 1.1"/>
         <text x="16" y="21.4" text-anchor="middle">${jump}</text></svg>`;
+      if (jump !== 10) {
+        button.innerHTML = fallback;
+        continue;
+      }
+      const image = new Image(36, 36);
+      image.alt = '';
+      image.draggable = false;
+      image.onerror = () => {
+        if (image.parentNode === button && !signal.aborted) button.innerHTML = fallback;
+      };
+      button.replaceChildren(image);
+      image.src = jumpArt[name];
     }
   }
   const icon = (button, glyph, label) => {

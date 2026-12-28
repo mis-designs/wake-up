@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v489-episodes";
+const CACHE_NAME = "magicbook-pwa-v490-jumps";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -21,7 +21,7 @@ const STATIC_ASSETS = [
   "/icons/figure-video-thinking.png",
   "/icons/figure-video-meaning.svg",
   "/icons/topic-selected.svg",
-  "/figure-video-player.js?v=10-episodes",
+  "/figure-video-player.js?v=11-jumps",
   "/video-cut-playback.mjs?v=1",
   "/figure-video-player.css?v=7-film",
   "/account-role.js?v=3-study-admin",
@@ -31,7 +31,7 @@ const STATIC_ASSETS = [
   "/quiz-video-thumbnail.js?v=1",
   "/tmm-controls.css?v=1",
   "/tmm-controls.js?v=1",
-  "/quiz-video.js?v=25-episodes",
+  "/quiz-video.js?v=26-jumps",
   "/video-episodes.mjs?v=1",
   "/classroom-scene-editor.js?v=7-figures",
   "/video-gallery.js?v=10-episodes",

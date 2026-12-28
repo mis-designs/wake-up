@@ -758,3 +758,9 @@ Ogni risposta confermata in modalità immediata mostra un esito testuale e la so
 ## Lettura delle correzioni, 23 dicembre 2026
 
 Il riepilogo conserva un contrasto di almeno 4,5 a 1 per domande, risposte, stati, punteggi e comandi in modalità chiara, scura e di sistema, anche se il tema cambia durante la lettura. Per una domanda saltata, la scheda indica la soluzione solo se è disponibile.
+
+## Salti del lettore video
+
+Su Magic Patente chi può già vedere un video del quiz, di un cartello o di un argomento usa gli stessi comandi di riproduzione, indipendentemente dal ruolo. La gestione dei video e l'accesso a Magic Reels seguono i permessi esistenti.
+
+Da 20 secondi in su, le doppie frecce originali indicano 10 secondi indietro a sinistra e avanti a destra. Da 10 a meno di 20 secondi il salto è di 5 secondi, sotto i 10 i due comandi sono nascosti. I tasti mantengono un'area di 44 × 44 pixel e un nome accessibile anche se l'immagine manca.
