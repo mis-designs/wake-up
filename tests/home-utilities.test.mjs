@@ -38,6 +38,20 @@ test('footer groups original labelled controls in one responsive in-flow capsule
   assert.match(css, /focus-visible/);
   assert.match(css, /\.member-products \{ color: LinkText; \}/);
 });
+test('desktop Home gives the centered dock its full role width, including the tutorial', () => {
+  const library = read('home-library-preview.css');
+  const tutorial = read('video-tutorial.css');
+  const home = read('home-offers.css');
+  assert.match(library, /#home \.member-footer\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  assert.doesNotMatch(library, /#home \.member-utilities\s*\{[^}]*grid-area:/);
+  assert.match(home, /\.member-utilities \{[^}]*width: min\(100%, 420px\)/);
+  assert.match(home, /\.member-utilities:has\([^{]+\{[^}]*width: min\(100%, 500px\)/);
+  assert.doesNotMatch(tutorial, /@media [^{]*min-width: 821px[^{]*\{\s*#home \.member-utilities/);
+  for (const url of ['/home-library-preview.css?v=16-book-taps&tools=3','/video-tutorial.css?v=2']) {
+    assert.ok(read('index.html').includes(url));
+    assert.ok(read('service-worker.js').includes(url));
+  }
+});
 test('Home distributes spare height without fixing or clipping the document', () => {
   const css = read('home-offers.css');
   assert.match(css, /min-height: calc\(100svh - var\(--member-header-height\)\)/);

@@ -71,7 +71,7 @@ test("the app marker precedes styles; only named route variants may follow the t
     // The tutorial stylesheet is present once for each lazy entry, outside the live quiz.
     if (page === "index.html") {
       for (const part of ["welcome", "home"]) {
-        assert.ok(html.includes(`<template data-part-style="${part}"><link rel="stylesheet" href="/video-tutorial.css?v=1"></template>`));
+        assert.ok(html.includes(`<template data-part-style="${part}"><link rel="stylesheet" href="/video-tutorial.css?v=2"></template>`));
         routeStyles[page].push("/video-tutorial.css");
       }
     }

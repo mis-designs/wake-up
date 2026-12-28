@@ -23,6 +23,8 @@
     video_upload_not_received: 'Il video non è arrivato nell’archivio. Dopo aver corretto il problema, premi Riprova caricamento.',
     video_file_invalid: 'Il file ricevuto non è un MP4 valido. Scegli un altro video.',
     video_size_invalid: 'Scegli un video MP4 fino a 128 MB.', video_mp4_required: 'Scegli un video in formato MP4.',
+    video_series_size: 'Scegli un video MP4 fino a 512 MB.',
+    video_series_invalid: 'Controlla il titolo e gli orari delle parti prima di salvare.',
     video_unreadable: 'Il video non si apre oppure supera 10 minuti. Prova un MP4 compatibile.',
     video_already_exists: 'Un video è già stato salvato per questa domanda. Riapri per visualizzarlo.',
     theory_storage_not_configured: 'Configura l’archivio privato dei video teoria nel progetto per abilitare i caricamenti.',
@@ -92,7 +94,7 @@
   }
   function close({ restoreFocus = true, fromHistory = false } = {}) {
     const state = active; if (!state) return;
-    active = null; state.thumbnailPicker?.destroy(); state.controller.abort(); state.video.pause(); state.video.removeAttribute('src'); state.video.load();
+    active = null; state.preparation?.abort(); state.episodeView?.abort(); state.thumbnailPicker?.destroy(); state.controller.abort(); state.video.pause(); state.video.removeAttribute('src'); state.video.load();
     for (const url of state.urls) URL.revokeObjectURL(url);
     if (state.audioToken) void root.MagicAudioFocus?.completeTransient(state.audioToken, { resume: false });
     state.unmount?.({ restoreFocus });
@@ -122,7 +124,7 @@
       const xhr = new XMLHttpRequest();
       const abort = () => xhr.abort();
       const finish = error => { signal.removeEventListener('abort', abort); error ? reject(error) : resolve(); };
-      xhr.open('PUT', url); xhr.timeout = 10 * 60 * 1000; xhr.setRequestHeader('Content-Type', 'video/mp4');
+      xhr.open('PUT', url); xhr.timeout = (blob.size > 128*1024*1024 ? 40 : 10) * 60 * 1000; xhr.setRequestHeader('Content-Type', 'video/mp4');
       xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress(Math.round(100 * event.loaded / event.total)); };
       xhr.onload = () => finish(xhr.status >= 200 && xhr.status < 300 ? null : new Error(xhr.status === 403 ? 'video_upload_denied' : 'video_upload_failed'));
       xhr.onerror = () => finish(new Error('video_upload_failed'));
@@ -171,7 +173,7 @@
     active = state;
     history.pushState({ ...(history.state || {}), quizVideo: state.historyId }, '');
     state.unmount = root.MagicBookPopup.mount(overlay, { returnFocus: binding.button, bodyClass: 'quiz-video-open', onDismiss: () => close(), initialFocus: exit,
-      focusable: () => dialog.querySelectorAll('button, input, select:not([inert]), summary, video') });
+      focusable: () => dialog.querySelectorAll('button, input, select:not([inert]), textarea, summary, video') });
     video.addEventListener('play', () => stopForPlayback(state));
     video.addEventListener('error', () => { cache.delete(cacheKey(binding)); report(state, 'Video non disponibile. Chiudi e riapri per riprovare.'); });
     try {
@@ -253,8 +255,69 @@
       report(state,'Spezzone non disponibile. Chiudi e riapri per riprovare.');
     }
   }
+  // Match the server's quiz and figure policy. Protected classroom clips have their own format.
+  function supportsLessons({options}){
+    return !options.theoryVideo && !options.topicVideo;
+  }
+  function episodeTitle(state, fileName) {
+    const caption=state.binding.options.question.question;
+    if(caption)return caption.length>90?caption.slice(0,89).trimEnd()+'…':caption;
+    const cleaned=(fileName||'').replace(/\.mp4$/i,'').replace(/[_-]+/g,' ').trim();
+    return cleaned;
+  }
+  async function showEpisodes(state,result) {
+    const controller=state.episodeView=new AbortController();
+    const host=node('div');
+    state.status.before(host);
+    controller.signal.addEventListener('abort',()=>host.remove(),{once:true});
+    try {
+      const module=await import('/video-episodes.mjs?v=1');
+      if (controller.signal.aborted || active!==state) return;
+      await module.mountPlayer({video:state.video,container:host,series:result.series,
+        duration:result.duration,preview:state.binding.options.gallery===true,signal:controller.signal});
+    } catch {
+      if(!controller.signal.aborted)report(state,'Indice non disponibile. Puoi guardare il video intero.');
+    }
+  }
+  async function manageEpisodes(state,previous) {
+    state.episodeView?.abort();
+    const {video,controls,binding}=state;
+    video.pause();
+    const host=node('div'),actions=node('div','','quiz-video-actions');
+    const cancel=node('button','Annulla'),save=node('button','Salva parti','quiz-video-save');
+    save.disabled=true;
+    actions.append(save,cancel);controls.replaceChildren(host,actions);
+    cancel.onclick=()=>renderVideoState(state,previous);
+    report(state,'Modifica parti e argomenti senza caricare di nuovo il video.');
+    try{
+      const module=await import('/video-episodes.mjs?v=1');
+      if(active!==state || !host.isConnected)return;
+      const editor=module.editor({host,video,duration:previous.duration,
+        required:previous.duration>600,
+        defaultTitle:episodeTitle(state,previous.fileName),initial:previous.series,split:true,
+        onChange(valid,count){
+          save.textContent=count?'Salva indice':'Torna al video unico';
+          save.disabled=!valid || (!count&&!previous.series);
+        }});
+      save.onclick=async()=>{
+        try{
+          const series=editor.read();
+          video.pause();editor.disable(true);cancel.disabled=save.disabled=true;
+          report(state,'Salvataggio delle parti…');
+          const result=await request(binding,'saveVideoSeries',{expectedRevision:previous.revision,series},state.controller.signal);
+          if(!result.saved)throw Error('video_storage_unavailable');
+          renderVideoState(state,result,'Modifiche salvate.');
+        }catch(error){
+          cache.delete(cacheKey(binding));
+          report(state,failMessage(error));editor.disable(false);cancel.disabled=false;save.disabled=error.message==='video_changed';
+        }
+      };
+    }catch{report(state,'Editor non disponibile. Riapri il video per riprovare.')}
+  }
+
   function renderVideoState(state, result, message) {
     if (active !== state) return;
+    state.episodeView?.abort();
     if (state.binding.options.figureVideo && (result.saved || result.removed)) root.MagicFigureVideo?.invalidate?.();
     state.playback?.abort();
     state.preparation?.abort(); state.preparation = null; state.thumbnailPicker?.destroy(); state.thumbnailPicker = null;
@@ -275,7 +338,7 @@
           const url = URL.createObjectURL(blob); state.urls.push(url); state.video.src = url;
         }).catch(() => { if (active === state && state.renderId === render) report(state,'Impossibile aprire il filmato. Chiudi e riapri per riprovare.'); });
     } else if (result.available) { state.video.src = result.url; if (result.thumbnail?.url) state.video.poster = result.thumbnail.url; }
-    report(state, message || (result.available ? 'Premi play per ascoltare la spiegazione.' : (state.binding.options.figureVideo ? 'Nessun video disponibile per questa figura.' : (state.binding.options.theoryVideo ? 'Nessun video caricato per questo argomento.' : 'Nessun video disponibile per questa domanda.'))));
+    report(state, message || (result.available ? (result.series?'':'Premi play per ascoltare la spiegazione.') : (state.binding.options.figureVideo ? 'Nessun video disponibile per questa figura.' : (state.binding.options.theoryVideo ? 'Nessun video caricato per questo argomento.' : 'Nessun video disponibile per questa domanda.'))));
     if (!result.available) state.dialog.classList.remove('mb-film-opening');
     if (result.available && !state.enhanced && state.enhancedPlayer) {
       state.enhanced = true;
@@ -299,6 +362,7 @@
       watch.onclick = () => { watch.remove(); void playTopicCut(state,result); };
       state.controls.append(watch);
     }
+    if (result.available && result.series) void showEpisodes(state,result);
     if (!admin(state.binding) || state.binding.options.isPresenting?.()) return;
     if (result.cleanupPending) {
       const cleanup = node('button', 'Completa rimozione', 'quiz-video-save');
@@ -321,6 +385,11 @@
       remove.onclick = () => removeVideo(state, result);
       const cover = node('button', result.thumbnail ? 'Modifica copertina' : 'Carica copertina');
       cover.onclick = () => thumbnailForm(state, result);
+      if (supportsLessons(state.binding) && !result.cut && result.available && result.duration>=10) {
+        const parts=node('button',result.series?'Modifica indice':'Parti e argomenti','quiz-video-save');
+        parts.onclick=()=>void manageEpisodes(state,result);
+        actions.append(parts);
+      }
       actions.append(replace);if(!isTopic && !state.binding.options.figureVideo && !state.binding.options.theoryVideo)actions.append(cover);actions.append(remove); state.controls.append(actions);
     } else if (isTopic) {void topicEditor(state,result);}
     else uploadForm(state, result);
@@ -359,6 +428,7 @@
   }
 
   async function topicEditor(state, previous) {
+    state.episodeView?.abort();
     state.playback?.abort();
     state.preparation?.abort();
     const controller = new AbortController();
@@ -421,6 +491,7 @@
     }
   }
   function removeVideo(state, previous) {
+    state.episodeView?.abort();
     state.playback?.abort();
     state.video.pause(); state.controls.replaceChildren();
     const box = node('div', '', 'quiz-video-confirm');
@@ -454,6 +525,7 @@
   }
 
   function thumbnailForm(state, previous, initial = null, message = '') {
+    state.episodeView?.abort();
     state.thumbnailPicker?.destroy(); state.controls.replaceChildren(); state.video.pause(); state.video.hidden = true;
     if (initial) cache.delete(cacheKey(state.binding));
     let busy = false, submitted = Boolean(initial), removing = false, operationId = crypto.randomUUID();
@@ -486,6 +558,10 @@
   }
 
   function uploadForm(state, previous) {
+    state.episodeView?.abort();
+    const lessons=supportsLessons(state.binding);
+    const episodeHost=node('div');
+    let editor,validIndex=true,series;
     state.renderId = null;
     const { dialog, binding, controller, video } = state;
     state.thumbnailPicker?.destroy();
@@ -501,9 +577,10 @@
     const cancel = node('button', 'Annulla'); cancel.type = 'button'; cancel.onclick = () => renderVideoState(state, previous);
     actions.append(save); if (replacing) actions.append(cancel);
     let prepared, file, busy = false, transfer = null, preferRelay = false;
-    const coverPicker = (binding.options.figureVideo || binding.options.theoryVideo) ? {element:node('span'),selection:null,busy:false,invalid:false,setDisabled(){},destroy(){}} : root.QuizVideoThumbnail.create({ signal: controller.signal, currentUrl: previous.thumbnail?.url || '', onChange: () => { save.disabled = busy || !prepared || Boolean(state.thumbnailPicker?.busy || state.thumbnailPicker?.invalid); } });
+    const coverPicker = (binding.options.figureVideo || binding.options.theoryVideo) ? {element:node('span'),selection:null,busy:false,invalid:false,setDisabled(){},destroy(){}} : root.QuizVideoThumbnail.create({ signal: controller.signal, currentUrl: previous.thumbnail?.url || '', onChange: () => { save.disabled = busy || !prepared || !validIndex || Boolean(state.thumbnailPicker?.busy || state.thumbnailPicker?.invalid); } });
     state.thumbnailPicker = coverPicker;
-    state.controls.append(label, coverPicker.element, qualityLabel, qualityHint, originalLabel, actions);
+    if(lessons)label.append(node('small','MP4 · fino a 512 MB e 60 minuti','quiz-video-hint'));
+    state.controls.append(label, coverPicker.element, qualityLabel, qualityHint, originalLabel, episodeHost, actions);
     root.TmmPicker?.attach(quality, 'Ottimizzazione');
     report(state, binding.options.theoryVideo ? (replacing ? 'Il video attuale resta disponibile fino al salvataggio del nuovo.' : 'Il video sarà disponibile in questo argomento dell’aula.') : replacing ? 'Il video attuale resterà disponibile finché il nuovo non sarà salvato. La sostituzione vale nei tre sistemi.' : (binding.options.figureVideo ? 'Il video sarà collegato a questa figura nei tre sistemi. Non serve una copertina.' : 'Il video sarà condiviso con la stessa domanda, risposta e figura nei tre sistemi.'));
     const showPreview = () => {
@@ -511,6 +588,10 @@
       video.pause(); const blob = original.checked ? new Blob([file], { type: 'video/mp4' }) : prepared.blob;
       for (const url of state.urls) URL.revokeObjectURL(url); state.urls.length = 0;
       const url = URL.createObjectURL(blob); state.urls.push(url); video.src = url; video.hidden = false;
+      if(prepared.longLesson){
+        report(state,'File originale · '+bytes(file.size)+' · Un solo caricamento, qualità originale.');
+        return;
+      }
       const percent = Math.max(0, 100 * (file.size - blob.size) / file.size);
       const saving = percent > 0 ? `−${percent.toLocaleString('it-IT', { maximumFractionDigits: 1 })}%` : '0%';
       const reason = original.checked ? 'File originale selezionato.' : prepared.reason === 'compression_timeout' ? messages.compression_timeout
@@ -522,14 +603,49 @@
     original.onchange = showPreview;
     const prepare = async () => {
       if (busy || active !== state || !input.files[0]) return;
+      const previousFile=file;
+      let keep;
+      if(previousFile===input.files[0] && editor)try{keep=editor.read()}catch{ /* reset invalid selections */ }
+      editor=null;series=null;validIndex=true;episodeHost.replaceChildren();
+      qualityLabel.hidden=qualityHint.hidden=false;
       file = input.files[0]; prepared = null; transfer = null; busy = true; input.disabled = quality.disabled = true; save.disabled = true; originalLabel.hidden = true;
       const preparation = new AbortController(); state.preparation?.abort(); state.preparation = preparation;
       const abortPreparation = () => preparation.abort(); controller.signal.addEventListener('abort', abortPreparation, { once: true });
       try {
-        prepared = await root.QuizVideoOptimizer.optimize(file, { signal: preparation.signal, mode: quality.value, progress: text => report(state, text) });
+        prepared = await root.QuizVideoOptimizer.optimize(file, { signal: preparation.signal, series:lessons, mode: quality.value, progress: text => report(state, text) });
         if (active !== state || preparation.signal.aborted) return;
-        original.checked = false; originalLabel.hidden = !prepared.compressed; showPreview(); save.disabled = coverPicker.busy || coverPicker.invalid;
-      } catch (error) { if (active === state && !preparation.signal.aborted) report(state, failMessage(error)); }
+        original.checked = false; originalLabel.hidden = !prepared.compressed; showPreview();
+        qualityLabel.hidden=qualityHint.hidden=Boolean(prepared.longLesson);
+        save.textContent=replacing?'Sostituisci video':'Carica video';
+        if(lessons && prepared.duration>=10){
+          const module=await import('/video-episodes.mjs?v=1').catch(()=>null);
+          if (active !== state || preparation.signal.aborted) return;
+          if (!module) {
+            report(state,prepared.duration>600?'Indice non disponibile. Riapri il caricamento per riprovare.':'Indice non disponibile. Puoi caricare il video intero o riprovare.');
+            if (prepared.duration>600) prepared=null;
+            save.disabled=!prepared || coverPicker.busy || coverPicker.invalid;
+            return;
+          }
+          if(keep===undefined){
+            keep=await module.embeddedIndex(file,prepared.duration,episodeTitle(state,file.name),preparation.signal);
+            if(active!==state||preparation.signal.aborted)return;
+            if(keep)report(state,keep.topics.length+' capitoli rilevati nel video. Puoi cambiare i titoli e i punti prima del caricamento.');
+          }
+          editor=module.editor({host:episodeHost,video,duration:prepared.duration,
+            defaultTitle:episodeTitle(state,file.name),initial:keep,required:prepared.duration>600,split:keep===undefined && prepared.duration>240,
+            source:keep===undefined?file:null,signal:preparation.signal,
+            onChange(valid,count){
+              validIndex=valid;
+              save.disabled=busy||!valid||coverPicker.busy||coverPicker.invalid;
+              save.textContent=(replacing?'Sostituisci':'Carica')+(count>1?' · '+count+' parti':count?' con argomenti':' video');
+            }});
+        }
+        save.disabled = !validIndex || coverPicker.busy || coverPicker.invalid;
+      } catch (error) {
+        prepared=null;save.disabled=true;
+        if (active === state && !preparation.signal.aborted) report(state, lessons && error.message==='video_unreadable'
+          ? 'Scegli un MP4 leggibile di massimo 60 minuti.' : lessons && error.message==='video_size_invalid' ? messages.video_series_size : failMessage(error));
+      }
       finally { controller.signal.removeEventListener('abort', abortPreparation); busy = false; if (active === state) input.disabled = quality.disabled = false; }
     };
     input.onchange = prepare;
@@ -539,6 +655,9 @@
     };
     save.onclick = async () => {
       if (busy || !prepared || coverPicker.busy || coverPicker.invalid || active !== state || !admin(binding)) return;
+      if (!validIndex)return;
+      if(!transfer)try{series=editor?.read()}catch(error){report(state,error.message);return}
+      editor?.disable(true);
       const archiveButton = state.controls.querySelector('.figure-archive-pick');
       if (archiveButton) archiveButton.disabled = true;
       busy = true; coverPicker.setDisabled(true); save.disabled = input.disabled = original.disabled = quality.disabled = cancel.disabled = true; video.pause();
@@ -548,7 +667,7 @@
           const blob = original.checked ? new Blob([file], { type: 'video/mp4' }) : prepared.blob;
           report(state, 'Preparazione del caricamento…');
           const sealed = binding.options.theoryVideo ? await root.ClassroomVideoFile.seal(blob,controller.signal) : null;
-          const created = await request(binding, 'createQuizVideoUpload', { ...(sealed ? {protection:sealed.protection} : {}), bytes: blob.size, mime: 'video/mp4', duration: prepared.duration, expectedRevision: previous.revision ?? null, fileName: file.name, originalBytes: file.size, compression: original.checked ? 'original_selected' : prepared.reason || (prepared.compressed ? 'compressed' : 'original_better'), ...(relay ? { transport: 'relay' } : {}) }, controller.signal);
+          const created = await request(binding, 'createQuizVideoUpload', { ...(series ? {series} : {}), ...(sealed ? {protection:sealed.protection} : {}), bytes: blob.size, mime: 'video/mp4', duration: prepared.duration, expectedRevision: previous.revision ?? null, fileName: file.name, originalBytes: file.size, compression: original.checked ? 'original_selected' : prepared.reason || (prepared.compressed ? 'compressed' : 'original_better'), ...(relay ? { transport: 'relay' } : {}) }, controller.signal);
           if (!created.uploadToken || (relay && (created.transport !== 'relay' || created.chunkBytes !== 2621440))) throw new Error('video_upload_invalid');
           transfer = { ...created, blob:sealed?.blob || blob, nextChunk: 0 };
         };
@@ -566,7 +685,7 @@
         };
         const confirm = () => {
           report(state, 'Verifica del salvataggio…');
-          return request(binding, 'confirmQuizVideoUpload', { uploadToken: transfer.uploadToken }, controller.signal);
+          return request(binding, 'confirmQuizVideoUpload', { uploadToken: transfer.uploadToken, ...(series ? {series} : {}) }, controller.signal);
         };
         if (!transfer) {
           await begin(preferRelay);
@@ -612,10 +731,11 @@
         if (['video_upload_not_received', 'video_upload_expired', 'video_file_mismatch', 'video_file_invalid'].includes(error.message)) transfer = null;
         if (error.message === 'video_upload_incomplete' && transfer?.transport === 'relay') transfer.nextChunk = 0;
         const incomplete = transfer?.transport === 'relay' && transfer.nextChunk < Math.ceil(transfer.blob.size / transfer.chunkBytes);
-        report(state, incomplete && !messages[error.message] ? messages.video_upload_incomplete : failMessage(error));
+        if(lessons&&error.message==='video_size_invalid')report(state,messages.video_series_size);
+        else report(state, incomplete && !messages[error.message] ? messages.video_upload_incomplete : failMessage(error));
         save.textContent = incomplete ? 'Riprendi caricamento' : transfer ? 'Verifica salvataggio' : 'Riprova caricamento';
         if (archiveButton) archiveButton.disabled = false;
-        coverPicker.setDisabled(Boolean(transfer)); save.disabled = false; input.disabled = original.disabled = quality.disabled = Boolean(transfer); cancel.disabled = false;
+        editor?.disable(Boolean(transfer)); coverPicker.setDisabled(Boolean(transfer)); save.disabled = false; input.disabled = original.disabled = quality.disabled = Boolean(transfer); cancel.disabled = false;
         if (['video_changed', 'video_cleanup_required'].includes(error.message)) { cache.delete(cacheKey(binding)); save.disabled = true; }
       } finally { busy = false; }
     };

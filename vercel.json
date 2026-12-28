@@ -15,6 +15,7 @@
     }
   },
   "headers": [
+    {"source":"/vendor/quiz-video/speech-1/:path*","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]},
     {"source":"/quiz-book/:path*","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
     {"source":"/magic-book/studia/:path*","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
     {"source":"/studia","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},

@@ -419,7 +419,7 @@ function getQuizSessionToken() {
 }
 
 function isQuizSessionProtectedAction(action) {
-  return ["getItalianAudio", "getBengaliAudio", "getTTS", "checkQuiz", "checkQuizAnswer", "getQuizTheory", "getQuizTheoryAudio", "getQuizVideo", "createQuizVideoUpload", "uploadQuizVideoChunk", "confirmQuizVideoUpload", "deleteQuizVideo", "cleanupQuizVideo"].includes(String(action || ""));
+  return ["getItalianAudio", "getBengaliAudio", "getTTS", "checkQuiz", "checkQuizAnswer", "getQuizTheory", "getQuizTheoryAudio", "getQuizVideo", "saveVideoSeries", "createQuizVideoUpload", "uploadQuizVideoChunk", "confirmQuizVideoUpload", "deleteQuizVideo", "cleanupQuizVideo"].includes(String(action || ""));
 }
 
 function quizApiAction(url) {

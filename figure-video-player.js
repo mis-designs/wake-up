@@ -170,7 +170,25 @@
       video.src=src;
       void video.play().catch(()=>{if(active===s&&!signal.aborted&&!video.error)status.textContent='Premi play per avviare il video.';});
     }
-    if(!result.cutId) { status.textContent='';attach(result.url);return; }
+    if(!result.cutId) {
+      status.textContent='';
+      if(result.series){
+        const host=document.createElement('div');
+        status.before(host);
+        signal.addEventListener('abort',()=>host.remove(),{once:true});
+        const phone=credentials(options.allBooks).phone;
+        import('/video-episodes.mjs?v=1').then(module=>module.mountPlayer({
+          video,container:host,series:result.series,duration:result.duration,phone,signal,
+          onSelect(){
+            const finale=dialog.querySelector('.fvp-finale');
+            if(finale)finale.hidden=true;
+            video.hidden=false;
+            s.stopPractice?.();
+          }
+        })).catch(()=>{if(!signal.aborted)status.textContent='Indice non disponibile. Puoi guardare il video intero.'});
+      }
+      attach(result.url);return;
+    }
     status.textContent='Apertura dello spezzone…';
     try {
       const [{playClip},response]=await Promise.all([
@@ -194,7 +212,7 @@
   video.addEventListener('play',()=>{if(s.audioToken&&root.MagicAudioFocus?.isCurrent(s.audioToken))return;document.querySelectorAll('audio,video').forEach(media=>{if(media!==video)media.pause();});root.speechSynthesis?.cancel();s.audioToken=root.MagicAudioFocus?.beginTransient({key:'figure-video',stop:()=>video.pause()});});
   video.onerror=()=>{status.textContent='Il video non si apre. Controlla la connessione e riprova.';retry.hidden=false;};
   retry.onclick=async()=>{retry.disabled=true;status.textContent='Caricamento…';const timer=setTimeout(()=>s.controller.abort(),20000);try{const result=await lookup(options.figure,options,s.controller.signal,true);if(active!==s)return;if(!result.available){status.textContent='Il video non è più disponibile.';return;}void start(result);}catch{if(active===s)status.textContent='Video non disponibile. Riprova.';}finally{clearTimeout(timer);retry.disabled=false;if(active===s&&s.controller.signal.aborted)s.controller=new AbortController();}};
-  document.body.append(overlay);s.unmount=root.MagicBookPopup.mount(overlay,{returnFocus:trigger,initialFocus:exit,bodyClass:'fvp-open',onDismiss:()=>close(),focusable:()=>overlay.querySelectorAll('button:not([hidden]),video,input[type=range]')});
+  document.body.append(overlay);s.unmount=root.MagicBookPopup.mount(overlay,{returnFocus:trigger,initialFocus:exit,bodyClass:'fvp-open',onDismiss:()=>close(),focusable:()=>overlay.querySelectorAll('button:not([hidden]),video,input[type=range],input[type=search]')});
   history.pushState({...history.state,figureVideoPlayer:s.key},'',location.href);
   void start(value);
  }
@@ -204,7 +222,7 @@
   button.innerHTML=button.classList.contains('figure-video-inline')?'<img class="figure-video-person" src="/icons/figure-video-thinking.png" alt="" draggable="false"><img class="figure-video-meaning" src="/icons/figure-video-meaning.svg" alt="" draggable="false">':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13l10-6.5Z" fill="currentColor"/></svg>';
   note.className='figure-video-status';note.setAttribute('role','status');options.before.before(button,note);
   button.onclick=()=>{if(value?.available)open(options,value,button);else void load(true);};
-  async function load(force=false){if(controller.signal.aborted)controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);button.disabled=true;try{value=await lookup(options.figure,options,controller.signal,force);if(disposed)return;button.hidden=!value.available;button.dataset.available=String(value.available===true);button.setAttribute('aria-label','Guarda il video: '+options.title);button.title='Guarda il video';note.textContent='';button.innerHTML=button.classList.contains('figure-video-inline')?'<img class="figure-video-person" src="/icons/figure-video-thinking.png" alt="" draggable="false"><img class="figure-video-meaning" src="/icons/figure-video-meaning.svg" alt="" draggable="false">':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13l10-6.5Z" fill="currentColor"/></svg>';}catch{if(disposed)return;value=null;button.dataset.available='false';note.textContent=options.quiet?'':'Video non verificato.';button.hidden=options.quiet===true;button.textContent='↻';button.title='Riprova verifica video';button.setAttribute('aria-label','Riprova verifica video');}finally{clearTimeout(timer);button.disabled=false;}}
+  async function load(force=false){if(controller.signal.aborted)controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);button.disabled=true;try{value=await lookup(options.figure,options,controller.signal,force);if(disposed)return;button.hidden=!value.available;button.dataset.available=String(value.available===true);button.title=value.series?value.series.title+(value.series.parts.length>1?' · '+value.series.parts.length+' parti':''):'Guarda il video';button.setAttribute('aria-label',button.title+': '+options.title);note.textContent='';button.innerHTML=button.classList.contains('figure-video-inline')?'<img class="figure-video-person" src="/icons/figure-video-thinking.png" alt="" draggable="false"><img class="figure-video-meaning" src="/icons/figure-video-meaning.svg" alt="" draggable="false">':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13l10-6.5Z" fill="currentColor"/></svg>';}catch{if(disposed)return;value=null;button.dataset.available='false';note.textContent=options.quiet?'':'Video non verificato.';button.hidden=options.quiet===true;button.textContent='↻';button.title='Riprova verifica video';button.setAttribute('aria-label','Riprova verifica video');}finally{clearTimeout(timer);button.disabled=false;}}
   if(options.indexed){
     button.hidden=false;
     button.dataset.available='true';
@@ -227,6 +245,9 @@
  root.MagicBookPopup?.registerHistoryLayer(()=>{if(returning){returning=false;return true;}if(active){close(true);return true;}return false;});
  for(const event of ['pagehide','magicbook:logout','magicbook:quiz-question-change'])root.addEventListener(event,()=>{cache.clear();close(event==='pagehide');});
  root.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden && active?.media)close();});
- root.addEventListener('storage',()=>{cache.clear();close();});
+ root.addEventListener('storage',event=>{
+   if(event.key?.startsWith('magicbook-video-progress-v1:episodes.'))return;
+   cache.clear();close();
+ });
  root.MagicFigureVideo=Object.freeze({hasStudyPlayer,attach,observeFigure,close,invalidate:()=>cache.clear(),ownsHistory:()=>Boolean(active||returning)});
 })(window);

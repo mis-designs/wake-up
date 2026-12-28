@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  async function inspect(file, signal) {
+  async function inspect(file, signal, maxDuration = 600) {
     const url = URL.createObjectURL(file), video = document.createElement('video');
     try {
       return await new Promise((resolve, reject) => {
@@ -12,7 +12,7 @@
         const abort = () => finish(new DOMException('Aborted', 'AbortError'));
         const timer = setTimeout(() => finish(new Error('video_unreadable')), 15000);
         video.onloadedmetadata = () => {
-          if (!video.videoWidth || !video.videoHeight || !Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 600) return finish(new Error('video_unreadable'));
+          if (!video.videoWidth || !video.videoHeight || !Number.isFinite(video.duration) || video.duration <= 0 || video.duration > maxDuration) return finish(new Error('video_unreadable'));
           finish(null, { width: video.videoWidth, height: video.videoHeight, duration: video.duration });
         };
         video.onerror = () => finish(new Error('video_unreadable'));
@@ -43,12 +43,16 @@
       worker.postMessage({ file, mode });
     });
   }
-  async function optimize(file, { signal, progress = () => {}, mode = 'quality' } = {}) {
+  async function optimize(file, { signal, progress = () => {}, mode = 'quality', series = false } = {}) {
     signal?.throwIfAborted();
-    if (file.size > 128 * 1024 * 1024 || file.size < 32) throw new Error('video_size_invalid');
+    if (series && file.size > 512 * 1024 * 1024) throw new Error('video_series_size');
+    if (file.size > (series ? 512 : 128) * 1024 * 1024 || file.size < 32) throw new Error('video_size_invalid');
     const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
     if (String.fromCharCode(...signature.slice(4, 8)) !== 'ftyp') throw new Error('video_mp4_required');
-    const original = await inspect(file, signal), normalized = new Blob([file], { type: 'video/mp4' });
+    const original = await inspect(file, signal, series ? 3600 : 600), normalized = new Blob([file], { type: 'video/mp4' });
+    // Long files stay backed by the local file. Avoid two in-memory MP4 copies on a phone.
+    if (series && (original.duration > 600 || file.size > 128 * 1024 * 1024))
+      return { blob: normalized, ...original, compressed: false, reason: 'original_selected', longLesson:true };
     try {
       progress(mode === 'quality' ? 'Riduzione del video ad alta qualità…' : 'Ottimizzazione senza perdita…');
       const result = await convert(file, mode === 'quality' ? mode : 'lossless', signal, progress);

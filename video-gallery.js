@@ -25,13 +25,19 @@
   const groups=new Map(s.kind==='figures'?(s.data.chapters||[]).map(c=>[c.chapter,c.title]):[]);for(const row of s.data.items)for(const ref of row.refs)if(ref.source===s.source)groups.set(ref.chapter,ref.title);
   const allChapters=button('Tutti i capitoli',()=>{s.chapter='';s.limit=24;render();s.result.focus();});allChapters.setAttribute('aria-pressed',String(!s.chapter));s.chapters.append(allChapters);
   for(const [chapter,title]of [...groups].sort((a,b)=>(Number(a[0])||999)-(Number(b[0])||999))){const b=button('',()=>{s.chapter=chapter;s.limit=24;render();s.result.focus();});b.append(meter(s.kind==='figures'&&chapter!=='unassigned'?`Capitolo ${chapter.padStart(2,'0')} · ${title}`:title,counts(s.data.items,s.source,chapter),s.kind==='figures'?'figure':'quiz'));b.setAttribute('aria-pressed',String(s.chapter===chapter));s.chapters.append(b);}
-  const rows=s.data.items.filter(row=>row.refs.some(r=>r.source===s.source&&(!s.chapter||r.chapter===s.chapter))&&(s.mode==='missing'?!row.available:row.available)&&(!s.query||`${row.question} ${row.figure}`.toLocaleLowerCase('it').includes(s.query)));
+  const rows=s.data.items.filter(row=>row.refs.some(r=>r.source===s.source&&(!s.chapter||r.chapter===s.chapter))&&(s.mode==='missing'?!row.available:row.available)&&(!s.query||`${row.question} ${row.figure} ${row.indexTitle||''}`.toLocaleLowerCase('it').includes(s.query)));
   s.result.textContent=`${s.mode==='missing'?'Da caricare':'Video disponibili'}: ${rows.length}${s.chapter?' · '+(s.kind==='figures'&&s.chapter!=='unassigned'?'Capitolo '+s.chapter+' · ':'')+(groups.get(s.chapter)||''):''}`;
   if(!rows.length)s.grid.append(el('p',s.query?'Nessun risultato. Modifica la ricerca.':s.mode==='missing'?(s.kind==='figures'?(counts(s.data.items,s.source,s.chapter).total?'Tutte le figure selezionate hanno un video.':'Nessuna figura associata a questo capitolo.'):'Tutti i quiz selezionati hanno un video.'):(s.kind==='figures'?'Nessun video in questa selezione. Usa Aggiungi video alle figure.':'Nessun video in questa selezione. Usa Continua ad aggiungere video.'),'vg-empty'));
   for(const row of rows.slice(0,s.limit)){
    const card=el('article',null,'vg-card');const cover=button('',()=>manage.click());cover.className='vg-cover';cover.setAttribute('aria-label',`Apri video: ${row.question}`);
    if(s.kind==='figures'){const img=el('img');img.src='/api/asset?'+new URLSearchParams({kind:'figure',figure:row.figure,presentation:'numberless-v2'});img.alt='Figura '+row.number;img.loading='lazy';img.onerror=()=>{img.remove();cover.append(el('span','Figura non disponibile'));};cover.classList.add('vg-cover--figure');cover.append(img);}else if(row.thumbnail){const img=el('img');img.src=row.thumbnail;img.alt='';img.loading='lazy';img.onerror=()=>{img.remove();cover.append(el('span','▶ Video'));};cover.append(img);}else cover.append(el('span',row.available?'▶ Video':'＋ Aggiungi video'));
    const body=el('div',null,'vg-card-body');body.append(el('p',row.question,'vg-question'),...(s.kind==='figures'?[]:[el('strong',row.correct?'VERO':'FALSO',row.correct?'vg-true':'vg-false')]));
+   if(row.indexTitle){
+    const labels=[row.indexTitle];
+    if(row.partCount>1)labels.push(row.partCount+' parti');
+    if(row.topicCount)labels.push(row.topicCount+' argomenti');
+    body.append(el('strong',labels.join(' · '),'vg-true'));
+   }
    const refs=row.refs.filter(r=>r.source===s.source);body.append(el('p',refs.map(r=>s.kind==='figures'?(r.chapter==='unassigned'?r.title:`Capitolo ${r.chapter} · ${r.title}`):`${r.title} · ${r.id}`).join(' / '),'vg-ref'));
    const number=String(row.figure||'').match(/(?:fig)?(\d+)(?:\.[a-z]+)?$/i)?.[1];if(number)body.append(el('p',`Figura ${number}`,'vg-ref'));
    if(number&&s.kind!=='figures'){

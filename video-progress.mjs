@@ -82,6 +82,7 @@ export function createVideoProgress(storage, scope, allowedIds, now = Date.now) 
     summary(id) { return watchedSummary(records[id]); },
     fraction(id) { const record = records[id]; return record ? Math.min(100, watchedSummary(record).seconds / record.duration * 100) : 0; },
     resume(id) { return records[id]?.position || 0; },
+    resumeUpdatedAt(id) { return records[id]?.positionUpdatedAt || 0; },
     checkpoint(id, position, duration) {
       if (!allowedIds.has(id) || !validDuration(duration) || !Number.isFinite(position) || position < 0 || position > duration) return false;
       const stamp = Math.max(now(),(records[id]?.positionUpdatedAt || 0)+1);

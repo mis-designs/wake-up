@@ -349,12 +349,11 @@ html[data-library-preview] body:has(#home:not(.hidden)) .chapter-menu:not(.menu-
 #home > .member-home { --library-gap: clamp(12px,2.6svh,32px); width: min(100%, 1400px); }
 #home .member-study { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: var(--library-gap); margin: 0; padding-block: var(--library-gap); }
 #home .member-layout { gap: var(--library-gap); }
+/* The dock and the signature each own a row. The dock sizes itself by role. */
 #home .member-footer {
-  grid-template-columns: minmax(0,1fr) clamp(320px,33vw,500px) minmax(0,1fr);
-  align-items: center; gap: 3px clamp(8px,1.3vw,24px); padding: 0;
+  grid-template-columns: minmax(0,1fr);
+  align-items: center; gap: 3px; padding: 0;
 }
-#home .member-utilities { grid-area: 1 / 2; width: 100%; }
-#home .member-sponsor { grid-area: 2 / 1 / 3 / -1; }
 #home .qb-entry { min-height: clamp(78px,11.5svh,116px); padding-block: clamp(7px,1.2svh,16px); margin-bottom: 0; }
 #home .member-learning-actions:empty { display: none; }
 #home .member-links .member-link { display: flex; align-items: center; justify-content: center; gap: clamp(8px,1vw,16px); }

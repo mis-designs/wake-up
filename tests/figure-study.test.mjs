@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { FIGURE_CATALOG } from '../figure-catalog.mjs';
+import { FIGURE_CATALOG, normalizeFigureId } from '../figure-catalog.mjs';
 import { FIGURE_STUDY_CATEGORIES, FIGURE_STUDY_ITEMS, studyFigure, searchStudyFigures, figureStudyPath } from '../figure-study-catalog.mjs';
 import { selectFigureStudyExamples } from '../api/figure-study.mjs';
 import { createFigureStudyData, explanationImageSource } from '../figure-study-data.mjs';
 import { explanationFilesFromObjects } from '../api/quiz-explanation-availability.mjs';
-import { LOCAL_MAGIC_BOOK_ROWS } from '../api/local-quiz-bank.mjs';
+import { LOCAL_MAGIC_BOOK_ROWS, LOCAL_QUIZ_ROWS } from '../api/local-quiz-bank.mjs';
 import { applyQuizFigureCorrections } from '../api/quiz-figure-corrections.mjs';
 import { FIGURE_STUDY_NOTES } from '../figure-study-notes.mjs';
 
@@ -44,12 +44,18 @@ test('manual manifest retry refreshes only that entry; repeated reads still dedu
   data.clear();
 });
 
-test('all 186 known figures have one explicit category, unchanged bilingual identity and source', () => {
+test('all 186 MagicBook and Exam figures have one explicit category, unchanged bilingual identity and source', () => {
+  const expected = new Set(LOCAL_QUIZ_ROWS.map(row => normalizeFigureId(applyQuizFigureCorrections(row).figure)).filter(Boolean));
+  assert.equal(expected.size, 186);
   assert.equal(FIGURE_STUDY_CATEGORIES.length, 12);
-  assert.equal(new Set(FIGURE_STUDY_ITEMS.map(x => x.id)).size, 186);
-  assert.deepEqual(FIGURE_STUDY_ITEMS.map(x => x.id).sort(), Object.keys(FIGURE_CATALOG).sort());
+  assert.equal(FIGURE_STUDY_ITEMS.length, expected.size);
+  assert.deepEqual(new Set(FIGURE_STUDY_ITEMS.map(x => x.id)), expected);
+  assert.deepEqual(FIGURE_STUDY_CATEGORIES.flatMap(c => c.figures).sort(), [...expected].sort());
   for (const item of FIGURE_STUDY_ITEMS) {
+    assert.ok(FIGURE_STUDY_CATEGORIES.find(c => c.id === item.category)?.figures.includes(item.id));
     assert.equal(item.italian, FIGURE_CATALOG[item.id].italian);
+    assert.equal(item.bangla, FIGURE_CATALOG[item.id].bangla);
+    assert.equal(item.page, FIGURE_CATALOG[item.id].page);
     assert.match(item.bangla, /[\u0980-\u09ff]/);
     assert.ok(item.page > 0);
   }

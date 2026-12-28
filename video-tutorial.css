@@ -59,14 +59,22 @@
 #home .tutorial-entry { flex-direction: column; font-size: 12px; line-height: 1.12; gap: 3px; padding: 1px; }
 #home .tutorial-entry svg { width: 24px; height: 24px; }
 #nativeStudyDock .tutorial-entry { width: 44px; flex: none; border-radius: 50%; background: #e0f5eb; }
+@media (max-width: 460px) {
+  #home .member-utilities { gap: 3px; padding-inline: 3px; }
+  #home .member-utilities:has(#adminEntryBtn:not(.hidden)) {
+    grid-template-columns: repeat(2,minmax(44px,1fr)) minmax(84px,1.58fr) minmax(68px,1fr) minmax(63px,1fr);
+  }
+  #home .member-utilities .member-products { font-size: 12px; padding: 3px 2px; }
+}
 @media (max-width: 430px), (min-width: 821px) and (max-width: 1180px) {
-  #home .member-utilities { gap: 1px; padding-inline: 4px; }
-  #home .member-utilities .member-products { font-size: 12px; padding: 3px; }
   #nativeStudyDock, #nativeStudyDock .native-dock-utilities { gap: 5px; }
 }
 @media (max-width: 359px) {
+  #home .member-footer { grid-template-columns: minmax(0, 1fr); min-width: 0; }
   #home .member-utilities:has(#adminEntryBtn:not(.hidden)) {
-    grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(56px, 1.32fr) minmax(62px, 1fr) minmax(56px, 1fr);
+    /* Share the outer gutter on narrow phones before wrapping the centre label. */
+    width: max(100%, min(304px, 100vw - 16px));
+    grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(74px, 1.58fr) minmax(62px, 1fr) minmax(56px, 1fr);
   }
   #home .member-utilities .member-products, #home .member-utilities .member-utility-label { font-size: 10px; }
   #home .member-utilities .tutorial-entry { font-size: 11px; }

@@ -7,17 +7,20 @@ const source = readFileSync(new URL('../study-quiz.js', import.meta.url), 'utf8'
 const gate = source.slice(source.indexOf('  const QUIZBANK_MODE'), source.indexOf('  const API'));
 const page = readFileSync(new URL('../study-quiz.html', import.meta.url), 'utf8');
 
-for (const [label, native, pathname, expected] of [
+const figureLink = '?view=figures&figure=fig40&enable=true';
+for (const [label, native, pathname, expected, search = '', studySource = ''] of [
   ['browser', false, '/studia-quiz', false],
-  ['browser figure deep link', false, '/studia-quiz', false],
-  ['installed Android', true, '/studia-quiz', true],
-  ['Android trial', true, '/studia-quiz/prova-gratis', false],
-  ['browser trial', false, '/studia-quiz/prova-gratis', false]
+  ['browser figure deep link', false, '/studia-quiz', false, figureLink],
+  ['installed Android', true, '/studia-quiz', true, figureLink],
+  ['Android QuizBank', true, '/studia-quiz', false, figureLink, 'quizbank'],
+  ['Android trial', true, '/studia-quiz/prova-gratis', false, figureLink],
+  ['browser trial', false, '/studia-quiz/prova-gratis', false, figureLink]
 ]) {
   test(`figure preview rollout: ${label}`, () => {
     const enabled = vm.runInNewContext(gate + '\nFIGURE_STUDY_ENABLED;', {
-      window: { location: { pathname, search: '?view=figures&enable=true' } },
-      document: { body: { dataset: {} }, documentElement: { classList: { contains: name => native && name === 'android-webview' } } }
+      URLSearchParams,
+      window: { location: { pathname, search } },
+      document: { body: { dataset: { studySource } }, documentElement: { classList: { contains: name => native && name === 'android-webview' } } }
     });
     assert.equal(enabled, expected);
   });
