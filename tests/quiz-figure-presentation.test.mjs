@@ -73,6 +73,34 @@ test("desktop signs match the All Books bounds without changing drawing pixels o
   }
 });
 
+test("all_12_143 labels H and S on the reviewed 602 only, before fitting or cutting out", async () => {
+  const original = readFileSync(new URL("fixtures/quiz-figures/fig602.jpg", import.meta.url));
+  const render = (figure, presentation, input = original) => renderNumberlessQuizFigure(input, { figure, presentation });
+  // Coordinates in each output, including the thumbnail's resampling fringe.
+  for (const [presentation, boxes] of [
+    [QUIZ_FIGURE_PRESENTATION_VERSION, [[632,296,668,340], [400,467,436,513]]],
+    [QUIZ_FIT_PRESENTATION, [[618,234,654,278], [386,405,422,451]]],
+    ["topic-cutout-v1", [[280,93,304,122], [168,176,193,205]]]
+  ]) {
+    // Same drawing with an unrelated key gives a control with only the catalogue number removed.
+    const before = await pixels(await render("fig603", presentation));
+    const { data, info } = await pixels(await render("fig602", presentation));
+    assert.deepEqual(info, before.info);
+    const { width } = info;
+    const ink = [0, 0];
+    for (let i = 0; i < data.length; i += 3) {
+      if (data[i] === before.data[i] && data[i+1] === before.data[i+1] && data[i+2] === before.data[i+2]) continue;
+      const x = (i / 3) % width, y = Math.floor(i / 3 / width);
+      const label = boxes.findIndex(([l,t,r,b]) => x >= l && x < r && y >= t && y < b);
+      assert.ok(label >= 0, "roads, vehicles, arrows and signs must not change in " + presentation);
+      if (data[i] < 80) ink[label]++;
+    }
+    assert.ok(ink.every(count => count > 110), "both letters remain visible in " + presentation);
+  }
+  const replacement = await sharp(original).png().toBuffer();
+  assert.deepEqual(await render("fig602", undefined, replacement), await render("fig603", undefined, replacement));
+});
+
 test("the reviewed roundabout pair adds A and B in the right margin only", async () => {
   const original = readFileSync(new URL("fixtures/quiz-figures/fig971.jpg", import.meta.url));
   const plain = await renderNumberlessQuizFigure(original, { figure: "fig972" });
@@ -160,13 +188,31 @@ test("the desktop reader requests the All Books fit, while mobile and review ret
     }};
     const build = runInNewContext(helpers + "\nbuildFigureImageUrl", {
       ASSET_API: "/api/asset", QUIZ_FIGURE_PRESENTATION: QUIZ_FIGURE_PRESENTATION_VERSION,
-      getNormalizedFigureKey: () => "fig40", window, URLSearchParams
+      getNormalizedFigureKey: ({figure}) => "fig" + figure, window, URLSearchParams
     });
     const full = "/api/asset?kind=figure&figure=40&presentation=numberless-v2";
     assert.equal(build("40"), desktop ? full.replace("numberless-v2", "quiz-fit-v1") : full);
     assert.equal(build("40", QUIZ_FIGURE_PRESENTATION_VERSION), full);
+    assert.equal(new URLSearchParams(build("602").split("?")[1]).get("labels"), "hs1");
+    assert.equal(new URLSearchParams(build("971").split("?")[1]).get("labels"), "ab1");
   }
   assert.match(source("../quiz-live.css"), /height: clamp\(114px, 25dvh - 34px, 170px\)/);
+});
+
+test("the chapter list and study cards refresh the reviewed 602 in all stored formats", () => {
+  const study = source("../study-quiz.js");
+  const scope = {window:{}, URLSearchParams};
+  runInNewContext(source("../quiz-audio-identity.js"), scope);
+  const assetUrl = runInNewContext(study.slice(study.indexOf("function assetUrl("), study.indexOf("function actionButton(")) + "\nassetUrl", scope);
+  for (const id of ["fig602", "602", "/img_sign/602.png"]) {
+    for (const presentation of [QUIZ_FIGURE_PRESENTATION_VERSION, "topic-cutout-v1"]) {
+      const url = new URL(assetUrl(id, presentation), "https://study.local");
+      assert.equal(url.searchParams.get("labels"), "hs1");
+      assert.equal(url.searchParams.get("presentation"), presentation);
+      assert.equal(url.searchParams.get("figure"), id);
+    }
+  }
+  assert.ok(!assetUrl("fig601").includes("labels="));
 });
 
 test("every figure consumer bypasses cached rectangular covers", () => {

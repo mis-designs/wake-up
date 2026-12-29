@@ -788,3 +788,7 @@ L'esito, i conteggi e le schede di correzione seguono il tema del quiz. Ogni sch
 Prima del capitolo 1, una scheda verde petrolio mostra un libro aperto con «Curva» e «বাঁক» sulle due pagine davanti a una strada tra le colline. Il titolo italiano e quello in Anek Bangla affiancano il disegno. La scheda condivide la griglia e gli allineamenti dei capitoli. Il comando nella testata rimane disponibile durante lo scorrimento.
 
 Nell’indice «Trucchi e Raccolte» il margine destro delle icone V e F è uguale al margine sinistro dei titoli. Le F della scheda singola e della coppia si allineano nella stessa colonna. Solo le copertine illustrate dei capitoli arrivano al bordo.
+
+Nel selettore dei capitoli di Magic Book la pagina resta bianca fino ai bordi quando il menu è chiuso. Le due estremità del carosello sfumano gradualmente e in modo simmetrico, lasciando intatta la carta centrale.
+
+La strada in 3D emerge dal fondo scuro con i punti interattivi e i comandi di vista dall’alto e ritorno al plastico. Una mano invita a ruotare la strada. Nell’anteprima «Apri la strada 3D» è un unico pulsante bilingue sotto il tempo, con una strada illustrata e una freccia. Deve restare raggiungibile con il pollice, sopra il bordo sicuro del telefono. In Home rimane l’accesso 3D per studenti e amministratori.

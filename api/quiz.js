@@ -1387,6 +1387,26 @@ export default async function handler(req, res) {
     }
 
 
+    if (action === "getRoad3D") {
+      if (req.method !== "POST") return res.status(405).json({error: "method_not_allowed"});
+      const proof = verifySignedToken(accessToken, {phone, deviceId, purpose: "access"});
+      if (!proof.ok) return res.status(401).json({error: "unauthorized"});
+      const admin = proof.payload.role === "admin" && isAdminPhone(phone);
+      if (proof.payload.role !== "user" && !admin) {
+        return res.status(403).json({error: "forbidden"});
+      }
+      if (mode !== "studio" && mode !== "preview") return res.status(400).json({error: "invalid_request"});
+      try {
+        const { roadDocument } = await import("../lib/road-3d.mjs");
+        const scene = await roadDocument(mode === "studio");
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        return res.status(200).end(scene);
+      } catch {
+        return res.status(503).json({error: "road_unavailable"});
+      }
+    }
+
     if (req.method === "POST" && (action === "quizPhotoIndex" || action === "quizPhoto")) {
       const session = verifySignedToken(quizSessionToken, {phone, deviceId, purpose:"quiz"});
       if (!session.ok && !verifySignedToken(quizSessionToken, {phone, deviceId, purpose:"quizbank"}).ok)

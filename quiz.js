@@ -215,11 +215,13 @@ function quizFigurePresentation() {
 }
 
 function buildFigureImageUrl(figure, presentation = quizFigurePresentation()) {
+  const key = getNormalizedFigureKey({ figure });
+  const labels = key === "fig602" ? "hs1" : key === "fig971" ? "ab1" : "";
   return buildAssetUrl({
     kind: "figure",
     figure: String(figure || "").trim(),
     presentation,
-    ...(getNormalizedFigureKey({ figure }) === "fig971" ? { labels: "ab1" } : {})
+    ...(labels ? { labels } : {})
   });
 }
 

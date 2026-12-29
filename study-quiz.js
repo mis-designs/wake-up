@@ -1062,9 +1062,11 @@
   }
 
   function assetUrl(figure, presentation = "numberless-v2") {
+    const key = window.QuizAudioIdentity?.normalizeFigure?.(figure);
     return `/api/asset?${new URLSearchParams({
       kind: "figure",
       figure: String(figure || "").trim(),
+      ...(key === "fig602" ? { labels: "hs1" } : {}),
       presentation
     })}`;
   }

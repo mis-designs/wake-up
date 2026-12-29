@@ -770,3 +770,7 @@ Da 20 secondi in su, le doppie frecce originali indicano 10 secondi indietro a s
 Nella lista dei capitoli di Quiz Book la prima scheda apre lo stesso indice «Impara parole» del pulsante in testata, con la stessa verifica di accesso. L'illustrazione è incorporata nella scheda. Le parole si caricano solo all'apertura. Nei singoli capitoli resta il comando dedicato al capitolo corrente.
 
 In «Trucchi e Raccolte» l’intera scheda resta un unico pulsante. Anche con testo ingrandito le icone V e F restano insieme, centrate in verticale e distanziate dal bordo. Titolo e traduzione possono andare a capo senza sovrapporsi alle icone. Controllare anche le schede senza icone e quelle con copertina.
+
+Il menu dei capitoli proietta l’ombra soltanto quando è aperto. Verificare anche la chiusura e il trascinamento del carosello. Sulla tavola 602 verificata, H identifica l’auto rossa e S quella gialla in tutte le viste, compreso lo zoom.
+
+La sorpresa 3D ricompare sulla Home degli studenti dopo sei ore sullo stesso browser per ciascun account. Il primo gesto ferma la rotazione automatica. Toccando un punto si ingrandisce la parte interessata e il cubo riporta alla vista d’insieme. Nell’anteprima il pulsante in basso apre la versione completa dal primo fotogramma e resta nella stessa posizione dopo i 30 secondi. Il passaggio conserva il punto selezionato. Studenti e amministratori con accesso valido possono aprire direttamente la versione completa senza scadenza. Un caricamento fallito lascia libera la Home.

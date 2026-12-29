@@ -14,3 +14,7 @@ Tests remove only the label and compare all remaining decoded pixels against the
 The additional fig971.jpg fixture is the unmodified local R2 archive copy for
 all_3_249. The paired signs have no printed letters. The presentation test checks
 A beside the blue circle and B beside the red triangle, preserving both drawings.
+
+The unmodified fig602.jpg R2 fixture for all_12_143 has no vehicle letters.
+The owner's labelled reference shows H below the red car and S on the left
+of the yellow car. Apply these marks only to this exact plate.

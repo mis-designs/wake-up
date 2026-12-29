@@ -15,6 +15,19 @@ const ROTATORIA_LABELS = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" wi
     <path transform="translate(5 291)" d="M0 0H21Q36 0 36 11Q36 18 30 21Q38 23 38 32Q38 44 22 44H0ZM10 8V17H20Q26 17 26 12.5Q26 8 20 8ZM10 25V36H21Q28 36 28 30.5Q28 25 21 25Z"/>
   </g>
 </svg>`);
+// The reviewed R2 copy for all_12_143 omits both vehicle identifiers. Place H
+// below the red car and S to the left of the yellow car before any resizing.
+const CROSSROADS_PLATE = "052f2201113cfa44a8d580e656340bc68bce48db0cd7368229d2aec8c41157f8";
+const CROSSROADS_LABELS = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="270" height="218" viewBox="0 0 270 218">
+  <g fill="#111">
+    <path transform="translate(232 0)" d="M0 0H10V17H26V0H36V44H26V26H10V44H0Z"/>
+    <path transform="translate(0 171)" d="M35 13H25Q24 8 18 8Q11 8 11 12C11 19 36 15 36 31Q36 46 18 46Q1 46 0 31H10Q11 38 18 38Q26 38 26 33C26 25 1 30 1 13Q1 0 18 0Q34 0 35 13Z"/>
+  </g>
+</svg>`);
+const reviewedLabels = new Map([
+  ["fig971", { digest: ROTATORIA_PLATE, overlay: { input: ROTATORIA_LABELS, left: 574, top: 141 } }],
+  ["fig602", { digest: CROSSROADS_PLATE, overlay: { input: CROSSROADS_LABELS, left: 400, top: 296 } }]
+]);
 // Cache only the identical public image transform, never book pages or access data.
 // Byte-based keys also invalidate immediately when an uploaded source changes.
 const figureRenderCache = createWorkCache({
@@ -219,8 +232,9 @@ async function transformNumberlessQuizFigure(input, figure, presentation, digest
       data.fill(255, (y * info.width + region.left) * 3, (y * info.width + region.right + 1) * 3);
     }
   }
-  if (figure === "fig971" && digest === ROTATORIA_PLATE) {
-    const annotated = sharp(data, { raw: info }).composite([{ input: ROTATORIA_LABELS, left: 574, top: 141 }]);
+  const labels = reviewedLabels.get(figure);
+  if (labels?.digest === digest) {
+    const annotated = sharp(data, { raw: info }).composite([labels.overlay]);
     if (presentation !== TOPIC_FIGURE_PRESENTATION && presentation !== QUIZ_FIT_PRESENTATION) return annotated.png().toBuffer();
     const rgb = await annotated.raw().toBuffer({ resolveWithObject: true });
     if (presentation === QUIZ_FIT_PRESENTATION) return fitQuizFigure(rgb.data, rgb.info, regions);

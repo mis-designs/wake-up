@@ -5282,8 +5282,12 @@ html[data-native-motion-paused] #home .home-start-tap-cue {
     width: 100%;
     height: 210px;
     overflow: hidden;
-    mask-image: linear-gradient(to right, transparent 0%, #000 15%, #000 85%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 15%, #000 85%, transparent 100%);
+    /* Ease into both edges on the fixed viewport while the track moves. */
+    --chapter-fade: linear-gradient(to right,
+        transparent, #0001 3%, #0004 6%, #0008 9%, #000c 12%, #000e 15%,
+        #000 19% 81%, #000e 85%, #000c 88%, #0008 91%, #0004 94%, #0001 97%, transparent);
+    -webkit-mask-image: var(--chapter-fade);
+    mask-image: var(--chapter-fade);
 }
 
 .chapter-card-track {
@@ -6067,18 +6071,22 @@ html[data-native-motion-paused] #home .home-start-tap-cue {
     height: 100dvh;
     height: 100vh;
     background: var(--color-white);
-    box-shadow: -12px 0 40px rgba(37, 41, 67, 0.22);
+    visibility: hidden;
+    box-shadow: none;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     z-index: 999;
     transform: translateX(100%);
-    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.32s;
     border-radius: 20px 0 0 20px;
     overscroll-behavior: contain;
 }
 
 .chapter-menu.menu-open {
     transform: translateX(0);
+    visibility: visible;
+    transition-delay: 0s;
+    box-shadow: -8px 0 32px rgb(37 41 67 / 14%);
 }
 
 /* ---- Menu header ---- */
@@ -6571,6 +6579,12 @@ body.app-mode #whatsappBtn {
 @media (max-width: 520px) {
     .card {
         padding: calc(env(safe-area-inset-top, 0px) + 18px) 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
+    }
+
+    /* Include the two page gutters in the fade, keeping the cards centred. */
+    html:not(.android-webview) #chapters .card-selector-viewport {
+        width: calc(100% + 28px);
+        margin-inline: -14px;
     }
 
     .lesson-card {

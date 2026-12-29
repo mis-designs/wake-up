@@ -135,12 +135,18 @@ test("production sources contain no hard-coded credential patterns", () => {
     ]
   ]);
 
+  // These are image placeholders in the tokenizer vocabulary. Still scan every
+  // other assignment on the same minified line, including any changed values.
+  const tokenizer = path.join("vendor", "quiz-video", "speech-1", "transformers.min.js");
+  const imagePlaceholders = ';fake_image_token="<fake_token_around_image>";image_token="<image>";global_img_token="<global-img>";';
   for (const absolutePath of productionSourceFiles()) {
     const relativePath = path.relative(ROOT, absolutePath);
     const lines = fs.readFileSync(absolutePath, "utf8").split(/\r?\n/);
     lines.forEach((line, index) => {
       for (const [name, pattern] of rules) {
-        assert.equal(pattern.test(line), false, `${name} detected at ${relativePath}:${index + 1}`);
+        const source = relativePath === tokenizer && name === "sensitive literal assignment"
+          ? line.replace(imagePlaceholders, ";") : line;
+        assert.equal(pattern.test(source), false, `${name} detected at ${relativePath}:${index + 1}`);
       }
     });
   }

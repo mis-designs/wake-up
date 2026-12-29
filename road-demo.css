@@ -1,0 +1,136 @@
+#road-studio {
+  position:absolute; z-index:3; top:50%; left:clamp(12px,3vw,48px);
+  transform:translateY(-50%); display:inline-flex; align-items:center;
+  gap:6px; min-height:44px; width:auto; padding:5px 13px 5px 8px;
+  background:#f6faf7; color:#12483c; border:1px solid #d4e5db; border-radius:30px;
+  box-shadow:0 3px 12px #163c3110; cursor:pointer; font:800 16px/1 Inter,sans-serif;
+}
+#road-studio:hover {background:#e2f7ed}
+#road-studio:focus-visible, .road-view button:focus-visible {outline:3px solid #efae36;outline-offset:2px}
+.native-home #road-studio {top:8px;left:8px;transform:none}
+@media (max-width:640px) {#road-studio {left:10px;padding:4px 10px 4px 6px;gap:4px}}
+@media (max-width:370px) {#road-studio {padding:5px 9px;min-width:44px}#road-studio svg {display:none}}
+html:has(.road-view[open]) {overflow:hidden;overscroll-behavior:none}
+dialog.road-view {
+  --top:max(10px,env(safe-area-inset-top)); --bottom:max(14px,env(safe-area-inset-bottom));
+  position:fixed; inset:0; margin:0; padding:0; width:100%; height:100%; height:100dvh;
+  max-width:none; max-height:none; border:0; border-radius:0; overflow:hidden;
+  box-sizing:border-box; color:white; background:transparent;
+  font-family:Inter,system-ui,sans-serif; text-align:center; overscroll-behavior:none;
+}
+.road-view::backdrop {background:#010809f5;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+/* A closed dialog normally has no size and suspends the WebGL first frame. */
+dialog.road-peek:not([open]) {opacity:0;pointer-events:none;z-index:-1}
+.road-view iframe {position:absolute; border:0; width:100%; margin:0; left:0; opacity:0}
+.road-view.road-ready iframe {opacity:1}
+.road-view [lang=bn] {font-family:'Anek Bangla',sans-serif;line-height:1.35}
+.road-view .road-exit {
+  width:44px; height:44px; display:grid; place-items:center; padding:0; cursor:pointer;
+  position:absolute; top:var(--top); right:max(12px,env(safe-area-inset-right)); z-index:2;
+  color:inherit; border:1px solid #ffffff36; background:#ffffff0f; border-radius:50%;
+}
+.road-view.road-lab {background:#f4faf8;color:#0b443d}
+.road-lab .road-exit {border-color:#bcd3ca;background:white}
+.road-lab header {display:flex;align-items:center;padding:var(--top) 64px 10px 16px;gap:12px;min-height:44px;box-sizing:content-box}
+.road-lab header span {border-left:1px solid #bcd3ca;padding-left:12px;font-size:18px}
+.road-lab iframe {top:calc(54px + var(--top));height:calc(100% - 54px - var(--top))}
+.road-wait {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90%,420px)}
+.road-ready .road-wait, .road-peek .road-wait {display:none}
+.road-wait button {background:#075345;color:white;border:0;border-radius:22px;padding:12px 24px;cursor:pointer}
+/* Keep the action in normal grid flow. The canvas only occupies the middle
+   row, including when a long selection label wraps or the clock disappears. */
+dialog.road-peek {
+  display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;
+  padding:var(--top) 0 max(18px,calc(env(safe-area-inset-bottom) + 10px));
+  background:radial-gradient(ellipse at 50% 45%,#1356507a,transparent 65%);
+}
+.road-peek header {
+  grid-area:1/1;align-self:center;display:grid;align-content:center;justify-items:center;
+  min-height:clamp(54px,9dvh,90px);padding:0 56px;line-height:1.2;text-wrap:balance;
+  pointer-events:none;z-index:1;
+}
+.road-peek header span {font-weight:550;font-size:clamp(17px,2.4dvh,22px);color:#95e9cf}
+.road-peek header strong {font-size:clamp(22px,3.8dvh,36px);letter-spacing:-.04em}
+.road-peek.road-detail header strong {font-size:clamp(17px,5vw,26px)}
+.road-peek.road-detail header span {font-size:clamp(16px,4.6vw,22px)}
+.road-peek iframe {
+  grid-area:2/1;position:relative;min-width:0;min-height:0;height:100%;
+  cursor:grab;touch-action:none;
+}
+.road-peek .road-intro {
+  grid-row:3;justify-self:center;display:grid;grid-template-rows:auto 20px auto;
+  justify-items:center;align-items:center;width:min(356px,calc(100% - 32px));
+  gap:clamp(6px,1.25dvh,12px);padding-top:4px;
+}
+.road-hint {
+  display:flex;align-items:center;gap:8px;line-height:1.2;text-align:left;
+  color:#cee1dc;font-size:13px;pointer-events:none;transition:opacity .25s ease;
+}
+.road-hint svg {width:82px;height:44px;color:#b0f6dd}
+.road-hint b {display:block;font-weight:550;font-size:19px;color:#fff}
+.road-touched .road-hint, .road-finished .road-hint {opacity:0}
+.road-view [hidden] {display:none!important}
+.road-clock {
+  display:flex;gap:10px;align-items:center;font:650 14px/1 Inter,system-ui,sans-serif;
+  color:#d5ede6;font-variant-numeric:tabular-nums;pointer-events:none;
+}
+.road-clock i {height:4px;width:min(42vw,164px);overflow:hidden;border-radius:4px;background:#ffffff30}
+.road-clock i::before {content:"";display:block;width:100%;height:100%;background:#79edc6;transform-origin:left}
+.road-ready .road-clock i::before {animation:road-elapse 30s linear forwards}
+@keyframes road-elapse {to{transform:scaleX(0)}}
+.road-view .road-continue {
+  grid-row:3;display:grid;grid-template-columns:auto 1fr auto;align-items:center;
+  width:100%;min-height:66px;margin:0;padding:6px 12px;gap:8px;box-sizing:border-box;
+  background:linear-gradient(112deg,#c1fae2,#7ce8c8);color:#07352c;
+  border:1px solid #c5ffeb;border-radius:22px;cursor:pointer;touch-action:manipulation;
+  box-shadow:inset 0 1px 0 #ffffff80,0 3px 0 #299f81,0 8px 26px #31dcac26;
+  font:750 clamp(17px,4.8vw,20px)/1.2 Inter,system-ui,sans-serif;letter-spacing:-.025em;
+  transition:transform .14s ease,box-shadow .14s ease;
+}
+.road-continue .road-caption {text-align:left}
+.road-continue [lang=bn] {display:block;color:#175344;font-size:17px;font-weight:600;letter-spacing:normal}
+.road-continue .road-tile {filter:drop-shadow(0 3px 2px #163c3126)}
+.road-view .road-continue:hover {background:#aeffde}
+.road-view .road-continue:active {transform:translateY(2px);box-shadow:0 1px 0 #299f81}
+@media (prefers-reduced-motion:no-preference) {
+  .road-ready .road-arrow path {animation:road-invite .85s .65s ease-in-out 2}
+  .road-finished .road-arrow path {animation:road-remind .75s ease-in-out 2}
+  .road-ready.road-peek::backdrop {animation:road-dim .4s ease-out}
+  .road-ready.road-peek iframe {animation:road-arrive .7s cubic-bezier(.16,.76,.22,1)}
+  .road-ready:not(.road-touched) .road-hand {animation:road-drag 2.8s ease-in-out infinite}
+}
+@keyframes road-invite {50%{transform:translateX(4px)}}
+@keyframes road-remind {35%{transform:translateX(-2px)}65%{transform:translateX(4px)}}
+@keyframes road-dim {from{background:transparent}}
+@keyframes road-arrive {from{opacity:0;transform:translateY(12px) scale(.93)}}
+@keyframes road-drag {0%,100%{transform:translate(-21px,2px)}50%{transform:translate(24px,2px)}25%,75%{transform:translateY(-2px)}}
+@media(max-width:365px) {
+  .road-lab header span {display:none}
+  .road-view .road-continue {padding-inline:10px;gap:6px}
+  .road-continue .road-tile {width:46px}
+}
+@media(max-height:600px) {
+  .road-peek .road-intro {gap:4px}
+  .road-hint svg {width:68px;height:34px}
+  .road-hint b {font-size:16px}
+  .road-hint span {font-size:12px}
+  .road-view .road-continue {min-height:54px;padding-block:4px;font-size:16px}
+  .road-continue .road-tile {height:42px}
+}
+@media(max-height:500px) and (min-width:520px) {
+  .road-peek header, .road-peek.road-detail header {
+    grid-row:2;align-self:start;justify-items:start;text-align:left;
+    justify-self:start;max-width:31vw;padding:0 12px;
+  }
+  .road-peek header strong, .road-peek.road-detail header strong {font-size:17px}
+  .road-peek header span, .road-peek.road-detail header span {font-size:14px}
+  .road-peek .road-intro {
+    width:min(600px,calc(100% - 2 * max(16px,env(safe-area-inset-right),env(safe-area-inset-left))));
+    grid-template-columns:1fr minmax(240px,52%);grid-template-rows:38px 16px;column-gap:12px;
+  }
+  .road-hint {grid-area:1/1}
+  .road-clock {grid-area:2/1}
+  .road-clock i {width:22vw}
+  .road-view .road-continue {grid-area:1/2/3/3;padding-inline:9px;gap:5px}
+  .road-continue .road-tile {width:42px}
+}

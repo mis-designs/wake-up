@@ -29,6 +29,18 @@ test("chapter titles stay inside the mini cards without changing carousel geomet
   assert.match(style, /\.chapter-card\s*\{[\s\S]*?width:\s*140px;[\s\S]*?height:\s*185px;[\s\S]*?overflow:\s*hidden;/u);
 });
 
+test("the closed drawer casts no shadow and the chapter fade stays on the viewport", () => {
+  const drawer = style.match(/^\.chapter-menu\s*\{([^}]+)\}/mu)[1];
+  assert.match(drawer, /visibility:\s*hidden/);
+  assert.match(drawer, /box-shadow:\s*none/);
+  assert.match(style, /\.chapter-menu\.menu-open\s*\{[^}]*visibility:\s*visible;[^}]*box-shadow:\s*-/);
+  const view = style.match(/^\.card-selector-viewport\s*\{([^}]+)\}/mu)[1];
+  assert.match(view, /mask-image:\s*var\(--chapter-fade\)/);
+  const stops = [...view.matchAll(/#000([\da-f]) (\d+)%/gu)].map(([,alpha,x]) => [alpha, Number(x)]);
+  assert.ok(stops.length >= 6);
+  assert.deepEqual(stops, stops.map(([a,x]) => [a,100-x]).reverse());
+});
+
 test("the bilingual vocabulary card precedes chapter one and uses the existing reader", () => {
   const html = read("study-quiz.html");
   const study = read("study-quiz.js");
@@ -42,7 +54,7 @@ test("the bilingual vocabulary card precedes chapter one and uses the existing r
 });
 
 test("chapter-card titles ship with fresh stylesheet, script, and PWA cache versions", () => {
-  assert.match(worker, /magicbook-pwa-v492-word-spacing/u);
+  assert.match(worker, /magicbook-pwa-v493-figure-labels-chapter-fade/u);
   for (const [html, file] of [
     [page, "style.css"], [page, "script.js"],
     [read("study-quiz.html"), "study-quiz.css"], [read("study-quiz.html"), "study-quiz.js"]
