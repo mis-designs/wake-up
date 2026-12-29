@@ -69,7 +69,7 @@ function getAppRoute(state = {}) {
 }
 
 function getRouteTitle(state = {}) {
-  if (state.screen === "welcome") return APP_TITLE;
+  if (state.screen === "welcome") return "Magic Patente";
   if (state.screen === "login") return `${APP_TITLE} | Accesso`;
   if (state.screen === "join") return `${APP_TITLE} | Pacchetti`;
   if (state.screen === "about") return `${APP_TITLE} | About`;

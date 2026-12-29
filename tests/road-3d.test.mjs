@@ -70,7 +70,17 @@ test('reviewed private export supplies distinct working documents from one read'
     assert.ok(response.value.includes('roadEvent("ready")'));
     assert.ok(response.value.includes('Rn.onpointermove'));
     assert.ok(response.value.includes('id="model"'));
-    assert.ok(response.value.includes('CC BY 4.0'));
+    const guide = response.value.match(/<dialog id="guide">([\s\S]*?)<\/dialog>/)?.[1] ?? '';
+    assert.ok(guide.includes('Il plastico 3D'));
+    assert.ok(guide.includes('<p lang="bn">'));
+    assert.ok(guide.includes('nasconde i punti sul plastico.'));
+    assert.equal(guide.match(/<p\b/g)?.length, 4);
+    assert.doesNotMatch(guide, /<details|<summary|Riferimenti e limiti didattici|Modelli, suono e licenze|<pre>/);
+    const credits = response.value.match(/<dialog id="credits"[^>]*>([\s\S]*?)<\/dialog>/)?.[1] ?? '';
+    assert.ok(credits.includes('CC BY 4.0'));
+    assert.ok(credits.includes('SIL OPEN FONT LICENSE'));
+    assert.ok(response.value.includes('Ke("info").onclick=()=>Ke("credits").showModal()'));
+    assert.ok(response.value.includes('Ke("help").onclick=()=>s.showModal()'));
     assert.ok(response.value.includes("connect-src 'none'"));
   }
   assert.ok(first.value.includes('<html lang="it" data-road-preview>'));

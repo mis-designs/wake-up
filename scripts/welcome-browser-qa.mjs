@@ -10,7 +10,7 @@ const repo = fileURLToPath(new URL('../', import.meta.url));
 const out = path.resolve(process.argv[2]);
 fs.mkdirSync(out, { recursive: true });
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
-const browser = await chromium.launch({ headless: true, channel: 'msedge' });
+const browser = await chromium.launch({ headless: true, channel: process.env.QA_BROWSER || 'msedge' });
 const report = [];
 const phone = '3310000000';
 const token = 'test.' + Buffer.from(JSON.stringify({ phone, role: 'user', exp: 2208988800 })).toString('base64url') + '.fixture';
@@ -19,14 +19,17 @@ try {
     if (process.env.QA_WIDTH && Number(process.env.QA_WIDTH) !== width) continue;
     const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', hasTouch: width < 800,
       ...(native ? { userAgent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 MagicBookViewer/1.3' } : {}) });
-    const requests = [], errors = [];
+    const requests = [], errors = [], covers = [];
     let failBook = false;
     await ctx.route('**/*', async route => {
       const u = new URL(route.request().url());
       // Exercise the real sponsor destination without contacting Facebook.
       if (u.href === 'https://www.facebook.com/share/14aaeMyWJGw/') return route.fulfill({ contentType: 'text/html', body: '<title>Sponsor fixture</title>' });
       if (u.hostname !== 'welcome.local') return route.fulfill({ status: 503, body: '' });
-      if (failBook && u.pathname === '/icons/mg_book.svg') return route.fulfill({ status: 404, body: '' });
+      if (['/icons/mg_book.svg', '/icons/new_quiz_book_cover_2027.webp', '/assets/success-book/cover.webp'].includes(u.pathname)) {
+        covers.push(u.pathname);
+        if (failBook) return route.fulfill({ status: 404, body: '' });
+      }
       if (u.pathname.startsWith('/api/')) {
         requests.push(u.pathname + u.search);
         if (u.pathname === '/api/getPages') return route.fulfill({ json: { success: true, role: 'user', accessToken: token, accessTokenExpiresAt: Date.now() + 86400000, expiry: '2035-01-01', pages: [], totalPages: 0 } });
@@ -52,7 +55,11 @@ try {
     assert.equal(await page.locator('#landing iframe').count(), 0);
     assert.equal(await page.locator('.welcome-action').count(), 2);
     assert.equal(await page.locator('#landing').getAttribute('data-motion'), 'running');
-    assert.equal(await page.locator('#welcomeBook').evaluate(img => img.complete && img.naturalWidth > 0), true);
+    assert.equal(await page.title(), 'Magic Patente');
+    assert.equal(await page.locator('#welcomeTitle').textContent(), 'Magic Patente');
+    const shelf = page.locator('.welcome-cover');
+    assert.equal(await shelf.count(), 3);
+    await page.waitForFunction(() => [...document.querySelectorAll('.welcome-cover img')].every(img => img.naturalWidth > 0));
     const bounds = await page.evaluate(() => ({
       doc: document.documentElement.scrollWidth, width: innerWidth,
       docHeight: document.documentElement.scrollHeight,
@@ -63,7 +70,12 @@ try {
       background: getComputedStyle(document.querySelector('#landing')).backgroundColor,
       accent: getComputedStyle(document.querySelector('.welcome-action--login')).backgroundColor,
       actions: Array.from(document.querySelectorAll('.welcome-action'), a => { const b = a.getBoundingClientRect(); return { height: b.height, bottom: b.bottom, width: b.width }; }),
-      image: document.querySelector('#welcomeBook').offsetHeight
+      shelf: document.querySelector('.welcome-book-float').getBoundingClientRect().toJSON(),
+      covers: [...document.querySelectorAll('.welcome-cover')].map(button => {
+        const rect = button.getBoundingClientRect();
+        const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return {...rect.toJSON(), reachable: target?.closest('button') === button};
+      })
     }));
     assert.ok(bounds.doc <= width + 1, JSON.stringify(bounds));
     assert.ok(bounds.docHeight <= height + 1, `whole welcome must fit, including sponsor: ${JSON.stringify(bounds)}`);
@@ -73,15 +85,43 @@ try {
     if (width >= 900 || (width >= 520 && height <= 560)) {
       if (width >= 900) assert.ok(bounds.contentWidth >= Math.min(width * .85, 1320) - 1, 'desktop uses available width, not a shrunken center track');
       assert.ok(bounds.book.left > bounds.heading.right, `wide view must put book to the right: ${JSON.stringify(bounds)}`);
-      if (height >= 568) assert.ok(bounds.image >= Math.min(height * .58, 600), `desktop book must dominate: ${JSON.stringify(bounds)}`);
+      if (height >= 568) assert.ok(bounds.shelf.width >= bounds.contentWidth * .44, 'shelf fills the right column');
     } else {
       assert.ok(bounds.book.top >= bounds.heading.bottom - 1, 'phones retain heading, book, actions order');
     }
     assert.ok(bounds.actions.every(a => a.height >= 44 && a.width >= 44));
+    for (const [i, cover] of bounds.covers.entries()) {
+      assert.ok(cover.width >= 44 && cover.height >= 44 && cover.reachable);
+      if (i) {
+        const previous = bounds.covers[i-1];
+        assert.ok(cover.left > previous.left + 44 && cover.left < previous.right, 'covers overlap with separate tap areas');
+      }
+    }
     if (height >= 568) assert.ok(bounds.actions.every(a => a.bottom <= height), JSON.stringify(bounds));
     assert.deepEqual(requests.filter(x => !x.startsWith('/api/asset')), [], 'welcome performs no business API reads');
     const shot = label => page.screenshot({ path: path.join(out, `${native ? 'native' : 'web'}-${width}x${height}-${label}.png`), fullPage: true });
     await shot('welcome');
+    const info = page.locator('#welcomeBookInfo');
+    const reads = requests.length, imageReads = covers.length;
+    for (const [i, name] of ['Success Book', 'Quiz Book 2027', 'Magic Book'].entries()) {
+      const cover = shelf.nth(i);
+      if (width < 800) await cover.tap();
+      else if (i === 1) { await cover.focus(); await page.keyboard.press('Enter'); }
+      else await cover.click();
+      await page.getByRole('dialog', { name, exact: true }).waitFor();
+      assert.ok((await info.locator('[lang=bn]').innerText()).length > 20);
+      assert.ok((await info.locator('#welcomeBookItalian').innerText()).length > 20);
+      assert.equal(await info.locator('img').getAttribute('alt'), name);
+      assert.ok(await info.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      if (width === 375 || width === 1366) await shot('book-' + i);
+      if (i === 1) await page.keyboard.press('Escape');
+      else await info.getByRole('button', {name:'Chiudi'}).click();
+      await info.waitFor({state:'hidden'});
+      if (width >= 800) assert.ok(await cover.evaluate(el => document.activeElement === el));
+    }
+    assert.equal(requests.length, reads, 'the descriptions add no API reads');
+    assert.equal(covers.length, imageReads, 'reopening a cover uses the loaded image');
+    assert.equal(new URL(page.url()).pathname, '/');
     assert.equal(await page.locator('#welcomeMotionToggle').count(), 0);
     assert.equal(await page.locator('.welcome-footer button').count(), 0);
     assert.equal(await page.locator('#landing a[href="/privacypolicy"]').count(), 0);
@@ -108,8 +148,8 @@ try {
     const readsBeforeJoin = requests.filter(x => !x.startsWith('/api/asset')).length;
     await page.locator('.welcome-action--join').click();
     await page.waitForURL('**/join');
-    assert.equal(await page.locator('.join-package').count(), 3);
-    assert.deepEqual(await page.locator('.join-package-price strong').allTextContents(), ['10€', '20€', '40€']);
+    assert.equal(await page.locator('#join .plan-choice').count(), 3);
+    assert.deepEqual(await page.locator('#join .plan-choice b').allTextContents(), ['10€', '20€', '40€']);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'joinPackagesTitle');
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('#join').isVisible(), true);
@@ -123,7 +163,7 @@ try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForFunction(() => document.getElementById('landing').dataset.motion === 'paused');
     assert.equal(await page.locator('#welcomeMotionToggle').count(), 0);
-    assert.equal(await page.locator('.welcome-book-float').evaluate(el => getComputedStyle(el).animationName), 'none');
+    assert.ok(await shelf.locator('img').evaluateAll(imgs => imgs.every(el => getComputedStyle(el).animationName === 'none')));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.evaluate(() => document.documentElement.dataset.nativeMotionPaused = 'true');
     await page.waitForFunction(() => document.getElementById('landing').dataset.motion === 'paused');
@@ -142,13 +182,14 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
       await page.locator('.welcome-action--join').scrollIntoViewIfNeeded();
       assert.ok(await page.locator('.welcome-action--join').isVisible());
-      assert.equal(await page.locator('.welcome-action').evaluateAll(links => links.every(link => {
+      assert.equal(await page.locator('.welcome-actions > :visible').evaluateAll(links => links.every(link => {
         const frame = link.getBoundingClientRect();
         return [...link.children].every(child => {
+          if (!child.getClientRects().length) return true;
           const rect = child.getBoundingClientRect();
-          return rect.left >= frame.left && rect.right <= frame.right + 1;
+          return rect.left >= frame.left - 1 && rect.right <= frame.right + 1;
         });
-      })), true, 'zoom must keep labels and arrows inside both buttons');
+      })), true, 'zoom must keep labels inside the public actions');
       await shot('zoom-200');
       await page.evaluate(() => document.documentElement.style.zoom = '');
     }
@@ -183,8 +224,11 @@ try {
     await page.locator('#login .public-return').click();
     failBook = true;
     await page.reload({ waitUntil: 'networkidle' });
-    await page.locator('.welcome-book-fallback:not([hidden])').waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('.welcome-book-fallback:not([hidden])').length === 3);
     assert.equal(await page.locator('#welcomeBook').isVisible(), false);
+    await shelf.first().click();
+    await page.getByRole('dialog', { name: 'Success Book' }).waitFor();
+    await info.getByRole('button', {name:'Chiudi'}).click();
     assert.equal(await page.locator('.welcome-action--login').isVisible(), true);
     await shot('book-fallback');
     if (width === 375 && !native) {

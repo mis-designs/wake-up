@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v493-figure-labels-chapter-fade";
+const CACHE_NAME = "magicbook-pwa-v494-welcome-shelf";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -87,8 +87,8 @@ const STATIC_ASSETS = [
   "/mobile-experience.css?v=4-admin-scroll",
   "/login-experience.css?v=7-independent",
   "/login-experience.js?v=3-clean",
-  "/welcome-page.css?v=5-bn&offer=2-x32",
-  "/welcome-page.js?v=3-guide&offer=2-x32",
+  "/welcome-page.css?v=6-shelf&offer=2-x32",
+  "/welcome-page.js?v=4-shelf&offer=2-x32",
   "/join-offer.js?v=2-x32",
   "/assets/group-x32.jpg?v=2a4cc8ab0159",
   "/home-offers.css?v=12-allquiz-deck&books=5&brand=1",
@@ -180,7 +180,7 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder&paint=1&review=1",
   "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=1&included=1&check=1",
+  "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=2&included=1&check=1",
   "/study-quiz.html",
   "/italian-speech.js?v=1",
   "/study-word-reader.js?v=10-sheets",

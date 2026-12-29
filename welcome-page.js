@@ -1,13 +1,14 @@
 // Presentation only: existing public routing, authentication and package actions stay in script.js.
 const landing = document.getElementById('landing');
-const book = document.getElementById('welcomeBook');
+const bookInfo = document.getElementById('welcomeBookInfo');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const contrast = matchMedia('(forced-colors: active)');
 let pageHidden = false;
 
 function syncMotion() {
   const disabled = reduced.matches || contrast.matches || document.documentElement.dataset.nativeMotionPaused === 'true';
-  const running = !disabled && !pageHidden && !document.hidden && !landing.classList.contains('hidden');
+  if (pageHidden || landing.classList.contains('hidden')) bookInfo.close();
+  const running = !disabled && !bookInfo.open && !pageHidden && !document.hidden && !landing.classList.contains('hidden');
   landing.dataset.motion = running ? 'running' : 'paused';
 }
 
@@ -19,15 +20,49 @@ window.addEventListener('pageshow', () => { pageHidden = false; syncMotion(); })
 new MutationObserver(syncMotion).observe(landing, { attributes: true, attributeFilter: ['class'] });
 new MutationObserver(syncMotion).observe(document.documentElement, { attributes: true, attributeFilter: ['data-native-motion-paused'] });
 
-function bookFallback() {
-  book.hidden = true;
-  const fallback = landing.querySelector('.welcome-book-fallback');
-  fallback.hidden = false;
-  fallback.setAttribute('role', 'img');
-  fallback.setAttribute('aria-label', book.alt);
+const descriptions = {
+  success: [
+    'Ripassa segnali, regole e parole della patente in 18 capitoli con immagini e spiegazioni in bengalese.',
+    '১৮টি অধ্যায়ে ছবি ও বাংলা ব্যাখ্যার সাহায্যে রাস্তার সংকেত, নিয়ম আর পরীক্ষার শব্দগুলো শিখুন।'
+  ],
+  quiz: [
+    'Allenati con oltre 7.000 domande. Scegli un capitolo o fai un quiz misto per simulare l’esame.',
+    '৭,০০০টিরও বেশি প্রশ্ন দিয়ে অনুশীলন করুন। একটি অধ্যায় বেছে নিন অথবা সব অধ্যায় মিলিয়ে মডেল পরীক্ষা দিন।'
+  ],
+  magic: [
+    'Ripassa 786 quiz scelti tra le domande più importanti e quelle in cui si sbaglia più spesso.',
+    'পরীক্ষার গুরুত্বপূর্ণ প্রশ্ন আর যেসব প্রশ্নে বেশি ভুল হয়, সেগুলো থেকে বাছাই করা ৭৮৬টি কুইজ অনুশীলন করুন।'
+  ]
+};
+const detail = bookInfo.querySelector('.welcome-book-detail');
+for (const cover of landing.querySelectorAll('.welcome-cover')) {
+  const book = cover.querySelector('img');
+  function bookFallback() {
+    book.hidden = true;
+    cover.querySelector('.welcome-book-fallback').hidden = false;
+  }
+  book.addEventListener('error', bookFallback, { once: true });
+  if (book.complete && !book.naturalWidth) bookFallback();
+
+  cover.addEventListener('click', () => {
+    const key = cover.dataset.book;
+    const [it, bn] = descriptions[key];
+    detail.dataset.book = key;
+    detail.replaceChildren();
+    if (book.naturalWidth) {
+      const art = book.cloneNode();
+      art.removeAttribute('id');
+      detail.append(art);
+    }
+    document.getElementById('welcomeBookName').textContent = book.alt;
+    document.getElementById('welcomeBookItalian').textContent = it;
+    document.getElementById('welcomeBookBangla').textContent = bn;
+    bookInfo.showModal();
+    syncMotion();
+  });
 }
-book.addEventListener('error', bookFallback, { once: true });
-if (book.complete && !book.naturalWidth) bookFallback();
+bookInfo.querySelector('.welcome-book-close').addEventListener('click', () => bookInfo.close());
+bookInfo.addEventListener('close', syncMotion);
 
 // Native links retain new-tab/copy-link semantics; no delayed routing or extra requests.
 document.addEventListener('click', event => {
@@ -44,16 +79,20 @@ document.addEventListener('click', event => {
 // Never autofocus the phone field (and unexpectedly summon a mobile keyboard).
 for (const [id, headingId] of [['landing', 'welcomeTitle'], ['login', 'loginTitle'], ['join', 'joinPackagesTitle']]) {
   const screen = document.getElementById(id);
-  let visible = !screen.classList.contains('hidden');
-  new MutationObserver(() => {
-    const next = !screen.classList.contains('hidden');
+  // During a route change the loading layer still hides the new heading.
+  const isReady = () => !screen.classList.contains('hidden') && !document.documentElement.hasAttribute('data-mb-loading');
+  let visible = isReady();
+  const observer = new MutationObserver(() => {
+    const next = isReady();
     if (next && !visible) {
       const heading = document.getElementById(headingId);
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
     }
     visible = next;
-  }).observe(screen, { attributes: true, attributeFilter: ['class'] });
+  });
+  observer.observe(screen, { attributes: true, attributeFilter: ['class'] });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mb-loading'] });
 }
 syncMotion();
 

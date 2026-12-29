@@ -41,41 +41,95 @@
 #landing .welcome-heading { grid-area: heading; min-width: 0; }
 #landing .welcome-heading h1 {
   margin: 0; color: var(--welcome-ink);
-  font: 400 clamp(44px, 5vw, 64px)/1.08 "Norwester", "Arial Narrow", sans-serif;
+  font: 400 clamp(42px, 13vw, 68px)/1.08 "Norwester", "Arial Narrow", sans-serif;
   letter-spacing: -.025em; text-transform: none;
 }
 #landing .welcome-heading h1 span { color: var(--welcome-accent); font: inherit; }
 #landing #welcomeTitle:focus { outline: none; }
-#landing .welcome-heading p { margin: 8px 0 0; color: var(--welcome-muted); font: 400 15px/1.6 "Inter", system-ui, sans-serif; }
+#landing .welcome-heading p { max-width: 46ch; margin: 8px 0 0; color: var(--welcome-muted); font: 400 15px/1.5 "Inter", system-ui, sans-serif; text-wrap: balance; }
 #landing .welcome-book-stage {
-  grid-area: book; position: relative; display: grid; place-items: center;
-  width: 100%; min-width: 0; height: calc(var(--welcome-book-height) + 60px);
-  margin: 4px 0 8px; padding: 16px 0 44px;
+  grid-area: book; justify-self: center; align-self: center;
+  position: relative; display: grid; place-items: center;
+  min-width: 0; width: min(100%, max(214px, calc(var(--welcome-book-height) * 1.67)));
+  margin: 4px 0 8px; padding: 16px 0 8px;
 }
 #landing .welcome-book-halo {
-  position: absolute; width: 100%; max-width: 660px; height: 90%; border-radius: 50%; pointer-events: none;
+  position: absolute; width: 100%; height: 90%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(ellipse, color-mix(in srgb, var(--welcome-accent) 7%, transparent), transparent 68%);
 }
 #landing .welcome-book-float {
-  position: relative; height: var(--welcome-book-height); aspect-ratio: 184 / 247;
-  transform-origin: 50% 70%; animation: welcome-book-float 6s ease-in-out infinite;
-  animation-play-state: paused;
+  width: 100%; aspect-ratio: 1.67; position: relative; z-index: 1;
+  container-type: inline-size;
 }
-#landing #welcomeBook { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(8px 14px 12px var(--welcome-shadow)); }
-#landing #welcomeBook[hidden] { display: none; }
+#landing .welcome-cover {
+  display: grid; place-items: center; position: absolute; top: 5%; width: 39%;
+  min-width: 0; min-height: 0; aspect-ratio: 184 / 247; padding: 0; margin: 0;
+  background: none; border: 0; border-radius: 4%; box-shadow: none;
+  cursor: pointer; touch-action: manipulation; transform: none;
+  transition: translate .22s ease;
+}
+#landing .welcome-cover::before, #landing .welcome-cover::after { content: none; }
+#landing .welcome-cover[data-book=success] { left: 1.5%; width: 37.5%; rotate: -11deg; }
+#landing .welcome-cover[data-book=quiz] { left: 29%; width: 42%; top: 6%; z-index: 2; rotate: -1deg; }
+#landing .welcome-cover[data-book=magic] { right: 3%; rotate: 10deg; }
+#landing .welcome-cover:focus-visible { z-index: 3; }
+#landing :is(.welcome-cover, .welcome-book-detail) img {
+  display: block; width: 100%; height: auto; object-fit: contain; pointer-events: none;
+  filter: drop-shadow(2px 6px 5px var(--welcome-shadow)) drop-shadow(4px 10px 14px var(--welcome-shadow));
+}
+/* The supplied Success cover is a book lying on a desk. Align its spine and
+   top edge with the other two standing covers, keeping the whole artwork. */
+#landing [data-book=success] img { transform: matrix(1.34,.66,-1.23,1.67,0,0); }
+#landing .welcome-cover img {
+  animation: welcome-book-float 6s ease-in-out infinite; animation-play-state: paused;
+}
+#landing .welcome-cover img[hidden] { display: none; }
 #landing .welcome-book-fallback:not([hidden]) {
-  display: grid; place-content: center; height: 100%; border-radius: 3px 12px 12px 3px;
-  border-left: 8px solid var(--welcome-accent-strong);
-  background: var(--welcome-paper); color: var(--welcome-ink);
-  box-shadow: 8px 14px 24px var(--welcome-shadow);
-  font: 400 44px/1.1 "Norwester", sans-serif;
+  display: grid; place-content: center; width: 100%; height: 100%; border-radius: 2% 5% 5% 2%;
+  border-left: 1.2cqi solid var(--welcome-accent-strong);
+  background: var(--welcome-surface); color: var(--welcome-ink);
+  box-shadow: 3px 7px 16px var(--welcome-shadow);
+  font: 400 6cqi/1.1 "Norwester", sans-serif; text-align: center;
 }
+#landing [data-book=success] .welcome-book-fallback { padding-right: 21%; }
+#landing [data-book=magic] .welcome-book-fallback { padding-left: 27%; }
 #landing .welcome-book-shadow {
-  position: absolute; bottom: 16px; width: calc(var(--welcome-book-height) * .62); max-width: 80%; height: 16px; border-radius: 50%;
+  position: absolute; grid-row: 1 / 2; bottom: 1%; width: 72%; height: 4%; border-radius: 50%; pointer-events: none;
   background: var(--welcome-ink); opacity: .12; filter: blur(10px);
   animation: welcome-book-shadow 6s ease-in-out infinite; animation-play-state: paused;
 }
-#landing[data-motion="running"] :is(.welcome-book-float, .welcome-book-shadow) { animation-play-state: running; }
+#landing[data-motion="running"] :is(.welcome-cover img, .welcome-book-shadow) { animation-play-state: running; }
+#landing .welcome-book-hint {
+  text-align: center; margin-top: clamp(12px, 2.2svh, 24px); color: var(--welcome-muted);
+  font: 500 14px/1.4 "Inter", system-ui, sans-serif;
+}
+#landing #welcomeBookInfo {
+  position: fixed; inset: 0; margin: auto; padding: 28px;
+  width: min(420px, 92vw); max-width: none; max-height: 90dvh; overflow: auto; overscroll-behavior: contain;
+  border: 0; border-radius: 24px; box-shadow: 0 18px 70px #071e1936;
+  background: var(--welcome-paper); color: var(--welcome-ink); text-align: center;
+}
+#welcomeBookInfo::backdrop { background: #041d1980; backdrop-filter: blur(5px); }
+#landing .welcome-book-close {
+  display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0;
+  position: absolute; top: 12px; right: 12px; z-index: 1; cursor: pointer;
+  border: 0; border-radius: 50%; background: var(--welcome-surface); color: var(--welcome-ink); box-shadow: none;
+}
+#landing .welcome-book-detail:not(:empty) {
+  display: grid; place-items: center; width: min(35vw, 18svh, 144px); aspect-ratio: 184 / 247;
+  margin: 0 auto 20px;
+}
+#landing #welcomeBookName { font: 700 25px/1.2 "Inter", system-ui, sans-serif; letter-spacing: -.035em; margin: 0 22px 12px; }
+#landing #welcomeBookItalian { margin: 0; font: 400 16px/1.5 "Inter", system-ui, sans-serif; text-wrap: pretty; }
+#landing #welcomeBookBangla {
+  color: var(--welcome-accent-strong); margin: 16px 0 0; padding-top: 16px;
+  border-top: 1px solid var(--welcome-line); font: 500 19px/1.4 "Anek Bangla", sans-serif;
+}
+#landing .welcome-book-detail:empty + #welcomeBookName { margin-top: 32px; }
+@media (max-height: 490px) {
+  #landing .welcome-book-detail:not(:empty) { display: none; }
+  #landing #welcomeBookName { margin-inline: 25px; }
+}
 #landing .welcome-actions {
   grid-area: actions;
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px;
@@ -113,9 +167,10 @@
 #login .public-return svg { flex: 0 0 20px; width: 20px; height: 20px; }
 #login .public-return:hover { background: var(--app-palette-primary-soft); }
 #login .public-return:active { background: var(--app-palette-accent-soft); }
-@keyframes welcome-book-float { 0%, 100% { transform: translateY(3px) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(1deg); } }
+@keyframes welcome-book-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1.6cqi; } }
 @keyframes welcome-book-shadow { 0%, 100% { transform: scaleX(1); opacity: .12; } 50% { transform: scaleX(.87); opacity: .07; } }
 @media (hover: hover) {
+  #landing .welcome-cover:hover { translate: 0 -5%; z-index: 3; }
   #landing .welcome-action:hover { transform: translateY(-2px); }
   #landing .welcome-action--login:hover { background: var(--welcome-accent-strong); }
   #landing .welcome-action--join:hover { background: var(--welcome-surface); }
@@ -142,21 +197,19 @@
     justify-items: start; align-content: center; padding-block: 16px;
   }
   #landing .welcome-heading { align-self: end; }
-  #landing .welcome-heading h1 { font-size: clamp(64px, 6.5vw, 100px); }
+  #landing .welcome-heading h1 { font-size: clamp(48px, 6.2vw, 90px); }
   #landing .welcome-heading p { margin-top: 18px; font-size: clamp(16px, 1.35vw, 20px); }
   #landing .welcome-actions { align-self: start; text-align: center; width: min(100%, 480px); }
-  #landing .welcome-book-stage { align-self: center; margin: 0; height: calc(var(--welcome-book-height) + 74px); padding: 20px 0 54px; }
-  #landing .welcome-book-shadow { bottom: 22px; }
+  #landing .welcome-book-stage { margin: 0; padding: 20px 0 0; }
 }
 @media (min-width: 520px) and (max-height: 560px) {
   #landing.welcome-page { --welcome-book-height: max(140px, calc(100svh - 156px)); padding-block: 8px; }
-  #landing .welcome-content { row-gap: 18px; padding-block: 4px; }
-  #landing .welcome-heading h1 { font-size: clamp(40px, 6vw, 64px); }
+  #landing .welcome-content { grid-template-rows: auto auto; row-gap: 12px; padding-block: 4px; }
+  #landing .welcome-heading h1 { font-size: clamp(32px, 5.8vw, 64px); }
   #landing .welcome-heading p { margin-top: 8px; font-size: 14px; }
   #landing .welcome-action { min-height: 48px; padding: 10px 16px; font-size: 16px; }
   #landing .welcome-actions { gap: 6px 12px; }
-  #landing .welcome-book-stage { height: calc(var(--welcome-book-height) + 50px); padding: 12px 0 38px; }
-  #landing .welcome-book-shadow { bottom: 12px; }
+  #landing .welcome-book-stage { padding: 8px 0; }
 }
 @media (max-width: 359px) {
   #landing .welcome-content { padding-block: 12px; }
@@ -168,17 +221,27 @@
   #landing .welcome-heading h1 { font-size: clamp(26px, 20cqi, 34px); }
   #landing .welcome-book-float { max-width: 100%; }
   #landing .welcome-actions { grid-template-columns: 1fr; gap: 8px; }
+  #landing .welcome-actions .welcome-action { padding-inline: 8px; }
+  #landing .welcome-actions .welcome-action svg { display: none; }
+  html[data-starter-offer] #landing .welcome-actions a.starter-ticket { flex-direction: column; }
+  #landing .welcome-actions a.starter-ticket span { white-space: normal; }
+  #landing .welcome-actions a.starter-ticket::after { display: none; }
+  #landing .welcome-actions .tutorial-entry { flex-direction: column; padding-inline: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #landing :is(.welcome-book-float, .welcome-book-shadow) { animation: none; }
+  #landing :is(.welcome-cover img, .welcome-book-shadow) { animation: none; }
   #landing .welcome-action { transition: none; transform: none; }
 }
-html[data-native-motion-paused="true"] #landing :is(.welcome-book-float, .welcome-book-shadow) { animation: none; }
+html[data-native-motion-paused="true"] #landing :is(.welcome-cover img, .welcome-book-shadow) { animation: none; }
+html[data-native-motion-paused="true"] #landing .welcome-cover { transition: none; translate: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #landing .welcome-cover, #landing .welcome-cover:hover { transition: none; translate: none; }
+}
 @media (forced-colors: active) {
   #landing.welcome-page, #landing .welcome-action { background: Canvas; color: CanvasText; }
   #landing.welcome-page::before, #landing .welcome-book-halo, #landing .welcome-book-shadow { display: none; }
   #landing .welcome-action { border: 1px solid ButtonText; }
-  #landing .welcome-book-float { animation: none; }
+  #landing .welcome-cover img { animation: none; }
 }
 
 @font-face {
@@ -202,13 +265,26 @@ html[data-native-motion-paused="true"] #landing :is(.welcome-book-float, .welcom
 @media(max-width:899px) {
   html[data-starter-offer] #landing.welcome-page {--welcome-book-height:clamp(115px,calc(100svh - 512px),330px)}
 }
-@media(max-width:580px) and (max-height:700px) {
-  html[data-starter-offer] #landing.welcome-page {padding-block:max(8px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
-  html[data-starter-offer] #landing .welcome-content {padding-block:5px}
-  html[data-starter-offer] #landing .welcome-actions {gap:8px}
-  html[data-starter-offer] #landing .welcome-action {min-height:48px;padding-block:8px}
-  html[data-starter-offer] #landing .welcome-book-stage {height:calc(var(--welcome-book-height) + 44px); padding:12px 0 32px}
-  html[data-starter-offer] #landing .welcome-book-shadow {bottom:10px}
+@media(max-width:899px) and (max-height:760px) {
+  #landing.welcome-page {padding-block:max(8px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  #landing .welcome-content {padding-block:5px}
+  #landing .welcome-heading h1 {font-size:clamp(42px,12.5vw,50px)}
+  #landing .welcome-actions {gap:8px}
+  #landing .welcome-action {min-height:48px;padding-block:8px}
+  #landing .welcome-book-stage {padding:10px 0 6px}
+}
+@media (max-height: 720px) and (max-width: 899px) {
+  #landing .welcome-book-hint { font-size: 12px; margin-top: 8px; }
+}
+@media (max-width: 519px) and (min-height: 600px) {
+  #landing .welcome-book-stage { width: min(100%, clamp(214px, 167svh - 820px, 460px)); }
+}
+@media (max-width: 580px) {
+  html[data-starter-offer] #landing a.starter-ticket { gap: 6px; padding-inline: 7px; }
+  #landing a.starter-ticket small { font-size: 14px; }
+}
+@media (min-width: 900px) and (max-height: 700px) {
+  #landing .welcome-content { grid-template-rows: auto auto; row-gap: 18px; padding-block: 4px; }
 }
 @media(min-width:520px) and (max-height:560px) {
   html[data-starter-offer] #landing.welcome-page {--welcome-book-height:max(128px,calc(100svh - 160px))}
@@ -233,6 +309,25 @@ html[data-native-motion-paused="true"] #landing :is(.welcome-book-float, .welcom
   html[data-starter-offer] #landing .welcome-content {padding-block:0;row-gap:5px}
   html[data-starter-offer] #landing .welcome-heading h1 {font-size:32px}
   html[data-starter-offer] #landing .welcome-heading p {font-size:12px}
+}
+/* On a short landscape phone the sponsor shares the header with TMM. */
+@media (min-width: 520px) and (max-height: 390px) {
+  #landing.welcome-page { grid-template-rows: auto 1fr; padding-block: 4px; }
+  #landing .welcome-brand, #landing .welcome-footer { grid-area: 1 / 1; }
+  #landing .welcome-footer { width: auto; justify-self: end; }
+  #landing .welcome-content { padding-block: 0; }
+  #landing .welcome-heading h1 { font-size: 32px; }
+  #landing .welcome-heading p { font-size: 12px; line-height: 1.3; margin-top: 3px; }
+  #landing .welcome-actions .tutorial-entry { font-size: 15px; padding: 0; }
+}
+@media (min-width: 520px) and (max-width: 660px) and (max-height: 560px) {
+  #landing.welcome-page { padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  #landing .welcome-content { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  #landing .welcome-heading h1 { font-size: 32px; }
+  #landing .welcome-actions { grid-template-columns: 1fr; }
+  #landing .welcome-actions .welcome-action { position: static; justify-content: center; padding: 5px; min-height: 44px; }
+  #landing .welcome-action [lang=bn] { font-size: 16px; }
+  #landing .welcome-action svg { display: none; }
 }
 #join {
   --pricing-ink:#123b32; --pricing-line:#d8e6e1; --pricing-paper:#fff;

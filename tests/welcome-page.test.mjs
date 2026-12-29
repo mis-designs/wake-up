@@ -5,8 +5,23 @@ import vm from 'node:vm';
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const page = read('index.html'), app = read('script.js'), css = read('welcome-page.css'), shell = read('welcome-page.js'), worker = read('service-worker.js');
 
-test('public welcome has only Login/Join destinations and the original intact book', () => {
+test('Magic Patente offers three book descriptions and keeps Login/Join as the entry routes', () => {
   const welcome = page.split('<!-- PUBLIC LANDING -->')[1].split('<main id="trialHub"')[0];
+  assert.ok(welcome.includes('Magic <span>Patente</span>'));
+  assert.ok(app.includes('if (state.screen === "welcome") return "Magic Patente"'));
+  const books = [...welcome.matchAll(/<button [^>]*class="welcome-cover"[^>]*>[^]*?<\/button>/g)].map(m => m[0]);
+  assert.equal(books.length, 3);
+  const titles = ['Success Book', 'Quiz Book 2027', 'Magic Book'];
+  for (const [i, button] of books.entries()) {
+    assert.ok(button.includes('aria-label="Scopri ' + titles[i] + '"'));
+    assert.ok(button.includes('aria-haspopup="dialog" aria-controls="welcomeBookInfo"'));
+    const url = button.match(/<img [^>]*src="([^"]+)"/)[1];
+    assert.ok(worker.includes(url));
+    assert.ok(button.includes('class="welcome-book-fallback" hidden'));
+    assert.doesNotMatch(button, /onclick|href/);
+  }
+  assert.ok(welcome.includes('<dialog id="welcomeBookInfo" aria-labelledby="welcomeBookName"'));
+  assert.ok(welcome.includes('id="welcomeBookBangla" lang="bn"'));
   assert.match(welcome, /id="welcomeBook" src="\/icons\/mg_book.svg" width="184" height="247"/);
   assert.match(welcome, /href="\/login" data-public-route="login"/);
   assert.match(welcome, /href="\/join" data-public-route="join"/);
@@ -56,7 +71,7 @@ test('welcome has deterministic motion, accessible targets and shared offline as
   assert.match(css, /object-fit: contain/);
   assert.match(css, /#landing :is\(a, button\):focus-visible \{ outline: 3px solid var\(--welcome-accent\)/);
   assert.match(css, /min-height: 100svh; height: auto/);
-  for (const asset of ['welcome-page.css?v=5-bn', 'welcome-page.js?v=3-guide', 'homebg.css?v=5-home-offers', 'android-app-theme.css?v=14-welcome-split']) { assert.ok(page.includes(asset)); assert.ok(worker.includes(asset)); }
+  for (const asset of ['welcome-page.css?v=6-shelf', 'welcome-page.js?v=4-shelf', 'homebg.css?v=5-home-offers', 'android-app-theme.css?v=14-welcome-split']) { assert.ok(page.includes(asset)); assert.ok(worker.includes(asset)); }
 });
 
 test('web welcome owns green-on-white roles while installed Android keeps its own palette', () => {

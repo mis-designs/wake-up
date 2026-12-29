@@ -774,3 +774,11 @@ In «Trucchi e Raccolte» l’intera scheda resta un unico pulsante. Anche con t
 Il menu dei capitoli proietta l’ombra soltanto quando è aperto. Verificare anche la chiusura e il trascinamento del carosello. Sulla tavola 602 verificata, H identifica l’auto rossa e S quella gialla in tutte le viste, compreso lo zoom.
 
 La sorpresa 3D ricompare sulla Home degli studenti dopo sei ore sullo stesso browser per ciascun account. Il primo gesto ferma la rotazione automatica. Toccando un punto si ingrandisce la parte interessata e il cubo riporta alla vista d’insieme. Nell’anteprima il pulsante in basso apre la versione completa dal primo fotogramma e resta nella stessa posizione dopo i 30 secondi. Il passaggio conserva il punto selezionato. Studenti e amministratori con accesso valido possono aprire direttamente la versione completa senza scadenza. Un caricamento fallito lascia libera la Home.
+
+Sia dall’anteprima sia dall’accesso diretto, il pulsante di aiuto apre i quattro paragrafi di «Il plastico 3D» senza le voci «Riferimenti e limiti didattici» e «Modelli, suono e licenze». Il logo PIAL SIR apre separatamente i crediti con le attribuzioni originali. Chiudendo ciascuna finestra si torna al plastico.
+
+## Magic Patente · libreria pubblica
+
+Su / ogni copertina apre la propria descrizione bilingue con tocco, clic o tastiera. La finestra si chiude con la X o Esc e restituisce il focus alla copertina. Le descrizioni sono locali e la lettura delle pagine resta riservata. Le immagini utilizzano gli stessi URL pubblici della libreria interna. Se manca una copertina, il suo titolo rimane selezionabile. La libreria rispetta le preferenze di movimento e si ferma durante la lettura della scheda.
+
+Verificare la visibilità dello sponsor e delle azioni con e senza offerta, il ritorno da Accesso e Pacchetti e l’ingresso diretto in Home per chi ha già una sessione valida.

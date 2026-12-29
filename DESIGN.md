@@ -792,3 +792,11 @@ Nell’indice «Trucchi e Raccolte» il margine destro delle icone V e F è ugua
 Nel selettore dei capitoli di Magic Book la pagina resta bianca fino ai bordi quando il menu è chiuso. Le due estremità del carosello sfumano gradualmente e in modo simmetrico, lasciando intatta la carta centrale.
 
 La strada in 3D emerge dal fondo scuro con i punti interattivi e i comandi di vista dall’alto e ritorno al plastico. Una mano invita a ruotare la strada. Nell’anteprima «Apri la strada 3D» è un unico pulsante bilingue sotto il tempo, con una strada illustrata e una freccia. Deve restare raggiungibile con il pollice, sopra il bordo sicuro del telefono. In Home rimane l’accesso 3D per studenti e amministratori.
+
+La guida «Il plastico 3D» contiene solo le istruzioni in italiano e bengalese. Termina con i comandi da tastiera, l’audio, la luna e l’occhio, senza sezioni espandibili. Il logo PIAL SIR apre «Crediti e licenze».
+
+## Homepage pubblica Magic Patente · 29 dicembre 2026
+
+Il titolo «Magic Patente» conserva il carattere Norwester e i due colori del tema. Al posto del volume singolo, la libreria presenta le copertine originali di Success Book, Quiz Book 2027 e Magic Book. Il libro centrale è in primo piano e i due laterali si inclinano verso l’esterno, con i titoli leggibili. Ogni copertina apre una scheda con il libro e una breve descrizione in italiano e bengalese.
+
+Su PC la libreria affianca il titolo e le azioni. Sul telefono si trova fra il titolo e i comandi di accesso. Sui telefoni bassi in orizzontale lo sponsor affianca TMM per lasciare spazio alle azioni. Il titolo del libro Magic Book rimane invariato anche nella libreria dopo l’accesso.
