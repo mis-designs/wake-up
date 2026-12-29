@@ -13,7 +13,6 @@
     --welcome-shadow: color-mix(in srgb, var(--welcome-ink) 12%, transparent);
 }
 #landing.welcome-page {
-  --welcome-book-height: max(136px, min(36svh, calc(100svh - 452px), 330px));
   position: relative; isolation: isolate;
   display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; justify-items: center;
   width: 100%; max-width: none; min-height: 100svh; height: auto; margin: 0;
@@ -49,56 +48,47 @@
 #landing .welcome-heading p { max-width: 46ch; margin: 8px 0 0; color: var(--welcome-muted); font: 400 15px/1.5 "Inter", system-ui, sans-serif; text-wrap: balance; }
 #landing .welcome-book-stage {
   grid-area: book; justify-self: center; align-self: center;
-  position: relative; display: grid; place-items: center;
-  min-width: 0; width: min(100%, max(214px, calc(var(--welcome-book-height) * 1.67)));
-  margin: 4px 0 8px; padding: 16px 0 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  min-width: 0; width: min(100%, 660px); margin: 4px 0 8px; padding: 16px 0 8px;
 }
-#landing .welcome-book-halo {
-  position: absolute; width: 100%; height: 90%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--welcome-accent) 7%, transparent), transparent 68%);
-}
-#landing .welcome-book-float {
-  width: 100%; aspect-ratio: 1.67; position: relative; z-index: 1;
-  container-type: inline-size;
+/* Match the mobile Home shelf. Perspective and page thickness are in the artwork. */
+#landing .welcome-books {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center;
+  gap: clamp(6px, 1.8vw, 16px);
+  padding: clamp(15px, 4vw, 25px) clamp(8px, 2.4vw, 18px) clamp(22px, 5vw, 26px);
+  background: radial-gradient(ellipse at 85% 4%, #fff8e9, transparent 58%), linear-gradient(120deg, #f9fcfb, #eaf5ee);
+  border: 1px solid var(--welcome-line); border-radius: 22px;
 }
 #landing .welcome-cover {
-  display: grid; place-items: center; position: absolute; top: 5%; width: 39%;
-  min-width: 0; min-height: 0; aspect-ratio: 184 / 247; padding: 0; margin: 0;
-  background: none; border: 0; border-radius: 4%; box-shadow: none;
-  cursor: pointer; touch-action: manipulation; transform: none;
-  transition: translate .22s ease;
+  display: grid; place-items: center; position: relative; width: 100%; min-width: 0; min-height: 44px;
+  padding: 0; margin: 0; border: 0; border-radius: 12px; box-shadow: none; background: transparent;
+  cursor: pointer; touch-action: manipulation;
 }
 #landing .welcome-cover::before, #landing .welcome-cover::after { content: none; }
-#landing .welcome-cover[data-book=success] { left: 1.5%; width: 37.5%; rotate: -11deg; }
-#landing .welcome-cover[data-book=quiz] { left: 29%; width: 42%; top: 6%; z-index: 2; rotate: -1deg; }
-#landing .welcome-cover[data-book=magic] { right: 3%; rotate: 10deg; }
-#landing .welcome-cover:focus-visible { z-index: 3; }
 #landing :is(.welcome-cover, .welcome-book-detail) img {
   display: block; width: 100%; height: auto; object-fit: contain; pointer-events: none;
-  filter: drop-shadow(2px 6px 5px var(--welcome-shadow)) drop-shadow(4px 10px 14px var(--welcome-shadow));
+  filter: drop-shadow(0 6px 5px #163a3020);
 }
-/* The supplied Success cover is a book lying on a desk. Align its spine and
-   top edge with the other two standing covers, keeping the whole artwork. */
-#landing [data-book=success] img { transform: matrix(1.34,.66,-1.23,1.67,0,0); }
-#landing .welcome-cover img {
-  animation: welcome-book-float 6s ease-in-out infinite; animation-play-state: paused;
-}
+#landing .welcome-cover img { aspect-ratio: 319 / 237; }
 #landing .welcome-cover img[hidden] { display: none; }
 #landing .welcome-book-fallback:not([hidden]) {
-  display: grid; place-content: center; width: 100%; height: 100%; border-radius: 2% 5% 5% 2%;
-  border-left: 1.2cqi solid var(--welcome-accent-strong);
-  background: var(--welcome-surface); color: var(--welcome-ink);
-  box-shadow: 3px 7px 16px var(--welcome-shadow);
-  font: 400 6cqi/1.1 "Norwester", sans-serif; text-align: center;
+  display: grid; place-content: center; width: 100%; aspect-ratio: 319 / 237;
+  border-radius: 8px; color: var(--welcome-ink); background: var(--welcome-surface);
+  font: 400 clamp(14px, 3.8cqi, 25px)/1.1 "Norwester", sans-serif; text-align: center;
 }
-#landing [data-book=success] .welcome-book-fallback { padding-right: 21%; }
-#landing [data-book=magic] .welcome-book-fallback { padding-left: 27%; }
-#landing .welcome-book-shadow {
-  position: absolute; grid-row: 1 / 2; bottom: 1%; width: 72%; height: 4%; border-radius: 50%; pointer-events: none;
-  background: var(--welcome-ink); opacity: .12; filter: blur(10px);
-  animation: welcome-book-shadow 6s ease-in-out infinite; animation-play-state: paused;
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  #landing .welcome-cover:where(:has(> img:not([hidden])))::after {
+    content: ""; pointer-events: none; position: absolute; bottom: -8%; left: 60%;
+    width: clamp(30px, 8.5vw, 40px); aspect-ratio: 1;
+    background: url("/icons/clich_here.svg") center / contain no-repeat;
+    filter: invert(1) drop-shadow(0 1px 2px #092f27a0);
+    animation: welcome-book-tap 7.2s ease-in-out infinite; animation-play-state: paused;
+  }
+  #landing .welcome-cover:nth-child(2)::after { animation-delay: -4.8s; }
+  #landing .welcome-cover:nth-child(3)::after { animation-delay: -2.4s; }
+  #landing[data-motion="running"] .welcome-cover::after { animation-play-state: running; }
+  #landing .welcome-books:is(:hover, :focus-within) .welcome-cover::after { visibility: hidden; }
 }
-#landing[data-motion="running"] :is(.welcome-cover img, .welcome-book-shadow) { animation-play-state: running; }
 #landing .welcome-book-hint {
   text-align: center; margin-top: clamp(12px, 2.2svh, 24px); color: var(--welcome-muted);
   font: 500 14px/1.4 "Inter", system-ui, sans-serif;
@@ -116,7 +106,7 @@
   border: 0; border-radius: 50%; background: var(--welcome-surface); color: var(--welcome-ink); box-shadow: none;
 }
 #landing .welcome-book-detail:not(:empty) {
-  display: grid; place-items: center; width: min(35vw, 18svh, 144px); aspect-ratio: 184 / 247;
+  display: grid; place-items: center; width: min(46vw, 26svh, 184px);
   margin: 0 auto 20px;
 }
 #landing #welcomeBookName { font: 700 25px/1.2 "Inter", system-ui, sans-serif; letter-spacing: -.035em; margin: 0 22px 12px; }
@@ -167,10 +157,14 @@
 #login .public-return svg { flex: 0 0 20px; width: 20px; height: 20px; }
 #login .public-return:hover { background: var(--app-palette-primary-soft); }
 #login .public-return:active { background: var(--app-palette-accent-soft); }
-@keyframes welcome-book-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1.6cqi; } }
-@keyframes welcome-book-shadow { 0%, 100% { transform: scaleX(1); opacity: .12; } 50% { transform: scaleX(.87); opacity: .07; } }
+@keyframes welcome-book-tap {
+  0%,32%,100% { opacity: 0; transform: translate(18%,24%) rotate(-18deg); }
+  6%,25% { opacity: 1; transform: rotate(-18deg); }
+  13%,20% { opacity: 1; transform: translate(-12%,-26%) rotate(-18deg); }
+  17% { opacity: 1; transform: translate(-12%,-22%) rotate(-18deg) scale(.83); }
+}
 @media (hover: hover) {
-  #landing .welcome-cover:hover { translate: 0 -5%; z-index: 3; }
+  #landing .welcome-cover:hover { background: #1366500c; }
   #landing .welcome-action:hover { transform: translateY(-2px); }
   #landing .welcome-action--login:hover { background: var(--welcome-accent-strong); }
   #landing .welcome-action--join:hover { background: var(--welcome-surface); }
@@ -185,7 +179,6 @@
 /* Wide screens are a composition, not an enlarged phone stack. */
 @media (min-width: 900px), (min-width: 520px) and (max-height: 560px) {
   #landing.welcome-page {
-    --welcome-book-height: min(64svh, calc(100svh - 180px), 620px, 53vw);
     padding-inline: max(clamp(24px, 5vw, 80px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
     text-align: left;
   }
@@ -203,7 +196,7 @@
   #landing .welcome-book-stage { margin: 0; padding: 20px 0 0; }
 }
 @media (min-width: 520px) and (max-height: 560px) {
-  #landing.welcome-page { --welcome-book-height: max(140px, calc(100svh - 156px)); padding-block: 8px; }
+  #landing.welcome-page { padding-block: 8px; }
   #landing .welcome-content { grid-template-rows: auto auto; row-gap: 12px; padding-block: 4px; }
   #landing .welcome-heading h1 { font-size: clamp(32px, 5.8vw, 64px); }
   #landing .welcome-heading p { margin-top: 8px; font-size: 14px; }
@@ -219,7 +212,7 @@
 /* At magnification, allow readable reflow instead of hiding content to force a fit. */
 @container welcome (max-width: 220px) {
   #landing .welcome-heading h1 { font-size: clamp(26px, 20cqi, 34px); }
-  #landing .welcome-book-float { max-width: 100%; }
+  #landing .welcome-books { padding-inline: 3px; gap: 2px; }
   #landing .welcome-actions { grid-template-columns: 1fr; gap: 8px; }
   #landing .welcome-actions .welcome-action { padding-inline: 8px; }
   #landing .welcome-actions .welcome-action svg { display: none; }
@@ -229,20 +222,13 @@
   #landing .welcome-actions .tutorial-entry { flex-direction: column; padding-inline: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #landing :is(.welcome-cover img, .welcome-book-shadow) { animation: none; }
   #landing .welcome-action { transition: none; transform: none; }
-}
-html[data-native-motion-paused="true"] #landing :is(.welcome-cover img, .welcome-book-shadow) { animation: none; }
-html[data-native-motion-paused="true"] #landing .welcome-cover { transition: none; translate: none; }
-@media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  #landing .welcome-cover, #landing .welcome-cover:hover { transition: none; translate: none; }
 }
 @media (forced-colors: active) {
   #landing.welcome-page, #landing .welcome-action { background: Canvas; color: CanvasText; }
-  #landing.welcome-page::before, #landing .welcome-book-halo, #landing .welcome-book-shadow { display: none; }
-  #landing .welcome-action { border: 1px solid ButtonText; }
-  #landing .welcome-cover img { animation: none; }
+  #landing .welcome-action, #landing .welcome-cover { border: 1px solid ButtonText; }
 }
+
 
 @font-face {
   font-family:"Anek Bangla"; font-style:normal; font-display:swap; font-weight:500;
@@ -262,9 +248,6 @@ html[data-native-motion-paused="true"] #landing .welcome-cover { transition: non
   #landing .welcome-action svg { position:absolute; right:14px }
 }
 /* Reserve space for the third action while keeping the book and sponsor visible. */
-@media(max-width:899px) {
-  html[data-starter-offer] #landing.welcome-page {--welcome-book-height:clamp(115px,calc(100svh - 512px),330px)}
-}
 @media(max-width:899px) and (max-height:760px) {
   #landing.welcome-page {padding-block:max(8px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
   #landing .welcome-content {padding-block:5px}
@@ -276,8 +259,14 @@ html[data-native-motion-paused="true"] #landing .welcome-cover { transition: non
 @media (max-height: 720px) and (max-width: 899px) {
   #landing .welcome-book-hint { font-size: 12px; margin-top: 8px; }
 }
-@media (max-width: 519px) and (min-height: 600px) {
-  #landing .welcome-book-stage { width: min(100%, clamp(214px, 167svh - 820px, 460px)); }
+@media (max-width: 519px) {
+  /* Home uses 18px margins. Keep the existing 24px margins on the other controls. */
+  #landing .welcome-content { grid-template-columns: minmax(0, 1fr); }
+  #landing .welcome-book-stage { width: calc(100% + 12px); }
+}
+@media (min-width: 400px) and (max-width: 899px) and (min-height: 561px) and (max-height: 650px) {
+  #landing .welcome-book-stage { max-width: clamp(288px, (100svh - 489px) * 4, 660px); margin-block: 0 4px; padding-block: 4px; }
+  #landing .welcome-books { padding-block: 12px 18px; }
 }
 @media (max-width: 580px) {
   html[data-starter-offer] #landing a.starter-ticket { gap: 6px; padding-inline: 7px; }
@@ -287,7 +276,6 @@ html[data-native-motion-paused="true"] #landing .welcome-cover { transition: non
   #landing .welcome-content { grid-template-rows: auto auto; row-gap: 18px; padding-block: 4px; }
 }
 @media(min-width:520px) and (max-height:560px) {
-  html[data-starter-offer] #landing.welcome-page {--welcome-book-height:max(128px,calc(100svh - 160px))}
   html[data-starter-offer] #landing .welcome-content {grid-template-rows:auto auto;row-gap:8px}
   html[data-starter-offer] #landing .welcome-heading p {line-height:1.3;margin-top:4px}
   html[data-starter-offer] #landing .welcome-actions {grid-template-columns:1fr;gap:6px}

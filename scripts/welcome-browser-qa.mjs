@@ -26,7 +26,7 @@ try {
       // Exercise the real sponsor destination without contacting Facebook.
       if (u.href === 'https://www.facebook.com/share/14aaeMyWJGw/') return route.fulfill({ contentType: 'text/html', body: '<title>Sponsor fixture</title>' });
       if (u.hostname !== 'welcome.local') return route.fulfill({ status: 503, body: '' });
-      if (['/icons/mg_book.svg', '/icons/new_quiz_book_cover_2027.webp', '/assets/success-book/cover.webp'].includes(u.pathname)) {
+      if (['/assets/success-book/magic-cover.webp', '/assets/success-book/quiz-cover.webp', '/assets/success-book/cover.webp'].includes(u.pathname)) {
         covers.push(u.pathname);
         if (failBook) return route.fulfill({ status: 404, body: '' });
       }
@@ -70,11 +70,18 @@ try {
       background: getComputedStyle(document.querySelector('#landing')).backgroundColor,
       accent: getComputedStyle(document.querySelector('.welcome-action--login')).backgroundColor,
       actions: Array.from(document.querySelectorAll('.welcome-action'), a => { const b = a.getBoundingClientRect(); return { height: b.height, bottom: b.bottom, width: b.width }; }),
-      shelf: document.querySelector('.welcome-book-float').getBoundingClientRect().toJSON(),
+      shelf: document.querySelector('.welcome-books').getBoundingClientRect().toJSON(),
       covers: [...document.querySelectorAll('.welcome-cover')].map(button => {
         const rect = button.getBoundingClientRect();
         const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-        return {...rect.toJSON(), reachable: target?.closest('button') === button};
+        const img = button.querySelector('img');
+        const style = getComputedStyle(img);
+        const hand = getComputedStyle(button, '::after');
+        return {...rect.toJSON(), reachable: target?.closest('button') === button, src: img.currentSrc,
+          fit: style.objectFit, transforms: [button, img].map(el => {
+            const s = getComputedStyle(el);
+            return [s.transform, s.rotate, s.scale];
+          }), hand: [hand.animationPlayState, hand.animationDelay]};
       })
     }));
     assert.ok(bounds.doc <= width + 1, JSON.stringify(bounds));
@@ -92,18 +99,21 @@ try {
     assert.ok(bounds.actions.every(a => a.height >= 44 && a.width >= 44));
     for (const [i, cover] of bounds.covers.entries()) {
       assert.ok(cover.width >= 44 && cover.height >= 44 && cover.reachable);
+      assert.equal(cover.fit, 'contain');
+      assert.ok(cover.transforms.flat().every(value => value === 'none'), 'keep the perspective of the mobile artwork');
+      assert.deepEqual(cover.hand, ['running', ['0s', '-4.8s', '-2.4s'][i]]);
       if (i) {
         const previous = bounds.covers[i-1];
-        assert.ok(cover.left > previous.left + 44 && cover.left < previous.right, 'covers overlap with separate tap areas');
+        assert.ok(cover.left >= previous.right && Math.abs(cover.width - previous.width) < 1, 'three equal, separate tap areas');
       }
     }
     if (height >= 568) assert.ok(bounds.actions.every(a => a.bottom <= height), JSON.stringify(bounds));
     assert.deepEqual(requests.filter(x => !x.startsWith('/api/asset')), [], 'welcome performs no business API reads');
-    const shot = label => page.screenshot({ path: path.join(out, `${native ? 'native' : 'web'}-${width}x${height}-${label}.png`), fullPage: true });
+    const shot = label => !process.env.QA_NO_SHOTS && page.screenshot({ path: path.join(out, `${native ? 'native' : 'web'}-${width}x${height}-${label}.png`), fullPage: true });
     await shot('welcome');
     const info = page.locator('#welcomeBookInfo');
     const reads = requests.length, imageReads = covers.length;
-    for (const [i, name] of ['Success Book', 'Quiz Book 2027', 'Magic Book'].entries()) {
+    for (const [i, name] of ['Magic Book', 'Quiz Book 2027', 'Success Book'].entries()) {
       const cover = shelf.nth(i);
       if (width < 800) await cover.tap();
       else if (i === 1) { await cover.focus(); await page.keyboard.press('Enter'); }
@@ -112,6 +122,8 @@ try {
       assert.ok((await info.locator('[lang=bn]').innerText()).length > 20);
       assert.ok((await info.locator('#welcomeBookItalian').innerText()).length > 20);
       assert.equal(await info.locator('img').getAttribute('alt'), name);
+      assert.equal(await info.locator('img').evaluate(img => img.src), bounds.covers[i].src);
+      assert.equal(await info.locator('img').evaluate(img => getComputedStyle(img).transform), 'none');
       assert.ok(await info.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       if (width === 375 || width === 1366) await shot('book-' + i);
       if (i === 1) await page.keyboard.press('Escape');
@@ -227,7 +239,7 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.welcome-book-fallback:not([hidden])').length === 3);
     assert.equal(await page.locator('#welcomeBook').isVisible(), false);
     await shelf.first().click();
-    await page.getByRole('dialog', { name: 'Success Book' }).waitFor();
+    await page.getByRole('dialog', { name: 'Magic Book' }).waitFor();
     await info.getByRole('button', {name:'Chiudi'}).click();
     assert.equal(await page.locator('.welcome-action--login').isVisible(), true);
     await shot('book-fallback');
@@ -244,6 +256,11 @@ try {
       await page.locator('#home:not(.hidden)').waitFor();
       assert.equal(await page.locator('#landing').isVisible(), false, 'existing authenticated Home is preserved');
       assert.equal(new URL(page.url()).pathname, '/home');
+      const originals = await page.locator('#home .phone-books > button > img').evaluateAll(imgs =>
+        imgs.map(img => ({src: img.src, width: img.getBoundingClientRect().width})));
+      assert.deepEqual(originals.map(art => art.src), bounds.covers.map(c => c.src));
+      originals.forEach((art, i) => assert.ok(Math.abs(art.width - bounds.covers[i].width) < 1,
+        `mobile shelf width for book ${i} must match Home (${art.width} vs ${bounds.covers[i].width})`));
     }
     assert.deepEqual(errors, []);
     report.push({ width, height, native, bounds, requests, errors, passed: true });

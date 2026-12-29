@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v494-welcome-shelf";
+const CACHE_NAME = "magicbook-pwa-v495-welcome-phone-books";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -87,7 +87,7 @@ const STATIC_ASSETS = [
   "/mobile-experience.css?v=4-admin-scroll",
   "/login-experience.css?v=7-independent",
   "/login-experience.js?v=3-clean",
-  "/welcome-page.css?v=6-shelf&offer=2-x32",
+  "/welcome-page.css?v=7-phone-books&offer=2-x32",
   "/welcome-page.js?v=4-shelf&offer=2-x32",
   "/join-offer.js?v=2-x32",
   "/assets/group-x32.jpg?v=2a4cc8ab0159",

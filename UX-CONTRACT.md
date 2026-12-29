@@ -779,6 +779,6 @@ Sia dall’anteprima sia dall’accesso diretto, il pulsante di aiuto apre i qua
 
 ## Magic Patente · libreria pubblica
 
-Su / ogni copertina apre la propria descrizione bilingue con tocco, clic o tastiera. La finestra si chiude con la X o Esc e restituisce il focus alla copertina. Le descrizioni sono locali e la lettura delle pagine resta riservata. Le immagini utilizzano gli stessi URL pubblici della libreria interna. Se manca una copertina, il suo titolo rimane selezionabile. La libreria rispetta le preferenze di movimento e si ferma durante la lettura della scheda.
+Su / ogni copertina apre la propria descrizione bilingue con tocco, clic o tastiera. La finestra si chiude con la X o Esc e restituisce il focus alla copertina. Le descrizioni sono locali e la lettura delle pagine resta riservata. La fonte delle immagini è la libreria mobile in #home .phone-books. Conservare file, ordine, proporzioni e prospettiva anche nelle schede. Evitare sovrapposizioni e trasformazioni dei libri. Se manca una copertina, il suo titolo rimane selezionabile. La manina rispetta le preferenze di movimento e si ferma durante la lettura della scheda.
 
 Verificare la visibilità dello sponsor e delle azioni con e senza offerta, il ritorno da Accesso e Pacchetti e l’ingresso diretto in Home per chi ha già una sessione valida.

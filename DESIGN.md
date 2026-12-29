@@ -797,6 +797,6 @@ La guida «Il plastico 3D» contiene solo le istruzioni in italiano e bengalese.
 
 ## Homepage pubblica Magic Patente · 29 dicembre 2026
 
-Il titolo «Magic Patente» conserva il carattere Norwester e i due colori del tema. Al posto del volume singolo, la libreria presenta le copertine originali di Success Book, Quiz Book 2027 e Magic Book. Il libro centrale è in primo piano e i due laterali si inclinano verso l’esterno, con i titoli leggibili. Ogni copertina apre una scheda con il libro e una breve descrizione in italiano e bengalese.
+Il titolo «Magic Patente» conserva il carattere Norwester e i due colori del tema. Su telefono e PC la libreria pubblica riprende la Home mobile. Magic Book, Quiz Book 2027 e Success Book sono affiancati in tre spazi uguali, nello stesso ordine della Home mobile. La prospettiva e lo spessore dei libri sono quelli delle immagini originali. Solo la manina si muove. Ogni copertina apre una scheda con la stessa immagine e una breve descrizione in italiano e bengalese.
 
 Su PC la libreria affianca il titolo e le azioni. Sul telefono si trova fra il titolo e i comandi di accesso. Sui telefoni bassi in orizzontale lo sponsor affianca TMM per lasciare spazio alle azioni. Il titolo del libro Magic Book rimane invariato anche nella libreria dopo l’accesso.

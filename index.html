@@ -323,7 +323,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="skin"><link rel="stylesheet" href="/android-study-atlas.css?v=5"></template>
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
 <template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=2"></template>
-<template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=6-shelf&offer=2-x32"></template>
+<template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=7-phone-books&offer=2-x32"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=5&brand=1"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-mode-screens.css?v=3-headlight"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption"></template>
@@ -475,22 +475,20 @@ gtag('config', 'G-C5JPY9HFHD', {
       <p>Studia la teoria in italiano e bengalese. Allenati con oltre 7.000 domande d’esame.</p>
     </div>
     <div class="welcome-book-stage" role="group" aria-label="I tre libri di Magic Patente">
-      <div class="welcome-book-halo" aria-hidden="true"></div>
-      <div class="welcome-book-float">
+      <div class="welcome-books">
+        <button type="button" class="welcome-cover" data-book="magic" aria-haspopup="dialog" aria-controls="welcomeBookInfo" aria-label="Scopri Magic Book">
+          <img id="welcomeBook" src="/assets/success-book/magic-cover.webp?v=1" width="319" height="237" alt="Magic Book" decoding="async" fetchpriority="high">
+          <span class="welcome-book-fallback" hidden>Magic<br>Book</span>
+        </button>
+        <button type="button" class="welcome-cover" data-book="quiz" aria-haspopup="dialog" aria-controls="welcomeBookInfo" aria-label="Scopri Quiz Book 2027">
+          <img src="/assets/success-book/quiz-cover.webp?v=4d1ad1be03b1" width="575" height="439" alt="Quiz Book 2027" decoding="async" loading="lazy">
+          <span class="welcome-book-fallback" hidden>Quiz Book<br>2027</span>
+        </button>
         <button type="button" class="welcome-cover" data-book="success" aria-haspopup="dialog" aria-controls="welcomeBookInfo" aria-label="Scopri Success Book">
           <img src="/assets/success-book/cover.webp?v=1" width="319" height="237" alt="Success Book" decoding="async" loading="lazy">
           <span class="welcome-book-fallback" hidden>Success<br>Book</span>
         </button>
-        <button type="button" class="welcome-cover" data-book="quiz" aria-haspopup="dialog" aria-controls="welcomeBookInfo" aria-label="Scopri Quiz Book 2027">
-          <img src="/icons/new_quiz_book_cover_2027.webp?v=49d80029c5b1" width="624" height="840" alt="Quiz Book 2027" decoding="async" loading="lazy">
-          <span class="welcome-book-fallback" hidden>Quiz Book<br>2027</span>
-        </button>
-        <button type="button" class="welcome-cover" data-book="magic" aria-haspopup="dialog" aria-controls="welcomeBookInfo" aria-label="Scopri Magic Book">
-          <img id="welcomeBook" src="/icons/mg_book.svg" width="184" height="247" alt="Magic Book" decoding="async" fetchpriority="high">
-          <span class="welcome-book-fallback" hidden>Magic<br>Book</span>
-        </button>
       </div>
-      <div class="welcome-book-shadow" aria-hidden="true"></div>
       <span class="welcome-book-hint">Seleziona un libro per saperne di più</span>
     </div>
     <nav class="welcome-actions" aria-label="Scegli come entrare">
