@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v490-jumps";
+const CACHE_NAME = "magicbook-pwa-v491-word-card";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -187,7 +187,7 @@ const STATIC_ASSETS = [
   "/icons/impara-parole.png",
   "/study-word-reader.css?v=9-sheets",
   "/icons/word-lessons-italian-audio.svg",
-  "/study-quiz.css?v=66-word-entry",
+  "/study-quiz.css?v=67-word-card",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/italian_audio.svg",
@@ -196,7 +196,7 @@ const STATIC_ASSETS = [
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=4-bn",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&words=2&check=1&series=1&moments=5",
+  "/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&words=3&check=1&series=1&moments=5",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight-paths1",
   "/figure-study-catalog.mjs?v=2",

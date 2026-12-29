@@ -232,7 +232,7 @@ return { mounted, done, problem, show };
   <script src="loading-ui.js?v=2-context&paint=1" defer></script>
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="/study-word-reader.css?v=9-sheets" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="study-quiz.css?v=66-word-entry" media="print" onload="this.media='all'" data-mb-css="base">
+  <link rel="stylesheet" href="study-quiz.css?v=67-word-card" media="print" onload="this.media='all'" data-mb-css="base">
   <link rel="stylesheet" href="study-topic-reader.css?v=21-soft-dock" media="print" onload="this.media='all'" data-mb-css="topic">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="video-class.css?v=9-trucchi" media="print" onload="this.media='all'" data-mb-css="videos hub">
@@ -368,6 +368,81 @@ return { mounted, done, problem, show };
         <i class="wl-flash" aria-hidden="true"><img src="/assets/video-class/study-chapters/chapter-02.webp" alt=""><b>Pericolo</b></i>
       </button>
     </template>
+    <template id="study-word-catalog-card">
+      <button type="button" class="wl-catalog-card" data-open-study-words="capitoli" aria-haspopup="dialog" aria-controls="wordLessons">
+        <span class="wl-catalog-copy">
+          <strong>Impara parole</strong>
+          <span lang="bn">শব্দার্থ শিখুন</span>
+          <span class="wl-catalog-action">Scegli il capitolo <img src="/icons/next.png" width="18" height="18" alt=""></span>
+        </span>
+        <svg class="wl-country" aria-hidden="true" focusable="false" viewBox="0 0 360 160" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="wlDawn" x2="0" y2="1">
+              <stop stop-color="#65b4ac"/><stop offset=".46" stop-color="#ffdf94"/><stop offset="1" stop-color="#edaa52"/>
+            </linearGradient>
+            <radialGradient id="wlLight">
+              <stop stop-color="#fff8d5"/><stop offset=".55" stop-color="#ffdb83" stop-opacity=".85"/><stop offset="1" stop-color="#ffd275" stop-opacity="0"/>
+            </radialGradient>
+            <g id="wlCypress">
+              <path d="M-1 0v-12h2V0z" fill="#503c2f"/>
+              <path d="M0-57C-2-54-7-27-6-15S3-4 5-12 3-49 0-57" fill="#103f36"/>
+              <path d="M0-57C2-34-4-21-3-11-9-18-3-48 0-57" fill="#377358"/>
+            </g>
+            <g id="wlHouse">
+              <path fill="#ffeeae" d="M0 0v-14l9-8 9 8V0z"/><path fill="#de995d" d="M18 0v-14h18V0z"/>
+              <path fill="#ae4b31" d="M-2-14 8-24h21l10 10H17l-8-7-8 7z"/>
+              <path fill="#374b46" d="M7 0v-7a2 2 0 0 1 4 0v7zm0-13v-3h4v3zm15 7v-5h3v5zm8 0v-5h3v5z"/>
+            </g>
+          </defs>
+          <path fill="url(#wlDawn)" d="M0 0h360v160H0z"/>
+          <circle fill="url(#wlLight)" cx="271" cy="48" r="80"/>
+          <circle fill="#fff5c3" cx="271" cy="48" r="22"/>
+          <path fill="#fff5d5" opacity=".62" d="M164 39q6-3 15-3 15-14 33-1l29 4zm116 3 21-4q14-10 26 0l17 4z"/>
+          <path fill="#76a696" d="m0 62 68-24 47 17 51-12 15 3 18-7 45 21 24-7 16 6 29-19 18 2 29-18v92H0z"/>
+          <path fill="#478579" d="M0 54q103-49 213 14l52 1 38-15 17 1 40-15v87H0z"/>
+          <path fill="#c4c96b" d="M0 80q138-61 248 4 43-21 112-18v68H0z"/>
+          <path fill="#82a75e" d="M0 110Q136 33 262 82q51-14 98 0v54H0z"/>
+          <use href="#wlCypress" transform="translate(296 77) scale(.46)"/>
+          <use href="#wlCypress" transform="translate(303 75) scale(.59)"/>
+          <use href="#wlHouse" transform="translate(309 74) scale(.72)"/>
+          <use href="#wlHouse" transform="translate(329 75) scale(.5)"/>
+          <path fill="#427e50" d="M0 81q167-38 282 18 37-30 78-26v87H0z"/>
+          <path fill="#ecbd5f" d="M257 86q74 7 103 41v33h-31q-20-39-72-74"/>
+          <path fill="#29604a" d="M0 99q159-56 360 44v17H0z"/>
+          <path fill="#f3dc9d" d="M286 80c140 13-65 30 55 80h-70c-31-48 112-62 15-80"/>
+          <path fill="#33515a" d="M286 80c132 14-67 29 47 80h-56c-35-47 113-62 9-80"/>
+          <path fill="none" stroke="#fff1ba" stroke-width="2.5" d="m300 158-8-9m-4-7-1-6m1-5 2-4m3-4 3-3m4-3 4-2"/>
+          <use href="#wlCypress" transform="translate(348 95) scale(.95)"/>
+          <use href="#wlCypress" transform="translate(357 103) scale(.78)"/>
+          <use href="#wlCypress" transform="translate(332 137) scale(.66)"/>
+          <path fill="#113e39" d="M0 65q64-9 99 32t161 63H0zm326 95q10-47 34-48v48z"/>
+          <path fill="none" stroke="#24534b" stroke-width="2" stroke-linecap="round" d="M191 24q6-1 10 4 1-6 7-8m3-4q4 0 7 3 2-4 6-5m-51 17q4-1 7 2 1-4 4-5"/>
+        </svg>
+        <svg class="wl-open-book" aria-hidden="true" focusable="false" viewBox="0 0 240 134">
+          <defs>
+            <linearGradient id="wlPaper">
+              <stop stop-color="#ffeac1"/><stop offset=".16" stop-color="#fffae7"/>
+              <stop offset=".42" stop-color="#fff8df"/><stop offset=".5" stop-color="#dbb97e"/>
+              <stop offset=".54" stop-color="#fff0cb"/><stop offset=".74" stop-color="#fffdf3"/><stop offset="1" stop-color="#ffe4a3"/>
+            </linearGradient>
+          </defs>
+          <g stroke-linejoin="round" stroke-linecap="round">
+            <path d="M8 104q70-11 112 5 54-22 115-4l4 15q-59-8-111 10-9 5-18 0-51-20-108-8Z" fill="#052f28" opacity=".44"/>
+            <path d="M12 16q58-14 108 11 43-25 108-11l10 99q-56-11-109 8-8 8-18 0Q63 105 2 115Z" fill="#893920" stroke="#562a20" stroke-width="3"/>
+            <path d="M12 14q58-15 108 9 43-24 108-9l10 97q-56-12-109 8-8 8-18 0Q63 101 2 111Z" fill="#d95e32" stroke="#fa9a4f" stroke-width="2"/>
+            <path d="M17 11Q70 0 120 24q49-25 103-13l9 96q-60-9-112 12-47-21-112-12Z" fill="#dcc18d" stroke="#865838"/>
+            <path d="M11 101q57-8 109 15 55-22 109-15M14 97q53-6 106 15 53-20 106-15" fill="none" stroke="#fff6d8" stroke-width="2"/>
+            <path d="M21 7q55-12 99 15 45-27 99-15l8 86q-60-11-107 17-44-27-107-17Z" fill="url(#wlPaper)" stroke="#fff0c9" stroke-width="2"/>
+            <path d="M120 23v86" stroke="#ac8b58" stroke-width="1.3" opacity=".65"/>
+            <path d="m185 89 1 34 8-7 8 6-2-34z" fill="#c7452d"/>
+            <path d="m185 89 15-1 .4 6-15 .8z" fill="#92351f"/>
+            <path d="M36 67q34-4 64 6m-65 2q34-4 51 3m55-5q28-10 63-6m-51 10q30-6 50-2" stroke="#d7bb8d" fill="none" stroke-width="2.2"/>
+            <text x="69" y="52" text-anchor="middle" fill="#124b45" transform="rotate(5 69 52)">Curva</text>
+            <text x="172" y="53" text-anchor="middle" fill="#124b45" lang="bn" transform="rotate(-6 172 53)">বাঁক</text>
+          </g>
+        </svg>
+      </button>
+    </template>
     <template id="study-bank-options">
       <div class="study-editions">
 <a class="study-edition study-edition-all" href="/quiz-book/studia" aria-labelledby="study-all-name study-all-action">
@@ -498,6 +573,6 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
   <script src="/quiz-english.js?v=1"></script>
   <script src="/member-profile.js?v=3-starter"></script>
-  <script src="study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&words=2&check=1&series=1&moments=5"></script>
+  <script src="study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&words=3&check=1&series=1&moments=5"></script>
 </body>
 </html>

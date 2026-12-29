@@ -782,3 +782,7 @@ La barra color miele riserva spazio sopra la testata e porta allo stesso profilo
 ## Riepilogo del quiz, 23 dicembre 2026
 
 L'esito, i conteggi e le schede di correzione seguono il tema del quiz. Ogni scheda usa insieme i colori di sfondo e testo del tema. Le risposte restano opache. Le figure stradali mantengono lo sfondo bianco e i pulsanti con sfumatura blu mantengono le scritte bianche.
+
+## Impara parole nel catalogo All Quiz
+
+Prima del capitolo 1, una scheda verde petrolio mostra un libro aperto con «Curva» e «বাঁক» sulle due pagine davanti a una strada tra le colline. Il titolo italiano e quello in Anek Bangla affiancano il disegno. La scheda condivide la griglia e gli allineamenti dei capitoli. Il comando nella testata rimane disponibile durante lo scorrimento.

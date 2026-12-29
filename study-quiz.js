@@ -417,7 +417,8 @@
       if (slot.firstChild) continue;
       const chapter = slot.dataset.studyWordEntry;
       if (chapter === "capitoli" && !slot.closest(".study-header-tools")) {
-        slot.append(document.getElementById("study-word-hero").content.cloneNode(true));
+        const template = slot.closest(".study-chapter-grid") ? "study-word-catalog-card" : "study-word-hero";
+        slot.append(document.getElementById(template).content.cloneNode(true));
       } else {
         const button = document.createElement("button");
         button.type = "button";
@@ -3183,6 +3184,7 @@
           grid.append(link);
         }
       } else {
+        grid.append(wordSlot("capitoli"));
         for (const c of data.chapters) {
           const link = studyLink(c.title, c.titleBn, studyUrl({chapter:c.id}), true, c.count, c.id);
           illustrateChapter(link, c.id);

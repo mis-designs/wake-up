@@ -29,10 +29,27 @@ test("chapter titles stay inside the mini cards without changing carousel geomet
   assert.match(style, /\.chapter-card\s*\{[\s\S]*?width:\s*140px;[\s\S]*?height:\s*185px;[\s\S]*?overflow:\s*hidden;/u);
 });
 
+test("the bilingual vocabulary card precedes chapter one and uses the existing reader", () => {
+  const html = read("study-quiz.html");
+  const study = read("study-quiz.js");
+  const card = html.match(/<template id="study-word-catalog-card">([\s\S]*?)<\/template>/u)?.[1];
+  assert.ok(card);
+  assert.match(card, /data-open-study-words="capitoli"[^>]+aria-controls="wordLessons"/u);
+  assert.match(card, /Impara parole[\s\S]*lang="bn">শব্দার্থ শিখুন/u);
+  assert.equal(card.match(/<button\b/gu)?.length, 1);
+  assert.match(study, /grid\.append\(wordSlot\("capitoli"\)\);\s+for \(const c of data\.chapters\)/u);
+  assert.match(study, /root\.replaceChildren\(grid\);\s+showChapterWords\(chapter\?\.id\)/u);
+});
+
 test("chapter-card titles ship with fresh stylesheet, script, and PWA cache versions", () => {
-  assert.match(page, /style\.css\?v=77-admin-editor/u);
-  assert.match(page, /script\.js\?v=88-slant-pagination/u);
-  assert.match(worker, /magicbook-pwa-v242-desktop-help/u);
-  assert.match(worker, /style\.css\?v=77-admin-editor/u);
-  assert.match(worker, /script\.js\?v=88-slant-pagination/u);
+  assert.match(worker, /magicbook-pwa-v491-word-card/u);
+  for (const [html, file] of [
+    [page, "style.css"], [page, "script.js"],
+    [read("study-quiz.html"), "study-quiz.css"], [read("study-quiz.html"), "study-quiz.js"]
+  ]) {
+    const url = [...html.matchAll(/(?:href|src)="\/?([^"]+)"/gu)]
+      .map(m => m[1].replaceAll("&amp;", "&")).find(path => path.startsWith(file + "?v="));
+    assert.ok(url && url.length > file.length + 3, file);
+    assert.ok(worker.includes('"/' + url + '"'), url);
+  }
 });

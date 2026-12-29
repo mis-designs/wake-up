@@ -764,3 +764,7 @@ Il riepilogo conserva un contrasto di almeno 4,5 a 1 per domande, risposte, stat
 Su Magic Patente chi può già vedere un video del quiz, di un cartello o di un argomento usa gli stessi comandi di riproduzione, indipendentemente dal ruolo. La gestione dei video e l'accesso a Magic Reels seguono i permessi esistenti.
 
 Da 20 secondi in su, le doppie frecce originali indicano 10 secondi indietro a sinistra e avanti a destra. Da 10 a meno di 20 secondi il salto è di 5 secondi, sotto i 10 i due comandi sono nascosti. I tasti mantengono un'area di 44 × 44 pixel e un nome accessibile anche se l'immagine manca.
+
+## All Quiz e Impara parole
+
+Nella lista dei capitoli di Quiz Book la prima scheda apre lo stesso indice «Impara parole» del pulsante in testata, con la stessa verifica di accesso. L'illustrazione è incorporata nella scheda. Le parole si caricano solo all'apertura. Nei singoli capitoli resta il comando dedicato al capitolo corrente.
