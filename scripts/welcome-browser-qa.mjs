@@ -121,6 +121,11 @@ try {
       await page.getByRole('dialog', { name, exact: true }).waitFor();
       assert.ok((await info.locator('[lang=bn]').innerText()).length > 20);
       assert.ok((await info.locator('#welcomeBookItalian').innerText()).length > 20);
+      if (name === 'Success Book') {
+        assert.match(await info.locator('#welcomeBookItalian').innerText(), /tutti i capitoli/u);
+        assert.match(await info.locator('#welcomeBookBangla').innerText(), /সব অধ্যায়/u);
+        assert.doesNotMatch(await info.innerText(), /\p{Nd}/u);
+      }
       assert.equal(await info.locator('img').getAttribute('alt'), name);
       assert.equal(await info.locator('img').evaluate(img => img.src), bounds.covers[i].src);
       assert.equal(await info.locator('img').evaluate(img => getComputedStyle(img).transform), 'none');

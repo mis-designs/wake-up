@@ -59,6 +59,13 @@ test('disabled promo does not redirect the welcome; canonical router handles rep
   }
 });
 
+test('Success Book describes all chapters without giving a total in either language', () => {
+  const copy = shell.match(/\bsuccess:\s*\[([^\]]+)\]/u)?.[1] ?? '';
+  assert.match(copy, /tutti i capitoli/u);
+  assert.match(copy, /সব অধ্যায়/u);
+  assert.doesNotMatch(copy, /\p{Nd}/u);
+});
+
 test('welcome presentation cannot introduce authentication, persistence, polling or new requests', () => {
   assert.doesNotMatch(shell, /fetch\(|localStorage|sessionStorage|setInterval|setTimeout|requestAnimationFrame|completeLogin|requestAuthAction/);
   assert.match(shell, /window\.showLandingScreen/);
@@ -77,7 +84,7 @@ test('welcome has deterministic motion, accessible targets and shared offline as
   assert.match(css, /object-fit: contain/);
   assert.match(css, /#landing :is\(a, button\):focus-visible \{ outline: 3px solid var\(--welcome-accent\)/);
   assert.match(css, /min-height: 100svh; height: auto/);
-  for (const asset of ['welcome-page.css?v=7-phone-books', 'welcome-page.js?v=4-shelf', 'homebg.css?v=5-home-offers', 'android-app-theme.css?v=14-welcome-split']) { assert.ok(page.includes(asset)); assert.ok(worker.includes(asset)); }
+  for (const asset of ['welcome-page.css?v=7-phone-books', 'welcome-page.js?v=5-all-chapters', 'homebg.css?v=5-home-offers', 'android-app-theme.css?v=14-welcome-split']) { assert.ok(page.includes(asset)); assert.ok(worker.includes(asset)); }
 });
 
 test('web welcome owns green-on-white roles while installed Android keeps its own palette', () => {

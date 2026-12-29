@@ -22,8 +22,8 @@ new MutationObserver(syncMotion).observe(document.documentElement, { attributes:
 
 const descriptions = {
   success: [
-    'Ripassa segnali, regole e parole della patente in 18 capitoli con immagini e spiegazioni in bengalese.',
-    '১৮টি অধ্যায়ে ছবি ও বাংলা ব্যাখ্যার সাহায্যে রাস্তার সংকেত, নিয়ম আর পরীক্ষার শব্দগুলো শিখুন।'
+    'Studia tutti i capitoli di teoria con immagini e spiegazioni in bengalese.',
+    'ছবি ও বাংলা ব্যাখ্যার সাহায্যে ড্রাইভিং থিওরির সব অধ্যায় সহজে শিখুন।'
   ],
   quiz: [
     'Allenati con oltre 7.000 domande. Scegli un capitolo o fai un quiz misto per simulare l’esame.',

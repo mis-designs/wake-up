@@ -43,7 +43,7 @@ test('Success Book is available on three shelves, with all chapter thumbnails an
   const digest = crypto.createHash('sha256').update(readFileSync(new URL('..'+mockup,import.meta.url))).digest('hex').slice(0,12);
   const mobileCover = mockup + '?v=' + digest;
   assert.ok(readFileSync(new URL('../service-worker.js',import.meta.url),'utf8').includes(mobileCover));
-  assert.doesNotMatch(buttons[0], /<small|১৮টি অধ্যায়/);
+  assert.doesNotMatch(buttons[0], /<small|\p{Nd}+\s*(?:টি\s*)?(?:অধ্যা|capitoli|chapters)/iu);
   for (const button of buttons) {
     assert.equal((button.match(/class="book-tap" aria-hidden="true"/g) || []).length,1);
     assert.match(button,/src="\/icons\/clich_here\.svg"/);

@@ -696,7 +696,7 @@ Mantenere attivi i link precedenti e sostituirli nella stessa voce di cronologia
 
 ## Accesso a Success Book da Magic Book (19 dicembre 2026)
 
-Tutti gli studenti con Magic Book attivo possono aprire /success-book e i suoi 18 capitoli. Le regole di All Books restano indipendenti. La Home carica la copertina, l’indice attiva le miniature quando si apre. La libreria usa risorse statiche versionate e non richiede una verifica amministrativa. Il lettore usa una richiesta privata per pagina, riutilizza la sessione valida e interrompe la lettura quando si esce. Il server determina i file e segnala l’ultima pagina per evitare una richiesta in più. Una pagina mancante prima della fine offre Riprova. Le pagine sono protette dalla filigrana e non entrano nella cache. Indietro torna all’indice e poi alla Home.
+Tutti gli studenti con Magic Book attivo possono aprire /success-book e consultare tutti i capitoli. Le descrizioni del libro in ogni lingua evitano di indicare il totale dei capitoli. Le regole di All Books restano indipendenti. La Home carica la copertina, l’indice attiva le miniature quando si apre. La libreria usa risorse statiche versionate e non richiede una verifica amministrativa. Il lettore usa una richiesta privata per pagina, riutilizza la sessione valida e interrompe la lettura quando si esce. Il server determina i file e segnala l’ultima pagina per evitare una richiesta in più. Una pagina mancante prima della fine offre Riprova. Le pagine sono protette dalla filigrana e non entrano nella cache. Indietro torna all’indice e poi alla Home.
 
 ## Indice bilingue e inviti al tocco (19 dicembre 2026)
 
