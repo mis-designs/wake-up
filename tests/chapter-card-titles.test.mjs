@@ -42,7 +42,7 @@ test("the bilingual vocabulary card precedes chapter one and uses the existing r
 });
 
 test("chapter-card titles ship with fresh stylesheet, script, and PWA cache versions", () => {
-  assert.match(worker, /magicbook-pwa-v491-word-card/u);
+  assert.match(worker, /magicbook-pwa-v492-word-spacing/u);
   for (const [html, file] of [
     [page, "style.css"], [page, "script.js"],
     [read("study-quiz.html"), "study-quiz.css"], [read("study-quiz.html"), "study-quiz.js"]

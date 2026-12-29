@@ -52,7 +52,7 @@ test("popup presentation belongs to shared CSS and ships in the current cache", 
   assert.doesNotMatch(script, /icon\.textContent\s*=/u);
   assert.match(page, /style\.css\?v=78-reader-retry/u);
   assert.match(page, /script\.js\?v=20261221-private/u);
-  assert.match(worker, /magicbook-pwa-v491-word-card/u);
+  assert.match(worker, /magicbook-pwa-v492-word-spacing/u);
   assert.match(worker, /style\.css\?v=78-reader-retry/u);
   assert.match(worker, /script\.js\?v=20261221-private/u);
 });

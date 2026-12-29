@@ -768,3 +768,5 @@ Da 20 secondi in su, le doppie frecce originali indicano 10 secondi indietro a s
 ## All Quiz e Impara parole
 
 Nella lista dei capitoli di Quiz Book la prima scheda apre lo stesso indice «Impara parole» del pulsante in testata, con la stessa verifica di accesso. L'illustrazione è incorporata nella scheda. Le parole si caricano solo all'apertura. Nei singoli capitoli resta il comando dedicato al capitolo corrente.
+
+In «Trucchi e Raccolte» l’intera scheda resta un unico pulsante. Anche con testo ingrandito le icone V e F restano insieme, centrate in verticale e distanziate dal bordo. Titolo e traduzione possono andare a capo senza sovrapporsi alle icone. Controllare anche le schede senza icone e quelle con copertina.

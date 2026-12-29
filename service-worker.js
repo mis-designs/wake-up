@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v491-word-card";
+const CACHE_NAME = "magicbook-pwa-v492-word-spacing";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=3-starter",
@@ -185,7 +185,7 @@ const STATIC_ASSETS = [
   "/illustrated-sheets.mjs?v=1",
   "/icons/confronta.png",
   "/icons/impara-parole.png",
-  "/study-word-reader.css?v=9-sheets",
+  "/study-word-reader.css?v=10-insets",
   "/icons/word-lessons-italian-audio.svg",
   "/study-quiz.css?v=67-word-card",
   "/icons/topic-vero.webp",
