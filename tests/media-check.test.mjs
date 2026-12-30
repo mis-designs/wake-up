@@ -85,3 +85,24 @@ test("validation cannot register a device or check another account, only signed 
   assert.equal((await run(pages,body,r.data.accessToken)).statusCode,200);
   assert.equal(calls.mock.callCount(),2);
 });
+
+test("named previews use only the opposite isolated alias and never fall back to production", () => {
+  const host = "all-books-tmm-env-media-check-mis-designs-projects.vercel.app";
+  const branch = "all-books-tmm-git-fix-book-media-privacy-mis-designs-projects.vercel.app";
+  try {
+    for (const value of [host, branch]) {
+      process.env.STUDY_PREVIEW_PEER_HOST = value;
+      assert.equal(gate.peer(), "https://" + host + "/api/study-help");
+    }
+    for (const value of ["", host + ".invalid", "tmmmagic.eu", "www.tmmbooks.eu"]) {
+      process.env.STUDY_PREVIEW_PEER_HOST = value;
+      assert.equal(gate.peer(), null);
+    }
+    process.env.STUDY_PREVIEW_PEER_HOST = host;
+    process.env.VERCEL_TARGET_ENV = "preview";
+    assert.equal(gate.peer(), null);
+  } finally {
+    delete process.env.STUDY_PREVIEW_PEER_HOST;
+    Object.assign(process.env, config);
+  }
+});
