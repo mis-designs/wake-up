@@ -1,3 +1,4 @@
+import mediaCheck from "../lib/media-check.cjs";
 import mediaAccess from "../lib/media-access.cjs";
 import masterAdmin from '../lib/master-admin.cjs';
 import { readRequestObject } from "../lib/request-json.mjs";
@@ -251,6 +252,9 @@ export default async function handler(req, res) {
     const accessToken = getBearerToken(req);
     const phone = normalizePhone(body.phone);
     const deviceId = String(body.deviceId || "").trim();
+    if (mediaCheck.restricted() && (!mediaCheck.permits(phone) || registerDevice === true)) {
+      return res.status(403).json({ error: "unauthorized" });
+    }
     const pageNumber = Number(page);
     const chapterNumber = chapter === undefined ? undefined : Number(chapter);
 
@@ -268,6 +272,12 @@ export default async function handler(req, res) {
       if (!/^[0-9]{6,15}$/.test(phone) || !/^[A-Za-z0-9_-]{8,128}$/.test(deviceId)) {
         return res.status(400).json({ error: "invalid_request" });
       }
+      if (mediaCheck.restricted()) {
+        const proof = verifyAccessToken(accessToken, phone, deviceId);
+        if (!proof.signatureValid || proof.payload?.role !== "user") {
+          return res.status(401).json({ error: "unauthorized" });
+        }
+      }
       // Share only identical in-flight reads. Registrations can change devices.
       const validate = async () => ({ checkedAt: Date.now(), authData: await validateAccess(phone, deviceId, {
         registerDevice: registerDevice === true
@@ -279,6 +289,9 @@ export default async function handler(req, res) {
         return res.status(getAuthStatusCode(error)).json({ error });
       }
 
+      if (mediaCheck.restricted() && authData?.role === "admin") {
+        return res.status(403).json({ error: "unauthorized" });
+      }
       const previousTokenStatus = verifyAccessToken(accessToken, phone, deviceId);
       const role = getSessionRole(phone, previousTokenStatus);
       const tokenData = createAccessToken(phone, deviceId, role, role === "admin" && previousTokenStatus.signatureValid ? masterAdmin.preserveClaims(previousTokenStatus.payload) : {}, checkedAt, authData.expiry);

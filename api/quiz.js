@@ -1,3 +1,4 @@
+import mediaCheck from "../lib/media-check.cjs";
 import { animalSceneFor } from "../quiz-effects.mjs";
 import { studyVideoIndex } from "../lib/study-video-index.mjs";
 import { studyWordCounts } from "../lib/study-word-counts.mjs";
@@ -842,6 +843,10 @@ function withPrivateAuthData(access, authData) {
 
 async function ensureAccess({ phone, deviceId, accessToken, forceValidate = false, quizBankValidation = false, quizBankSignal }) {
   const tokenStatus = verifySignedToken(accessToken, { phone, deviceId, purpose: "access" });
+  if (mediaCheck.restricted() && ((!tokenStatus.ok && !tokenStatus.signatureValid) ||
+      tokenStatus.payload?.role !== "user" || !mediaCheck.permits(phone))) {
+    return { ok: false, error: "unauthorized", statusCode: 401 };
+  }
   if (tokenStatus.ok && !forceValidate) {
     return { ok: true, usedAccessToken: true, role: tokenStatus.payload.role === "admin" && isAdminPhone(phone) ? "admin" : "user" };
   }
@@ -886,6 +891,7 @@ async function ensureAccess({ phone, deviceId, accessToken, forceValidate = fals
 }
 
 async function validateAccess(phone, deviceId, { bounded = false, signal } = {}) {
+  if (!mediaCheck.permits(phone)) return { success: false, error: "unauthorized" };
   if (!phone || !deviceId) return { success: false, error: "unauthorized" };
 
   const request = {

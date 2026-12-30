@@ -1,3 +1,4 @@
+import mediaCheck from "../lib/media-check.cjs";
 import { readRequestObject } from "../lib/request-json.mjs";
 import crypto from "crypto";
 import { fetchUpstreamJson, publicApiError } from "./upstream-fetch.mjs";
@@ -218,6 +219,7 @@ export function prepareAdminReadResponse(data, action, scope = "active", now = D
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  if (mediaCheck.restricted()) return res.status(403).json({ success: false, error: "unauthorized" });
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ success: false, error: "method_not_allowed" });

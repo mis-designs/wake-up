@@ -1,3 +1,4 @@
+import mediaCheck from "../lib/media-check.cjs";
 import mediaAccess from "../lib/media-access.cjs";
 import masterAdmin from '../lib/master-admin.cjs';
 import { readRequestObject } from "../lib/request-json.mjs";
@@ -341,6 +342,10 @@ export default async function handler(req, res) {
     const phone = normalizePhone(body.phone);
     const deviceId = String(body.deviceId || "").trim();
 
+    if (mediaCheck.restricted() && (action !== "login" || !mediaCheck.permits(phone) ||
+        body.promoCode || body.masterCode || body.adminPassword || isAdminPhone(phone))) {
+      return res.status(403).json({ success: false, error: "unauthorized" });
+    }
     if (!action) {
       return res.status(400).json({ success: false, error: "missing_action" });
     }
@@ -466,6 +471,9 @@ export default async function handler(req, res) {
         });
       }
 
+      if (mediaCheck.restricted() && authData?.role === "admin") {
+        return res.status(403).json({ success: false, error: "unauthorized" });
+      }
       if (isAuthSuccess(authData)) {
         userLoginPhoneFailures.delete(phone);
         if (adminPasswordCheck.admin) adminLoginFailures.delete(adminRateLimitKey);
