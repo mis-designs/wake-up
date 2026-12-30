@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v497-install-app";
+const CACHE_NAME = "magicbook-pwa-v498-desktop-install";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=4-install",
@@ -92,9 +92,9 @@ const STATIC_ASSETS = [
   "/join-offer.js?v=2-x32",
   "/assets/group-x32.jpg?v=2a4cc8ab0159",
   "/home-offers.css?v=12-allquiz-deck&books=5&brand=1",
-  "/master-library.js?v=18-install",
-  "/app-install.mjs?v=1",
-  "/app-install.css?v=1",
+  "/master-library.js?v=19-computer",
+  "/app-install.mjs?v=2",
+  "/app-install.css?v=2",
   "/study-road-motion.mjs?v=1",
   "/study-road-motion.css?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1&join=2",
@@ -182,7 +182,7 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder&paint=1&review=1",
   "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=2&included=1&check=1",
+  "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=2&included=1&check=1&install=2",
   "/study-quiz.html",
   "/italian-speech.js?v=1",
   "/study-word-reader.js?v=10-sheets",

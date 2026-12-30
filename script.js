@@ -6431,12 +6431,15 @@ if (whatsappBtn) {
   const promptClose = document.getElementById("installPromptClose");
   const promptText = document.getElementById("installPromptText");
   let deferredInstallPrompt = null;
+  let installedHere = false;
 
   function isStandalone() {
     return window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true;
   }
 
   function markInstalled() {
+    installedHere = true;
+    deferredInstallPrompt = null;
     try {
       localStorage.setItem(INSTALLED_KEY, "1");
       localStorage.setItem(ACCEPTED_KEY, "1");
@@ -6490,11 +6493,36 @@ if (whatsappBtn) {
 
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
+    installedHere = false;
     deferredInstallPrompt = event;
-    window.setTimeout(() => showPrompt("browser"), 900);
+    window.setTimeout(() => {
+      if (deferredInstallPrompt === event) showPrompt("browser");
+    }, 900);
   });
 
   window.addEventListener("appinstalled", markInstalled);
+
+  // Both entry points share the same one-use browser event. A past install
+  // stored in localStorage may already have been uninstalled on this PC.
+  async function requestInstall() {
+    const event = deferredInstallPrompt;
+    if (!event) return "unavailable";
+    deferredInstallPrompt = null;
+    hidePrompt();
+    try {
+      const result = await event.prompt();
+      const choice = result?.outcome ? result : await event.userChoice;
+      if (choice?.outcome === "accepted") markInstalled();
+      return choice?.outcome || "unavailable";
+    } catch {
+      return "unavailable";
+    }
+  }
+  window.MagicWebInstall = Object.freeze({
+    available: () => Boolean(deferredInstallPrompt),
+    installed: () => installedHere,
+    request: requestInstall
+  });
 
   promptBtn?.addEventListener("click", async () => {
     try {
@@ -6510,15 +6538,8 @@ if (whatsappBtn) {
       return;
     }
 
-    if (!deferredInstallPrompt) {
-      hidePrompt();
-      return;
-    }
-    deferredInstallPrompt.prompt();
-    const choice = await deferredInstallPrompt.userChoice.catch(() => null);
-    if (choice?.outcome === "accepted") markInstalled();
-    deferredInstallPrompt = null;
     hidePrompt();
+    await requestInstall();
   });
 
   promptClose?.addEventListener("click", () => {

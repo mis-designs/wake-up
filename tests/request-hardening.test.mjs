@@ -44,6 +44,14 @@ test('installer dialog, preparation and both APK parts require a current master 
     assert.equal(dialog.code,status);
     if (status===200) assert.match(dialog.body.installDialog,/id="masterInstaller"/);
     else assert.equal(dialog.body.installDialog,undefined);
+    const computer = await call(pages,{action:'driverPreview',phone,deviceId,installPreview:'desktop'},{authorization});
+    assert.equal(computer.code,status);
+    if (status===200) {
+      assert.match(computer.body.installDialog,/id="installDesktop"/);
+      assert.doesNotMatch(computer.body.installDialog,/\.apk|installAndroid|installApple|type="file"/i);
+      assert.doesNotMatch(dialog.body.installDialog,/installDesktop/);
+      assert.match(computer.headers['cache-control'],/no-store/);
+    } else assert.equal(computer.body.installDialog,undefined);
     for (const part of ['0','1']) {
       for (const operation of ['prepare','read']) {
         if (status===200 && operation==='read') continue;

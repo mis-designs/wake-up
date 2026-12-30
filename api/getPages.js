@@ -264,7 +264,8 @@ export default async function handler(req, res) {
       const status = masterPreviewStatus(req, phone, deviceId);
       if (status !== 200) return res.status(status).json({ error: status === 401 ? "unauthorized" : "master_admin_required" });
       if (action === "driverPreview") return res.status(200).json({
-        masterDrive: true, ...(body.installPreview === true ? { installDialog: INSTALL_DIALOG } : {})
+        masterDrive: true, ...(body.installPreview === true || body.installPreview === 'desktop'
+          ? { installDialog: installerDialog(body.installPreview === 'desktop') } : {})
       });
       return res.status(200).json({ markup: DESKTOP_LIBRARY_MARKUP, masterDrive: true });
     }
@@ -421,13 +422,37 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
 
 
 // Sent only in the authenticated browser preview, never in the public shell.
-const INSTALL_DIALOG = `<dialog id="masterInstaller" aria-labelledby="installTitle">
+function installerDialog(desktop) {
+  return `<dialog id="masterInstaller" aria-labelledby="installTitle">
   <div class="install-body">
     <div class="install-head">
       <h2 id="installTitle" tabindex="-1">Installa l’app</h2>
       <button id="installClose" aria-label="Chiudi" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
     </div>
-    <div id="installOptions">
+    ${desktop ? INSTALL_COMPUTER : INSTALL_MOBILE}
+  </div>
+</dialog>`;
+}
+
+const INSTALL_COMPUTER = `<div id="installComputer">
+  <div class="install-summary">
+    <svg aria-hidden="true" viewBox="0 0 32 32"><rect x="2" y="4" width="28" height="19" rx="3"/><path d="M12 28h8m-4-5v5M10 10q3-1 6 1 3-2 6-1v7q-3-1-6 1-3-2-6-1zM16 11v7"/></svg>
+    <div><strong>Magic Book</strong><span>Aprila dalla sua icona, in una finestra dedicata.</span>
+      <span lang="bn">আইকনে ক্লিক করলেই আলাদা উইন্ডোতে খুলবে।</span>
+    </div>
+  </div>
+  <button type="button" id="installDesktop" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>
+    Installa Magic Book
+  </button>
+  <div id="installInstructions" hidden>
+    <strong id="installBrowser"></strong>
+    <ol id="installSteps"></ol>
+  </div>
+  <div id="installStatus" role="status" hidden></div>
+</div>`;
+
+const INSTALL_MOBILE = `<div id="installOptions">
       <p lang="bn">আপনার ডিভাইস বেছে নিন</p>
       <button class="install-device" id="installAndroid" type="button">
         <svg class="install-logo" aria-hidden="true" viewBox="0 0 32 32">
@@ -464,6 +489,4 @@ const INSTALL_DIALOG = `<dialog id="masterInstaller" aria-labelledby="installTit
           <span>Attiva <strong>Apri come app web</strong> se presente. Tocca <strong>Aggiungi</strong>.<span lang="bn">ওয়েব অ্যাপ হিসেবে খোলার অপশন থাকলে চালু করুন। তারপর যোগ করুন।</span></span></li>
       </ol>
       <button id="installBack" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Cambia dispositivo</button>
-    </div>
-  </div>
-</dialog>`;
+    </div>`;

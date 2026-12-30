@@ -54,7 +54,7 @@ design_context:
 
 # Magic Book design context
 
-L’anteprima «Installa app» è riservata al master admin nella Home e nel profilo web. La finestra presenta Android e Apple con icone, indicazioni brevi e testo in italiano e bangla. Il login e la pagina pubblica mantengono le azioni già disponibili.
+L’anteprima «Installa app» è riservata al master admin nella Home e nel profilo web. Su computer compare solo l’installazione della web app con indicazioni per il browser in uso. Su telefono e tablet la finestra presenta Android e Apple con icone e indicazioni brevi. Il testo è in italiano e bangla. Il login e la pagina pubblica mantengono le azioni già disponibili.
 
 Nelle lezioni indicizzate l’occhio di Impara parole nell’angolo inferiore destro apre l’indice sul video sfocato. Il cerchio traslucido di 34 px lascia visibile il video e l’area di tocco misura 44 × 44 px. Su telefono e PC, anche con un video verticale, conserva l’area del filmato e i comandi al loro posto. Usa tag arrotondati traslucidi, bangla in Anek Bangla sopra l’italiano più piccolo, senza orari. Evidenzia l’argomento corrente. L’occhio barrato chiude l’indice. L’indice ha uno scorrimento proprio. Gli orari precisi restano disponibili nell’editor.
 

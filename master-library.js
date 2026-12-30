@@ -1,5 +1,9 @@
 // Shared approval for private Home previews. Tear them down with the session.
 const home = document.getElementById('home');
+// iPadOS may present a Mac user agent. Window width alone would also
+// misclassify tablets in landscape and narrow desktop windows.
+const mobileInstaller = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 let pending, attemptedToken, expiresTimer;
 function session() {
   if (document.body.classList.contains('guest-trial-mode')) return null;
@@ -28,7 +32,7 @@ async function sync() {
     const response = await fetch('/api/getPages', {
       method:'POST', cache:'no-store', signal:controller.signal,
       headers:{'Content-Type':'application/json', Authorization:'Bearer ' + current.token},
-      body:JSON.stringify({action:'driverPreview', phone:current.phone, deviceId:current.deviceId, installPreview:true})
+      body:JSON.stringify({action:'driverPreview', phone:current.phone, deviceId:current.deviceId, installPreview:mobileInstaller ? true : 'desktop'})
     });
     if (!response.ok) return;
     const {masterDrive, installDialog} = await response.json();
@@ -36,7 +40,7 @@ async function sync() {
     if (masterDrive === true) {
       if (installDialog && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches &&
           !/\bMagicBook(?:Viewer|Video|IOS)\//i.test(navigator.userAgent)) {
-        import('/app-install.mjs?v=1').then(ui => {
+        import('/app-install.mjs?v=2').then(ui => {
           if (!controller.signal.aborted && session()?.token === current.token) {
             ui.mountInstaller(installDialog, current, session, controller.signal);
           }
