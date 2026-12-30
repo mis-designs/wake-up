@@ -111,16 +111,18 @@ test('one upload, one student lookup, no private upload data, index-only changes
     assert.equal(edited.series.id,viewed.series.id);
     assert.equal(edited.url,viewed.url);
     await assert.rejects(change(saved.revision,draft),/video_changed/);
-    await assert.rejects(change(edited.revision,null),/video_series_invalid/);
+    if(row)await assert.rejects(change(edited.revision,null),/video_series_invalid/);
     const split=await change(edited.revision,{...draft,parts:divide(720,4)});
     assert.notEqual(split.series.id,viewed.series.id);
+    if(!row)assert.equal((await change(split.revision,null)).series,undefined);
     assert.equal(f.calls.slice(before).filter(c=>c.name==='CopyObjectCommand').length,0);
   }
 });
 
-test('long lessons need a valid index and preserve standard upload limits elsewhere',async()=>{
+test('long figure lessons allow an optional index and preserve standard limits elsewhere',async()=>{
   const {create}=session();
-  await assert.rejects(create({series:null}),/video_duration_invalid/);
+  await create({series:null});
+  await assert.rejects(session({id:'quiz-1',question:'Il veicolo può transitare?',correct:true,figure:'fig1.png'}).create({series:null}),/video_duration_invalid/);
   await assert.rejects(create({duration:3601}),/video_duration_invalid/);
   await assert.rejects(create({bytes:512*1024*1024+1}),/video_size_invalid/);
   await create({bytes:512*1024*1024,duration:3600});

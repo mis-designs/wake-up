@@ -166,18 +166,18 @@ export async function playFigureCut(figure, video, req, res) {
   const row = match && figureVideos.resolveFigureVideoRow('fv_' + match[1]);
   if (!row || typeof video?.cutId !== 'string') return res.status(400).json({error:'invalid_clip'});
   try {
-    return await serveQuizVideo({action:'playFigureCut',row,allowFigureRead:true,video:{cutId:video.cutId}},req,res);
+    return await serveQuizVideo({action:'playFigureCut',row,allowFigureRead:true,video:{cutId:video.cutId,block:video.block}},req,res);
   } catch (error) {
     if (res.destroyed || res.headersSent) { if (!res.writableEnded) res.destroy(); return; }
     throw error;
   }
 }
-export async function serveFigureVideo(figure, req, res, role) {
+export async function serveFigureVideo(figure, req, res, role, partId) {
   const match=/^(?:fig)?([1-9][0-9]{0,4})$/.exec(String(figure||''));
   const row=match&&figureVideos.resolveFigureVideoRow('fv_'+match[1]);
   if(!row)return {available:false};
-  const video = await serveQuizVideo({action:'getQuizVideo',row,master:false,allowFigureRead:true},req,res);
-  if (!video.available) return video;
+  const video = await serveQuizVideo({action:'getQuizVideo',row,master:false,allowFigureRead:true,video:{partId}},req,res);
+  if (!video.available && !video.playlist?.length) return video;
   const practice = figureVideoPractice(row.number);
   return { ...video, practice: practice && englishRows([practice],role,req.query?.quizLanguage)[0] };
 }
@@ -1709,7 +1709,7 @@ export default async function handler(req, res) {
       const {access}=await requireQuizAudioAccess({phone,deviceId,accessToken});
       res.setHeader('Cache-Control','private, no-store');
       if (action==='playFigureCut') return await playFigureCut(figure,requestVideo,req,res);
-      return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
+      return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role,requestVideo?.partId),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
     }
     if (req.method === 'POST' && ['getMagicReels','getReelTheoryVideo','getReelTheoryPart'].includes(action)) {
       res.setHeader('Cache-Control','private, no-store');

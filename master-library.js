@@ -1,4 +1,5 @@
-// Shared approval for private Home previews. Tear them down with the session.
+// The Home header is reserved for 3D. Keep Percorso dormant here, without
+// changing the reader and quiz modules that save study history.
 const home = document.getElementById('home');
 // iPadOS may present a Mac user agent. Window width alone would also
 // misclassify tablets in landscape and narrow desktop windows.
@@ -7,7 +8,9 @@ const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
 const installPreview = appleMobile ? 'ios' : /Android/i.test(navigator.userAgent) ? true : 'desktop';
 let pending, attemptedToken, expiresTimer;
 function session() {
-  if (document.body.classList.contains('guest-trial-mode')) return null;
+  if (document.body.classList.contains('guest-trial-mode') || navigator.standalone ||
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      /\bMagicBook(?:Viewer|Video|IOS)\//i.test(navigator.userAgent)) return null;
   const token = window.getCurrentAccessToken?.();
   const role = window.AccountRole?.status(token);
   if (!role?.master || !window.getCurrentSessionPhone?.()) return null;
@@ -38,20 +41,12 @@ async function sync() {
     if (!response.ok) return;
     const {masterDrive, installDialog} = await response.json();
     if (controller.signal.aborted || session()?.token !== current.token) return;
-    if (masterDrive === true) {
-      if (installDialog && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches &&
-          !/\bMagicBook(?:Viewer|Video|IOS)\//i.test(navigator.userAgent)) {
-        import('/app-install.mjs?v=4').then(ui => {
-          if (!controller.signal.aborted && session()?.token === current.token) {
-            ui.mountInstaller(installDialog, current, session, controller.signal);
-          }
-        }).catch(()=>{ /* The preview is optional. */ });
-      }
-      import('/master-drive.mjs?v=7-clean').then(ui => ui.startHome({
-        approval:masterDrive, signal:controller.signal, token:current.token,
-        currentToken:()=>session()?.token,
-        identity:()=>window.getCurrentSessionPhone() + ':' + window.getCurrentSessionDeviceId()
-      })).catch(()=>{ /* The standard home stays usable if the optional preview fails. */ });
+    if (masterDrive === true && installDialog) {
+      import('/app-install.mjs?v=4').then(ui => {
+        if (!controller.signal.aborted && session()?.token === current.token) {
+          ui.mountInstaller(installDialog, current, session, controller.signal);
+        }
+      }).catch(()=>{ /* The preview is optional. */ });
     }
   } catch { /* An incomplete request leaves the public home in place. */ }
 }

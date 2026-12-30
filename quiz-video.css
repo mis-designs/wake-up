@@ -70,6 +70,31 @@ html[data-native-motion-paused] .quiz-video-button.quiz-video-available{animatio
 .topic-film-dialog .clip-actions button { flex: 1 1 auto; }
 .topic-film-dialog .clip-actions [type=submit] { background: #174e39; color: #fff; }
 .figure-film-dialog .quiz-video-management { min-width: 0; }
+.figure-film-dialog .qv-parts,.figure-film-dialog .qv-part-editor {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:12px 0 16px;
+}
+.figure-film-dialog .qv-part-add {
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0;
+  background:#e9f6f1;border:1px solid #a1cdbd;color:#105240;font-size:16px;
+}
+.qv-part-add span {display:grid;place-items:center;inline-size:26px;block-size:26px;border-radius:50%;background:#11604a;color:white;font:500 22px/1 system-ui}
+.qv-part-list {position:relative;display:grid;gap:6px;max-height:176px;overflow:auto;scrollbar-width:thin}
+.figure-film-dialog .qv-part-list button {
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;
+  text-align:left;margin:0;width:100%;overflow-wrap:anywhere;box-shadow:none;
+}
+.figure-film-dialog .qv-part-list button[aria-current] {background:#164f40;color:white;border-color:#164f40}
+.figure-film-dialog .qv-part-list button:focus-visible {outline-offset:-3px}
+.qv-part-tools {display:flex;flex-wrap:wrap;gap:6px}
+.figure-film-dialog .qv-part-tools button {flex:1 1 auto;width:auto;margin:0;padding:8px;font-size:13px}
+.qv-part-editor label {display:grid;gap:6px;min-width:0;font-weight:650}
+.figure-film-dialog .qv-part-editor input {
+  box-sizing:border-box;min-width:0;width:100%;font:400 16px/1.4 Inter,var(--font-bn-support,sans-serif);
+  padding:12px;border:1px solid #a9c5b9;background:white;color:#16362c;border-radius:12px;
+}
+.qv-part-heading {display:block;overflow-wrap:anywhere;margin:12px 0}
+.figure-film-dialog .qv-part-editor .quiz-video-actions button {flex:1 1 auto;width:auto;margin:0}
+.figure-film-dialog .qv-part-editor .quiz-video-save {background:#174e39;border-color:#174e39;color:#fff}
 .figure-film-dialog .figure-archive-pick {
   display: grid; width: 100%; grid-template-columns: auto minmax(0,1fr) auto;
   align-items: center; gap: .85rem; text-align: left; padding: 1rem;

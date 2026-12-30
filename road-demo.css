@@ -2,14 +2,25 @@
   position:absolute; z-index:3; top:50%; left:clamp(12px,3vw,48px);
   transform:translateY(-50%); display:inline-flex; align-items:center;
   gap:6px; min-height:44px; width:auto; padding:5px 13px 5px 8px;
-  background:#f6faf7; color:#12483c; border:1px solid #d4e5db; border-radius:30px;
+  background:#f6faf7; color:#12483c; border:1px solid #9edac5; border-radius:30px;
   box-shadow:0 3px 12px #163c3110; cursor:pointer; font:800 16px/1 Inter,sans-serif;
 }
+/* Keep the halo outside the hit area. Only opacity changes during the cue. */
+#road-studio::before {
+  content:""; position:absolute; inset:-1px; border-radius:inherit; pointer-events:none;
+  box-shadow:0 0 5px #13c59070, 0 1px 13px 2px #19d8a150, 0 2px 19px 3px #52efc02b;
+  opacity:.64;
+}
+@keyframes road-beacon { 0%,100% {opacity:.64} 45% {opacity:1} }
+@media (prefers-reduced-motion:no-preference) {
+  #road-studio::before {animation:road-beacon 2.2s ease-in-out 2}
+}
+@media (forced-colors:active) {#road-studio::before {content:none}}
 #road-studio:hover {background:#e2f7ed}
 #road-studio:focus-visible, .road-view button:focus-visible {outline:3px solid #efae36;outline-offset:2px}
 .native-home #road-studio {top:8px;left:8px;transform:none}
 @media (max-width:640px) {#road-studio {left:10px;padding:4px 10px 4px 6px;gap:4px}}
-@media (max-width:370px) {#road-studio {padding:5px 9px;min-width:44px}#road-studio svg {display:none}}
+@media (max-width:359px) {#road-studio {padding:5px 9px;min-width:44px}#road-studio svg {display:none}}
 html:has(.road-view[open]) {overflow:hidden;overscroll-behavior:none}
 dialog.road-view {
   --top:max(10px,env(safe-area-inset-top)); --bottom:max(14px,env(safe-area-inset-bottom));

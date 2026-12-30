@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import videos from '../lib/quiz-video.cjs';
+import figures from '../lib/figure-video.cjs';
+import archive from '../lib/video-archive.cjs';
+import fixture from './fixtures/video-r2.cjs';
+
+const row=figures.resolveFigureVideoRow('fv_1');
+function setup(){
+  const f=fixture.storageFixture();
+  f.storage.destroy=()=>{};
+  const storage={storage:f.storage,bucket:'fixture',secret:'test',sign:f.sign};
+  const service=videos.makeService(storage);
+  const run=(action,data={},master=true)=>service({action,row,master,allowFigureRead:true,owner:'admin',data,streamCut:s=>s.cut});
+  async function prepare(details={}){
+    const t=await run('createQuizVideoUpload',{bytes:64,duration:779.69,mime:'video/mp4',...details});
+    const buffer=Buffer.alloc(64);
+    buffer.write('ftyp',4);
+    f.put(new URL(t.uploadUrl).pathname.slice('/r2/'.length),buffer);
+    return ()=>run('confirmQuizVideoUpload',{uploadToken:t.uploadToken});
+  }
+  const upload=async data=>(await prepare(data))();
+  return {f,run,upload,prepare,storage};
+}
+test('legacy figure converts to ordered parts, one movie signed at a time, saved once and protected by revision',async()=>{
+  const {run,prepare,upload,storage,f}=setup();
+  const single=await upload();
+  assert.equal(single.playlist,undefined);
+  await assert.rejects(prepare({addTitle:'seconda'}),/video_changed/);
+  const args={expectedRevision:single.revision,firstTitle:'Curva a destra',addTitle:'Curva a sinistra'};
+  const confirm=await prepare(args);
+  const stale=await prepare({...args,addTitle:'Altra sezione'});
+  const saved=await confirm();
+  assert.deepEqual(saved.playlist.map(p=>p.title),[args.firstTitle,args.addTitle]);
+  assert.deepEqual((await confirm()).playlist,saved.playlist);
+  await assert.rejects(stale(),/video_changed/);
+  const [a,b]=saved.playlist;
+  assert.equal(saved.partId,b.id);
+  const before=f.calls.length;
+  const student=await run('getQuizVideo',{},false);
+  assert.equal(f.calls.length-before,1);
+  assert.equal(student.url,single.url);
+  assert.equal(student.partId,a.id);
+  assert.equal(student.revision,undefined);
+  assert.equal(student.archive,undefined);
+  assert.equal(JSON.stringify(student).includes(saved.url),false);
+  assert.equal((await run('getQuizVideo',{partId:b.id},false)).url,saved.url);
+  const rename={partId:b.id,expectedRevision:saved.revision,title:'বাঁক',move:-1};
+  await assert.rejects(run('editFigurePart',rename,false),/master_admin_required/);
+  await assert.rejects(run('editFigurePart',{...rename,title:' '}),/invalid_part_title/);
+  const moved=await run('editFigurePart',rename);
+  assert.equal(moved.playlist[0].title,rename.title);
+  assert.equal(moved.playlist[1].id,a.id);
+  assert.equal((await run('getQuizVideo',{},false)).url,saved.url);
+  const again=await archive.source('getArchiveVideo','fv_1~'+a.id,{version:a.id},undefined,()=>storage,storage.sign);
+  assert.equal(again.url,single.url);
+  const replaced=await upload({partId:a.id,expectedRevision:moved.revision});
+  assert.equal(replaced.playlist[1].title,args.firstTitle);
+  assert.notEqual(replaced.partId,a.id);
+  await assert.rejects(run('getQuizVideo',{partId:a.id},false),/video_changed/);
+  const removed=await run('deleteQuizVideo',{partId:b.id,operationId:randomUUID(),expectedRevision:replaced.revision});
+  assert.equal(removed.available,true);
+  assert.equal(removed.playlist.length,1);
+  assert.equal(removed.url,replaced.url);
+  assert.equal((await run('getQuizVideo',{},false)).url,replaced.url);
+});
+test('a 737.32s cut from a large source works alongside MP4s, including its own figure',async()=>{
+  const {run,f,upload}=setup();
+  const {key,prefix}=videos.identity(figures.resolveFigureVideoRow('fv_4'));
+  const uploadId=randomUUID();
+  const original={key,uploadId,duration:779.69,mediaType:'figure',objectKey:prefix+'/'+uploadId+'.mp4',bytes:230*1024*1024};
+  f.put(prefix+'/current.json',JSON.stringify(original),'application/json');
+  const data={source:'fv_4',sourceVersion:uploadId,start:42.37,end:779.69,audio:true};
+  const saved=await run('saveFigureCut',{...data,expectedRevision:null,addTitle:'Curva'});
+  assert.equal(saved.partId,saved.cutId);
+  assert.ok(Math.abs(saved.duration-737.32)<.001);
+  const second=await upload({expectedRevision:saved.revision,addTitle:'Spiegazione'});
+  const third=await run('saveFigureCut',{...data,source:'fv_1~'+second.partId,sourceVersion:second.partId,expectedRevision:second.revision,addTitle:'Ripasso'});
+  assert.equal(third.playlist.length,3);
+  assert.deepEqual(await run('playFigureCut',{cutId:saved.partId},false),data);
+  const block=n=>run('playFigureCut',{cutId:saved.partId,block:n},false);
+  assert.deepEqual(await block(0),{...data,end:data.start+120});
+  assert.deepEqual(await block(6),{...data,start:data.start+720});
+  for(const n of [-1,1.2,7,'3'])await assert.rejects(block(n),/invalid_clip/);
+  assert.equal((await run('playFigureCut',{cutId:third.cutId},false)).sourceVersion,second.partId);
+  await assert.rejects(run('saveFigureCut',{...data,end:3601,start:0,expectedRevision:third.revision}),/invalid_clip/);
+  const removed=await run('deleteQuizVideo',{operationId:randomUUID(),expectedRevision:third.revision,partId:saved.partId});
+  assert.equal(removed.partId,second.partId);
+  assert.equal((await run('getQuizVideo',{},false)).playlist.length,2);
+  assert.equal(f.objects.has(prefix+'/current.json'),true);
+});
+test('a failed file cleanup hides only the deleted part, including on the next visit',async()=>{
+  const {run,f,upload}=setup();
+  const first=await upload({addTitle:'Inizio',expectedRevision:null});
+  const second=await upload({addTitle:'Fine',expectedRevision:first.revision});
+  const send=f.storage.send;
+  f.storage.send=(command,opts)=>{
+    if(command.constructor.name==='DeleteObjectCommand')throw Error('offline');
+    return send(command,opts);
+  };
+  await assert.rejects(run('deleteQuizVideo',{partId:first.partId,operationId:randomUUID(),expectedRevision:second.revision}),/offline/);
+  const student=await run('getQuizVideo',{},false);
+  assert.equal(student.url,second.url);
+  assert.equal(student.playlist.length,1);
+  const pending=await run('getQuizVideo');
+  assert.equal(pending.cleanupPending,true);
+  f.storage.send=send;
+  const cleaned=await run('cleanupQuizVideo',{expectedRevision:pending.revision});
+  assert.equal(cleaned.url,second.url);
+  assert.equal(cleaned.cleanupPending,false);
+});
+
+test('uploading to another part cannot replace an archived original still needed by a cut',async()=>{
+  const {run,upload}=setup();
+  const first=await upload({addTitle:'Filmato',expectedRevision:null});
+  const other=await upload({addTitle:'Altro',expectedRevision:first.revision});
+  const clip={source:'fv_1',sourceVersion:first.partId,start:12,end:71,audio:false};
+  const saved=await run('saveFigureCut',{...clip,partId:first.partId,expectedRevision:other.revision});
+  const linked=await run('saveFigureCut',{...clip,start:1,addTitle:'Esempio',expectedRevision:saved.revision});
+  const removed=await run('deleteQuizVideo',{operationId:randomUUID(),expectedRevision:linked.revision,partId:saved.partId});
+  const extra=await upload({addTitle:'Riepilogo',expectedRevision:removed.revision});
+  const moved=await run('editFigurePart',{partId:extra.partId,title:'Riepilogo',move:-1,expectedRevision:extra.revision});
+  assert.deepEqual(moved.playlist.map(p=>p.title),['Altro','Riepilogo','Esempio']);
+  assert.equal((await run('playFigureCut',{cutId:linked.cutId},false)).start,1);
+});

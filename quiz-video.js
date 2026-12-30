@@ -242,6 +242,11 @@
     }
     try {
       const action = binding.options.figureVideo ? 'playFigureCut' : 'playStudyTopicCut';
+      if(binding.options.figureVideo && result.duration>600){
+        const {playLongCut}=await import('/figure-cut-player.mjs?v=1');
+        const read=(block,currentSignal)=>binding.options.request(action,{cutId:result.cutId,block},currentSignal);
+        return await playLongCut({video,duration:result.duration,read,signal,attach});
+      }
       const [{playClip}, response] = await Promise.all([
         import('/video-cut-playback.mjs?v=1'),
         binding.options.request(action,{cutId:result.cutId},signal)
@@ -294,8 +299,8 @@
       const module=await import('/video-episodes.mjs?v=1');
       if(active!==state || !host.isConnected)return;
       const editor=module.editor({host,video,duration:previous.duration,
-        required:previous.duration>600,
-        defaultTitle:episodeTitle(state,previous.fileName),initial:previous.series,split:true,
+        required:!state.binding.options.figureVideo && previous.duration>600,
+        defaultTitle:previous.playlist?.find(p=>p.id===previous.partId)?.title || episodeTitle(state,previous.fileName),initial:previous.series,split:!previous.partId,
         onChange(valid,count){
           save.textContent=count?'Salva indice':'Torna al video unico';
           save.disabled=!valid || (!count&&!previous.series);
@@ -305,7 +310,7 @@
           const series=editor.read();
           video.pause();editor.disable(true);cancel.disabled=save.disabled=true;
           report(state,'Salvataggio delle parti…');
-          const result=await request(binding,'saveVideoSeries',{expectedRevision:previous.revision,series},state.controller.signal);
+          const result=await request(binding,'saveVideoSeries',{...partTarget(previous),expectedRevision:previous.revision,series},state.controller.signal);
           if(!result.saved)throw Error('video_storage_unavailable');
           renderVideoState(state,result,'Modifiche salvate.');
         }catch(error){
@@ -316,6 +321,97 @@
     }catch{report(state,'Editor non disponibile. Riapri il video per riprovare.')}
   }
 
+  function partTarget(item) {
+    if (item.addTitle) return {addTitle:item.addTitle,firstTitle:item.firstTitle};
+    return item.partId ? {partId:item.partId} : {};
+  }
+  function partForm(state, previous, editing=false) {
+    state.episodeView?.abort();
+    state.preparation?.abort();
+    state.playback?.abort();
+    state.renderId=null;
+    state.video.pause(); state.video.hidden=true;
+    const count=previous.playlist?.length || (previous.available || previous.sourceChanged ? 1 : 0);
+    const current=previous.playlist?.findIndex(p=>p.id===previous.partId) ?? 0;
+    const number=editing ? current+1 : count+1;
+    const form=node('form','','qv-part-editor');
+    const titleField=(n,value='')=>{
+      const label=node('label','Parte '+n+' · Titolo'), input=node('input');
+      input.type='text';input.maxLength=100;input.required=true;input.value=value;
+      input.placeholder='Nome dell’argomento';input.autocomplete='off';
+      label.append(input);form.append(label);return input;
+    };
+    const first=!editing && count===1 && !previous.playlist ? titleField(1,episodeTitle(state)) : null;
+    const input=titleField(number,editing?previous.playlist[current].title:'');
+    const actions=node('div','','quiz-video-actions');
+    const primary=node('button',editing?'Salva titolo':'Carica MP4','quiz-video-save');
+    const archive=node('button','Scegli dall’archivio'), cancel=node('button','Annulla');
+    cancel.type='button';cancel.onclick=()=>renderVideoState(state,previous);
+    actions.append(primary);if(!editing)actions.append(archive);actions.append(cancel);
+    form.append(actions);state.controls.replaceChildren(form);
+    report(state,editing?'Modifica il titolo della parte.':count?'La nuova parte verrà aggiunta dopo quelle già salvate.':'Carica la prima parte, poi usa “+ Aggiungi parte” per continuare.');
+    input.focus();
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const title=input.value.trim();
+      if (!title || (first && !first.value.trim())) {
+        report(state,'Inserisci un titolo per ogni parte.');(!title?input:first).focus();return;
+      }
+      if(editing){
+        primary.disabled=cancel.disabled=true;
+        try {
+          const result=await request(state.binding,'editFigurePart',{partId:previous.partId,title,expectedRevision:previous.revision},state.controller.signal);
+          renderVideoState(state,result,'Titolo aggiornato.');
+        }catch(error){report(state,failMessage(error));primary.disabled=cancel.disabled=false;}
+        return;
+      }
+      const draft={revision:previous.revision,addTitle:title,firstTitle:first?.value.trim(),number,back:previous};
+      if(event.submitter===archive) void topicEditor(state,draft);
+      else uploadForm(state,draft);
+    };
+  }
+  function partsPanel(state,result) {
+    const list=result.playlist || [];
+    const panel=node('section','','qv-parts');
+    const add=node('button','','qv-part-add');
+    const plus=node('span','+');plus.setAttribute('aria-hidden','true');
+    add.append(plus,document.createTextNode(list.length || result.available || result.sourceChanged?'Aggiungi parte':'Carica più parti'));
+    add.onclick=()=>partForm(state,result);
+    if(list.length) {
+      const heading=node('strong',list.length===1?'1 parte':list.length+' parti');
+      const nav=node('div','','qv-part-list');
+      const current=list.findIndex(p=>p.id===result.partId);
+      const select=async(p,move=0)=>{
+        state.video.pause();
+        const buttons=state.controls.querySelectorAll('button:not(:disabled)');
+        buttons.forEach(b=>b.disabled=true);
+        try {
+          const value=await request(state.binding,move?'editFigurePart':'getQuizVideo',
+            {partId:p.id,...(move?{move,title:p.title,expectedRevision:result.revision}:{})},state.controller.signal);
+          if(value.error)throw Error(value.error);
+          renderVideoState(state,value);
+        }catch(error){buttons.forEach(b=>b.disabled=false);report(state,failMessage(error));}
+      };
+      list.forEach((p,i)=>{
+        const choice=node('button');
+        choice.append(node('b','Parte '+(i+1)),node('span',p.title));
+        if(i===current)choice.setAttribute('aria-current','true');
+        choice.onclick=()=>{if(i!==current)void select(p);};
+        nav.append(choice);
+      });
+      const tools=node('div','','qv-part-tools');
+      const rename=node('button','Modifica titolo');
+      rename.onclick=()=>partForm(state,result,true);tools.append(rename);
+      for(const delta of [-1,1]){
+        if(!list[current+delta])continue;
+        const move=node('button',delta<0?'Sposta su':'Sposta giù');
+        move.onclick=()=>void select(list[current],delta);tools.append(move);
+      }
+      panel.append(heading,nav,tools);
+      requestAnimationFrame(()=>{if(nav.isConnected&&nav.children[current])nav.scrollTop=nav.children[current].offsetTop;});
+    }
+    panel.append(add);state.controls.prepend(panel);
+  }
   function renderVideoState(state, result, message) {
     if (active !== state) return;
     state.episodeView?.abort();
@@ -387,10 +483,11 @@
       const cover = node('button', result.thumbnail ? 'Modifica copertina' : 'Carica copertina');
       cover.onclick = () => thumbnailForm(state, result);
       if (supportsLessons(state.binding) && !result.cut && result.available && result.duration>=10) {
-        const parts=node('button',result.series?'Modifica indice':'Parti e argomenti','quiz-video-save');
+        const parts=node('button',result.series?'Modifica indice':isFigure?'Indice del video':'Parti e argomenti','quiz-video-save');
         parts.onclick=()=>void manageEpisodes(state,result);
         actions.append(parts);
       }
+      if(result.playlist)remove.textContent='Rimuovi questa parte';
       actions.append(replace);if(!isTopic && !state.binding.options.figureVideo && !state.binding.options.theoryVideo)actions.append(cover);actions.append(remove); state.controls.append(actions);
     } else if (isTopic) {void topicEditor(state,result);}
     else uploadForm(state, result);
@@ -401,6 +498,7 @@
       choose.onclick=()=>void topicEditor(state,result);
       state.controls.prepend(choose);
     }
+    if (isFigure && !result.cleanupPending) partsPanel(state,result);
     if (result.archive && !isTopic) {
       const details = node('details', '', 'quiz-video-archive'), summary = node('summary', 'Trova questo video in R2', 'tmm-disclosure');
       const label = node('label', 'Percorso della cartella'), path = node('input'); path.readOnly = true; path.value = result.archive.prefix;
@@ -446,34 +544,34 @@
     state.controls.replaceChildren();
     report(state,'Apertura dello studio video…');
     try {
-      await Promise.all([import('/classroom-clip-media.js?v=3-topic'), import('/classroom-video-file.js?v=3'), import('/classroom-scene-editor.js?v=7-figures')]);
+      await Promise.all([import('/classroom-clip-media.js?v=4-parts'), import('/classroom-video-file.js?v=3'), import('/classroom-scene-editor.js?v=8-parts')]);
       signal.throwIfAborted();
       await root.ClassroomSceneEditor.edit({api:clipApi,item:{id:question.id,title_it:question.question},
         parent:question.id,box:state.controls,signal,
         savedCut: previous.cut,
-        linkTopic: cut => request(binding,figure ? 'saveFigureCut' : 'saveStudyTopicCut',{...cut,expectedRevision:previous.revision},signal),
+        linkTopic: cut => request(binding,figure ? 'saveFigureCut' : 'saveStudyTopicCut',{...cut,...partTarget(previous),expectedRevision:previous.revision},signal),
         saveTopic: (media,name,progress) => root.ClassroomClipMedia.transfer(
           (action,video) => request(binding,action,video,signal),media.blob,
-          {bytes:media.blob.size,duration:media.duration,mime:'video/mp4',fileName:name,expectedRevision:previous.revision},signal,progress),
+          {bytes:media.blob.size,duration:media.duration,mime:'video/mp4',fileName:name,...partTarget(previous),expectedRevision:previous.revision},signal,progress),
         onSaved: value => {
           renderVideoState(state,value,value.cutId ? 'Intervallo salvato per gli studenti.' : figure ? 'Video salvato per questa figura.' : 'Video salvato per questo argomento.');
         },
         reopen: async () => {
           try {
-            const latest = await request(binding,'getQuizVideo',{},signal);
+            const latest = await request(binding,'getQuizVideo',previous.partId?{partId:previous.partId}:{},signal);
             if (latest.error) throw Error(latest.error);
-            if (latest.canUpload && previous.revision === latest.revision) await topicEditor(state,latest);
+            if (latest.canUpload && previous.revision === latest.revision) await topicEditor(state,previous.addTitle?previous:latest);
             else renderVideoState(state,latest);
           } catch(error) {if(!signal.aborted)report(state,failMessage(error));}
         }
       });
       if (!signal.aborted) {
-        report(state,'');
+        report(state,previous.addTitle?'Parte '+previous.number+' · '+previous.addTitle:'');
         if (figure) {
           const back = node('button','Torna alla gestione','figure-archive-back');
           back.type='button';
           back.onclick=()=>{
-            if (!state.controls.querySelector('fieldset')?.disabled) renderVideoState(state,previous);
+            if (!state.controls.querySelector('fieldset')?.disabled) renderVideoState(state,previous.back||previous);
           };
           state.controls.append(back);
           state.dialog.scrollTop=0;
@@ -486,7 +584,7 @@
       state.controls.replaceChildren(retry);
       if (figure) {
         const back = node('button','Torna alla gestione','figure-archive-back');
-        back.onclick = () => renderVideoState(state,previous);
+        back.onclick = () => renderVideoState(state,previous.back||previous);
         state.controls.append(back);
       }
     }
@@ -500,14 +598,16 @@
     if (previous.cut && state.binding.options.figureVideo) {
       text.textContent = 'Scollegare lo spezzone da questa figura nei tre sistemi? Il video originale resterà in archivio.';
     }
+    if(previous.playlist)text.textContent='Rimuovere solo “'+previous.playlist.find(p=>p.id===previous.partId).title+'” da questa figura?';
     const actions = node('div', '', 'quiz-video-actions'), cancel = node('button', 'Annulla'), remove = node('button', 'Conferma rimozione', 'quiz-video-danger');
     const operationId = crypto.randomUUID();
     cancel.onclick = () => { renderVideoState(state, previous); state.controls.querySelector('button')?.focus(); };
     remove.onclick = async () => {
       remove.disabled = cancel.disabled = true; cache.delete(cacheKey(state.binding)); report(state, 'Rimozione del video…');
       try {
-        const value = await request(state.binding, 'deleteQuizVideo', { expectedRevision: previous.revision, operationId }, state.controller.signal);
-        if (value.removed !== true || value.available !== false) throw new Error('video_storage_unavailable');
+        const value = await request(state.binding, 'deleteQuizVideo', { ...partTarget(previous),expectedRevision: previous.revision, operationId }, state.controller.signal);
+        if (value.removed !== true || (value.available !== false && !value.playlist)) throw new Error('video_storage_unavailable');
+        if(previous.playlist){renderVideoState(state,value,'Parte rimossa.');return;}
         renderVideoState(state, value, state.binding.options.topicVideo ? 'Video rimosso dall’argomento.' : state.binding.options.theoryVideo ? 'Video rimosso dalla lezione.' : 'Video rimosso dai tre sistemi. Puoi caricarne un altro.');
         state.controls.querySelector('input')?.focus();
       } catch (error) {
@@ -575,12 +675,15 @@
     const quality = node('select'); quality.append(new Option('Riduci MB — alta qualità', 'quality'), new Option('Qualità identica — solo ottimizzazione del file', 'lossless')); qualityLabel.append(quality);
     const qualityHint = node('p', 'Riduce i MB mantenendo risoluzione, fotogrammi e audio. Il video viene ricodificato: controlla testi e cartelli nell’anteprima.', 'quiz-video-hint');
     const actions = node('div', '', 'quiz-video-actions'), save = node('button', replacing ? 'Sostituisci video' : 'Carica video', 'quiz-video-save'); save.disabled = true;
-    const cancel = node('button', 'Annulla'); cancel.type = 'button'; cancel.onclick = () => renderVideoState(state, previous);
-    actions.append(save); if (replacing) actions.append(cancel);
+    const cancel = node('button', 'Annulla'); cancel.type = 'button'; cancel.onclick = () => renderVideoState(state, previous.back||previous);
+    actions.append(save); if (replacing || previous.addTitle) actions.append(cancel);
     let prepared, file, busy = false, transfer = null, preferRelay = false;
     const coverPicker = (binding.options.figureVideo || binding.options.theoryVideo) ? {element:node('span'),selection:null,busy:false,invalid:false,setDisabled(){},destroy(){}} : root.QuizVideoThumbnail.create({ signal: controller.signal, currentUrl: previous.thumbnail?.url || '', onChange: () => { save.disabled = busy || !prepared || !validIndex || Boolean(state.thumbnailPicker?.busy || state.thumbnailPicker?.invalid); } });
     state.thumbnailPicker = coverPicker;
     if(lessons)label.append(node('small','MP4 · fino a 512 MB e 60 minuti','quiz-video-hint'));
+    const number=previous.number || (previous.playlist?.findIndex(p=>p.id===previous.partId)??-1)+1;
+    const partTitle=previous.addTitle||previous.playlist?.[number-1]?.title;
+    if(partTitle)state.controls.append(node('strong','Parte '+number+' · '+partTitle,'qv-part-heading'));
     state.controls.append(label, coverPicker.element, qualityLabel, qualityHint, originalLabel, episodeHost, actions);
     root.TmmPicker?.attach(quality, 'Ottimizzazione');
     report(state, binding.options.theoryVideo ? (replacing ? 'Il video attuale resta disponibile fino al salvataggio del nuovo.' : 'Il video sarà disponibile in questo argomento dell’aula.') : replacing ? 'Il video attuale resterà disponibile finché il nuovo non sarà salvato. La sostituzione vale nei tre sistemi.' : (binding.options.figureVideo ? 'Il video sarà collegato a questa figura nei tre sistemi. Non serve una copertina.' : 'Il video sarà condiviso con la stessa domanda, risposta e figura nei tre sistemi.'));
@@ -622,8 +725,9 @@
           const module=await import('/video-episodes.mjs?v=1').catch(()=>null);
           if (active !== state || preparation.signal.aborted) return;
           if (!module) {
-            report(state,prepared.duration>600?'Indice non disponibile. Riapri il caricamento per riprovare.':'Indice non disponibile. Puoi caricare il video intero o riprovare.');
-            if (prepared.duration>600) prepared=null;
+            const required=!binding.options.figureVideo && prepared.duration>600;
+            report(state,required?'Indice non disponibile. Riapri il caricamento per riprovare.':'Indice non disponibile. Puoi caricare il video intero o riprovare.');
+            if (required) prepared=null;
             save.disabled=!prepared || coverPicker.busy || coverPicker.invalid;
             return;
           }
@@ -633,7 +737,7 @@
             if(keep)report(state,keep.topics.length+' capitoli rilevati nel video. Puoi cambiare i titoli e i punti prima del caricamento.');
           }
           editor=module.editor({host:episodeHost,video,duration:prepared.duration,
-            defaultTitle:episodeTitle(state,file.name),initial:keep,required:prepared.duration>600,split:keep===undefined && prepared.duration>240,
+            defaultTitle:partTitle||episodeTitle(state,file.name),initial:keep,required:!binding.options.figureVideo && prepared.duration>600,split:!partTitle && keep===undefined && prepared.duration>240,
             source:keep===undefined?file:null,signal:preparation.signal,
             onChange(valid,count){
               validIndex=valid;
@@ -661,6 +765,8 @@
       editor?.disable(true);
       const archiveButton = state.controls.querySelector('.figure-archive-pick');
       if (archiveButton) archiveButton.disabled = true;
+      const addPart=state.controls.querySelector('.qv-part-add');
+      if(addPart)addPart.disabled=true;
       busy = true; coverPicker.setDisabled(true); save.disabled = input.disabled = original.disabled = quality.disabled = cancel.disabled = true; video.pause();
       try {
         const begin = async relay => {
@@ -668,7 +774,7 @@
           const blob = original.checked ? new Blob([file], { type: 'video/mp4' }) : prepared.blob;
           report(state, 'Preparazione del caricamento…');
           const sealed = binding.options.theoryVideo ? await root.ClassroomVideoFile.seal(blob,controller.signal) : null;
-          const created = await request(binding, 'createQuizVideoUpload', { ...(series ? {series} : {}), ...(sealed ? {protection:sealed.protection} : {}), bytes: blob.size, mime: 'video/mp4', duration: prepared.duration, expectedRevision: previous.revision ?? null, fileName: file.name, originalBytes: file.size, compression: original.checked ? 'original_selected' : prepared.reason || (prepared.compressed ? 'compressed' : 'original_better'), ...(relay ? { transport: 'relay' } : {}) }, controller.signal);
+          const created = await request(binding, 'createQuizVideoUpload', { ...partTarget(previous), ...(series ? {series} : {}), ...(sealed ? {protection:sealed.protection} : {}), bytes: blob.size, mime: 'video/mp4', duration: prepared.duration, expectedRevision: previous.revision ?? null, fileName: file.name, originalBytes: file.size, compression: original.checked ? 'original_selected' : prepared.reason || (prepared.compressed ? 'compressed' : 'original_better'), ...(relay ? { transport: 'relay' } : {}) }, controller.signal);
           if (!created.uploadToken || (relay && (created.transport !== 'relay' || created.chunkBytes !== 2621440))) throw new Error('video_upload_invalid');
           transfer = { ...created, blob:sealed?.blob || blob, nextChunk: 0 };
         };
@@ -726,7 +832,8 @@
           return;
         }
         renderVideoState(state, saved, saved.cleanupPending ? 'Nuovo video salvato. Completa la rimozione del vecchio file.' : (selectedCover ? 'Video e copertina salvati.' : (binding.options.theoryVideo ? 'Video salvato per questa lezione.' : 'Video salvato. Disponibile per la stessa domanda, risposta e figura.')));
-        state.controls.querySelector('button')?.focus();
+        if(partTitle && !saved.cleanupPending)report(state,'Parte '+number+' salvata. Puoi aggiungere la prossima parte.');
+        (state.controls.querySelector('.qv-part-add') || state.controls.querySelector('button'))?.focus();
       } catch (error) {
         if (active !== state) return;
         if (['video_upload_not_received', 'video_upload_expired', 'video_file_mismatch', 'video_file_invalid'].includes(error.message)) transfer = null;
@@ -738,7 +845,7 @@
         if (archiveButton) archiveButton.disabled = false;
         editor?.disable(Boolean(transfer)); coverPicker.setDisabled(Boolean(transfer)); save.disabled = false; input.disabled = original.disabled = quality.disabled = Boolean(transfer); cancel.disabled = false;
         if (['video_changed', 'video_cleanup_required'].includes(error.message)) { cache.delete(cacheKey(binding)); save.disabled = true; }
-      } finally { busy = false; }
+      } finally { busy = false; if(addPart)addPart.disabled=false; }
     };
   }
   function createButton(options) {

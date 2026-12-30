@@ -32,8 +32,8 @@
    const card=el('article',null,'vg-card');const cover=button('',()=>manage.click());cover.className='vg-cover';cover.setAttribute('aria-label',`Apri video: ${row.question}`);
    if(s.kind==='figures'){const img=el('img');img.src='/api/asset?'+new URLSearchParams({kind:'figure',figure:row.figure,presentation:'numberless-v2'});img.alt='Figura '+row.number;img.loading='lazy';img.onerror=()=>{img.remove();cover.append(el('span','Figura non disponibile'));};cover.classList.add('vg-cover--figure');cover.append(img);}else if(row.thumbnail){const img=el('img');img.src=row.thumbnail;img.alt='';img.loading='lazy';img.onerror=()=>{img.remove();cover.append(el('span','▶ Video'));};cover.append(img);}else cover.append(el('span',row.available?'▶ Video':'＋ Aggiungi video'));
    const body=el('div',null,'vg-card-body');body.append(el('p',row.question,'vg-question'),...(s.kind==='figures'?[]:[el('strong',row.correct?'VERO':'FALSO',row.correct?'vg-true':'vg-false')]));
-   if(row.indexTitle){
-    const labels=[row.indexTitle];
+   if(row.indexTitle||row.partCount>1){
+    const labels=[row.indexTitle].filter(Boolean);
     if(row.partCount>1)labels.push(row.partCount+' parti');
     if(row.topicCount)labels.push(row.topicCount+' argomenti');
     body.append(el('strong',labels.join(' · '),'vg-true'));

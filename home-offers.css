@@ -37,7 +37,7 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #headerChapterN
   letter-spacing: .065em;
 }
 @media (max-width: 389px) {
-  html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader:has(#admin-quiz-language) #headerChapterName {
+  html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader #headerChapterName {
     font-size: clamp(24px, 10vw - 12px, 27px);
     letter-spacing: .04em;
   }

@@ -37,7 +37,7 @@ test('Lo stesso lettore si apre sui quiz e sui cartelli anche senza il ruolo adm
   const worker = read('service-worker.js');
   for (const file of ['index.html', 'quiz.html', 'quizbank.html', 'study-quiz.html']) {
     const page = read(file);
-    for (const src of ['figure-video-player.js?v=11-jumps', 'quiz-video.js?v=26-jumps']) {
+    for (const src of ['figure-video-player.js?v=12-parts', 'quiz-video.js?v=27-parts']) {
       assert.ok(page.includes(src) && worker.includes(src), file + ' ' + src);
     }
   }

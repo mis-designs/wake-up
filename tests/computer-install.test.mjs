@@ -111,14 +111,16 @@ test('a blocked API offers an alternative only with another user gesture',async(
   assert.equal(await click(),'accepted');
 });
 
-test('repeated navigation makes one preview request per master session, independent of screen width',async()=>{
-  for (const [userAgent,maxTouchPoints,expected] of [
+test('master navigation requests the installer once in a browser and never in an installed app',async()=>{
+  for (const [userAgent,maxTouchPoints,expected,standalone=false] of [
     ['Windows NT 10.0 Chrome/130',10,'desktop'], ['Macintosh Version/18 Safari/605',0,'desktop'],
     ['Macintosh Version/18 Safari/605',5,'ios'],['iPhone',1,'ios'],['iPad',5,'ios'],
-    ['iPhone CriOS/130',5,'ios'],['Linux; Android 14',5,true]
+    ['iPhone CriOS/130',5,'ios'],['Linux; Android 14',5,true],
+    ['Android 14 MagicBookViewer/1.3',5,null],['Windows NT 10.0 Chrome/130',0,null,true]
   ]) {
     const calls = [];
     const window = new EventTarget();
+    window.matchMedia = query => ({matches: standalone && query === '(display-mode: standalone)'});
     const el = {classList:{contains:()=>false}};
     const document = Object.assign(new EventTarget(),{body:el,getElementById:()=>el});
     Object.assign(window,{getCurrentAccessToken:()=>'current',getCurrentSessionDeviceId:()=>'test',
@@ -127,7 +129,7 @@ test('repeated navigation makes one preview request per master session, independ
       setTimeout:()=>0,clearTimeout,AbortController,MutationObserver:class {observe(){}},
       fetch:async (url,opts)=>{calls.push([url,JSON.parse(opts.body).installPreview]);return {ok:false};}});
     for(let i=0;i<3;i++)window.dispatchEvent(new Event('pageshow'));
-    assert.deepEqual(calls,[['/api/getPages',expected]]);
+    assert.deepEqual(calls,expected === null ? [] : [['/api/getPages',expected]]);
     window.dispatchEvent(new Event('pagehide'));
   }
 });

@@ -65,10 +65,21 @@ test('effects alone never mount master features and expire on account or device 
   assert.ok(quiz.signal.aborted && reader.signal.aborted);
 });
 
-test('The Master Home keeps Percorso and no longer renders a dashboard or car photos', () => {
-  const ui = file('master-drive.mjs').toString();
-  assert.match(ui, /openLog\(store,entry\)/);
-  assert.doesNotMatch(ui + file('master-drive.css').toString(), /driver-view|driver-interior|driver-landscape|driver-resume/);
+test('Home reserves the left action for 3D while keeping the installer and study history separate', () => {
+  const home = file('master-library.js').toString();
+  assert.doesNotMatch(home, /master-drive\.mjs|\.startHome\(|\.mt-entry/);
+  assert.match(home, /ui\.mountInstaller\(/);
+  for (const path of ['quiz.js','study-quiz.js']) assert.match(file(path).toString(), /master-drive\.mjs/);
+  assert.doesNotMatch(file('master-drive.mjs').toString() + file('master-drive.css').toString(), /driver-view|driver-interior|driver-landscape|driver-resume/);
+});
+
+test('The 3D halo ignores taps and respects reduced motion, including after offline updates', () => {
+  const css = file('road-demo.css').toString();
+  assert.match(css, /#road-studio::before\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(css, /prefers-reduced-motion:\s*no-preference\)\s*\{\s*#road-studio::before\s*\{\s*animation:\s*road-beacon [\d.]+s ease-in-out 2\s*\}/);
+  for (const url of ['/master-library.js?v=21-install-only','/road-demo.css?v=4-halo']) {
+    for (const path of ['index.html','service-worker.js']) assert.ok(file(path).toString().includes(url), path+' '+url);
+  }
 });
 
 test('Ordinary page loads and offline setup never preload the preview', () => {

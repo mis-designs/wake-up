@@ -54,6 +54,12 @@ design_context:
 
 # Magic Book design context
 
+## Lezioni in più parti sui cartelli
+
+In Video Gallery, per una figura senza filmato «Carica più parti» apre il titolo della prima parte. «Aggiungi parte» permette di scegliere un altro MP4 o un intervallo dell’archivio. Se la figura ha già un filmato, il docente può assegnargli il primo titolo. Numero e titolo sono distinti e la numerazione segue l’ordine scelto dal docente.
+
+Nel lettore, ogni riga contiene il numero della parte, il titolo, lo stato e la barra di avanzamento. Sul telefono l’elenco scorre sotto i comandi e sugli schermi larghi resta di fianco al video. L’indice interno con i tag rimane specifico del singolo filmato.
+
 L’anteprima «Installa app» è riservata al master admin nella Home e nel profilo web. Su computer il primo clic apre direttamente la conferma del browser. Un breve aiuto compare solo quando la conferma è indisponibile. Su iPhone e iPad il primo tocco mostra direttamente i simboli di Safari per Condividi e Aggiungi alla schermata Home, con una sola riga in bangla. Su Android resta la scelta del dispositivo. Il testo è in italiano e bangla. Il login e la pagina pubblica mantengono le azioni già disponibili.
 
 Nelle lezioni indicizzate l’occhio di Impara parole nell’angolo inferiore destro apre l’indice sul video sfocato. Il cerchio traslucido di 34 px lascia visibile il video e l’area di tocco misura 44 × 44 px. Su telefono e PC, anche con un video verticale, conserva l’area del filmato e i comandi al loro posto. Usa tag arrotondati traslucidi, bangla in Anek Bangla sopra l’italiano più piccolo, senza orari. Evidenzia l’argomento corrente. L’occhio barrato chiude l’indice. L’indice ha uno scorrimento proprio. Gli orari precisi restano disponibili nell’editor.
@@ -90,7 +96,7 @@ Sul sito e su Android il riferimento è il quiz AllBooks. La traduzione si apre 
 
 For the roundabout pair (figure 971), keep A beside the blue circle and B beside the red warning triangle, on the same side as the other labelled plates. Preserve the drawing and show the full pair above the question on narrow screens.
 
-Master Admin Home keeps Percorso in the header and uses the same book shelf as the member Home. Omit the car dashboard and resume banner. Place Aula di teoria and Video Gallery in two equal, icon-labelled buttons on one row below Quiz Bank. Show the three quiz totals on a clean green gradient.
+Reserve the left Home header position for La strada in 3D for every role. Keep Percorso disabled on Home and preserve study history. Give the 3D button a soft mint halo with two gentle pulses, then leave it steady. Use a steady halo throughout with reduced motion. The Master Admin shares the member book shelf. Omit the car dashboard and resume banner. Place Aula di teoria and Video Gallery in two equal, icon-labelled buttons on one row below Quiz Bank. Show the three quiz totals on a clean green gradient.
 
 The December Starter offer uses a compact forest green and gold link on Welcome and Home. Show price, duration and the closing date before users open the packages. Keep the offer above the plans in the public and renewal views.
 

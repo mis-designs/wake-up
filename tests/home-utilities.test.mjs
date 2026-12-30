@@ -61,7 +61,7 @@ test('desktop Home gives the centered dock its full role width, including the tu
   assert.match(home, /\.member-utilities:has\([^{]+\{[^}]*width: min\(100%, 410px\)/);
   assert.doesNotMatch(tutorial, /#home \.member-utilities/);
   assert.doesNotMatch(tutorial, /@media [^{]*min-width: 821px[^{]*\{\s*#home \.member-utilities/);
-  for (const url of ['/home-library-preview.css?v=16-book-taps&tools=3','/video-tutorial.css?v=3-icons','/home-offers.css?v=12-allquiz-deck&books=5&brand=1&dock=2']) {
+  for (const url of ['/home-library-preview.css?v=16-book-taps&tools=3','/video-tutorial.css?v=3-icons','/home-offers.css?v=12-allquiz-deck&books=5&brand=2&dock=2']) {
     assert.ok(read('index.html').includes(url));
     assert.ok(read('service-worker.js').includes(url));
   }

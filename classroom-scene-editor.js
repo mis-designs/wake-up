@@ -52,6 +52,7 @@
     const {cut}=settings;
     const uploaded=[...(archive?.sources || [])].sort((a,b)=>Number(b.id===parent)-Number(a.id===parent) || a.title.localeCompare(b.title,'it',{numeric:true}));
     const sources=[...uploaded,...settings.sources];
+    const savedSource=cut?.source?.startsWith('fv_') && uploaded.find(s=>s.version===cut.sourceVersion && s.id.split('~')[0]===cut.source.split('~')[0]);
     signal.throwIfAborted();
     const form=saveTopic ? clipForm() : document.getElementById('sceneEditor').content.firstElementChild.cloneNode(true);
     const field=name=>form.elements.namedItem(name);
@@ -59,6 +60,7 @@
     const player=form.querySelector('video'),status=form.querySelector('[role=status]');
     const preview=field('preview'),save=field('save'),retry=field('retry');
     let revision=cut?.revision || 0, previous=cut, request, url, ready=false, saving=false, previewing=false, endTimer;
+    if(savedSource)previous={...cut,source:savedSource.id};
     const fileInput=field('file'),note=form.querySelector('.source-note');
     let file,prepared,chosenLocal,loadedBlob;
     const local={id:'local',title:'File dal dispositivo',duration:0};
@@ -79,12 +81,12 @@
     uploaded.forEach(addUploaded);
     const stock=document.createElement('optgroup');stock.label='Filmati della biblioteca';if(settings.sources.length)source.append(stock);
     for(const s of settings.sources)stock.append(new Option('Biblioteca · '+s.title,s.id));
-    if(cut && !sources.some(s=>s.id===cut.source)){
+    if(cut && !savedSource && !sources.some(s=>s.id===cut.source)){
       sources.unshift({id:cut.source,missing:true,duration:cut.end});
       source.add(new Option('Sorgente salvata non disponibile',cut.source));
     }
     const libraryDefault=archive && !archive.unavailable?.includes('theory') && item.id!=='strada' ? item.scene?.id : null;
-    const defaultSource=cut?.source || uploaded.find(s=>s.id===parent)?.id || libraryDefault;
+    const defaultSource=previous?.source || uploaded.find(s=>s.id===parent)?.id || libraryDefault;
     if(!defaultSource)source.prepend(new Option('Scegli un filmato',''));
     source.value=defaultSource || '';
     if(!archive || archive.unavailable?.length){
@@ -226,16 +228,18 @@
       status.textContent='Salvataggio…';
       try {
         if(saveTopic){
-          if(data.end-data.start>600)throw Error('clip_too_long');
+          const figure = item.id.startsWith('fv_');
+          if(figure && data.end-data.start>3600)throw Error('figure_clip_too_long');
+          if(!figure && data.end-data.start>600)throw Error('clip_too_long');
           if(selected()!==local){
             if(!data.sourceVersion || !linkTopic)throw Error('scene_source_changed');
             const saved=await linkTopic(data);
             signal.throwIfAborted();onSaved(saved);return;
           }
           const whole=data.start===0 && data.end===selected().duration && data.audio && loadedBlob.type==='video/mp4';
-          if(whole && loadedBlob.size>128*1024*1024)throw Error('video_size_invalid');
+          if(whole && loadedBlob.size>(figure?512:128)*1024*1024)throw Error('video_size_invalid');
           status.textContent=whole?'Preparazione del video…':'Preparazione dello spezzone…';
-          const media=whole ? {blob:loadedBlob,duration:data.end} : await ClassroomClipMedia.localCut(loadedBlob,data.start,data.end,signal,data.audio);
+          const media=whole ? {blob:loadedBlob,duration:data.end} : await ClassroomClipMedia.localCut(loadedBlob,data.start,data.end,signal,data.audio,figure);
           const name=item.title_it+' · '+data.start+'–'+data.end+' s.mp4';
           const saved=await saveTopic(media,name,text=>{status.textContent=text;});
           signal.throwIfAborted();onSaved(saved);return;
@@ -262,6 +266,7 @@
         signal.throwIfAborted();previous=result.cut;revision=result.cut.revision;onSaved(result.cut);status.textContent='Intervallo salvato.';
       } catch(error) {
         if(signal.aborted)return;
+        if(error.message==='figure_clip_too_long'){status.textContent='Scegli un intervallo di massimo 60 minuti.';return;}
         if(error.message==='clip_export_failed' || error.message==='clip_too_long'){
           status.textContent=error.message==='clip_too_long'?'Scegli uno spezzone di massimo 10 minuti.':'Taglio non riuscito. Verifica il file e riprova.';return;
         }
@@ -272,7 +277,7 @@
           status.textContent='La lezione è stata modificata altrove.';
           const reload=field('reload');reload.hidden=false;reload.onclick=reopen;return;
         }
-        if(error.message==='video_size_invalid'){status.textContent='Scegli un intervallo più breve. Il video può occupare fino a 128 MB.';return;}
+        if(error.message==='video_size_invalid'){status.textContent='Scegli un intervallo più breve. Il video può occupare fino a '+(item.id.startsWith('fv_')?512:128)+' MB.';return;}
         status.textContent='Salvataggio non confermato. Puoi riprovare con questi secondi.';
       } finally {
         if(!signal.aborted && field('reload').hidden){saving=false;form.querySelector('fieldset').disabled=false;update();}

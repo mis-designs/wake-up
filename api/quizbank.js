@@ -33,7 +33,7 @@ export default async function handler(req, res) {
       res.setHeader("X-Access-Token", access.accessToken);
       res.setHeader("X-Access-Token-Expires", String(access.accessTokenExpiresAt));
     }
-    if(data.action==='getFigureVideo')return res.status(200).json({...await serveFigureVideo(data.figure,req,res,role),...renewed});
+    if(data.action==='getFigureVideo')return res.status(200).json({...await serveFigureVideo(data.figure,req,res,role,data.video?.partId),...renewed});
     if(data.action==='playFigureCut')return await playFigureCut(data.figure,data.video,req,res);
     if (data.action === "refreshQuizSession") return res.status(200).json({ ok: true, role, canUploadAudio,
       ...quizBankSession(data, { role }), ...renewed });

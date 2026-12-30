@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const library='/vendor/quiz-video/mediabunny-1.65.2/mediabunny.min.mjs';
-  async function localCut(file,start,end,signal,audio=true) {
+  async function localCut(file,start,end,signal,audio=true,figure=false) {
     signal.throwIfAborted();
     const blob=await new Promise((resolve,reject)=>{
       const worker=new Worker('/classroom-clip-worker.js?v=2');
@@ -15,8 +15,9 @@
       worker.onerror=()=>finish(Error('clip_export_failed'));
       worker.postMessage({file,start,end,audio});
     });
-    const meta=await QuizVideoOptimizer.inspect(blob,signal);
-    if(Math.abs(meta.duration-(end-start))>.15 || blob.size>128*1024*1024)throw Error('clip_export_failed');
+    const meta=await QuizVideoOptimizer.inspect(blob,signal,figure?3600:600);
+    if(blob.size>(figure?512:128)*1024*1024)throw Error('video_size_invalid');
+    if(Math.abs(meta.duration-(end-start))>.15)throw Error('clip_export_failed');
     return {blob,duration:meta.duration};
   }
   const archiveId=id=>id.startsWith('fv_') || id.startsWith('vg_') || id.startsWith('topic_');
