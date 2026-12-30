@@ -8,7 +8,7 @@ import { S3Client } from "@aws-sdk/client-s3";
 import media from "../lib/media-access.cjs";
 import handler from "../api/asset.js";
 
-const secret = "local-testing-only";
+const secret = "local-testing-only".repeat(2);
 process.env.SESSION_SECRET = secret;
 for (const name of ["BUCKET","ACCOUNT_ID","ACCESS_KEY_ID","SECRET_ACCESS_KEY"]) process.env["BOOK_R2_" + name] = "test";
 const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -93,4 +93,73 @@ test("one media renewal for twenty simultaneous requests, zero for return visit,
   listeners.pagehide();
   assert.equal(await result,false);
   assert.equal(posts,2);
+});
+
+test("isolated video and cover need an active app grant even with the exact reference", async t => {
+  const {default: play} = await import("../lib/lesson-playback.cjs");
+  const {default: video} = await import("../lib/quiz-video.cjs");
+  const old = {...process.env};
+  t.after(() => {
+    for (const k of ["SESSION_SECRET","VERCEL_TARGET_ENV","BOOK_R2_BUCKET"]) {
+      if (old[k] === undefined) delete process.env[k]; else process.env[k] = old[k];
+    }
+  });
+  assert.equal(play.delivery(response(), ""),undefined);
+  Object.assign(process.env,{VERCEL_TARGET_ENV:"media-check",SESSION_SECRET:secret,BOOK_R2_BUCKET:"magicbook-assets"});
+  const row = {mediaType:"figure",figure:"fig1"};
+  const id = video.identity(row);
+  const objectKey = id.prefix + "/" + "a".repeat(36) + ".mp4";
+  const thumbnail = {objectKey:id.prefix + "/cover-" + "b".repeat(36) + ".jpg",bytes:100,height:10,width:20,mime:"image/jpeg"};
+  const record = JSON.stringify({key:id.key,objectKey,mediaType:"figure",bytes:100,duration:70,thumbnail});
+  const metadata = {send:async()=>({ETag:"current",Body:{transformToString:async()=>record}})};
+  const serve = video.makeService({storage:metadata,secret,bucket:"test",sign:()=>assert.fail("direct playback URL")});
+  const input = {row,action:"getQuizVideo",allowFigureRead:true};
+  await assert.rejects(serve(input), /video_unavailable/);
+  const r = response();
+  const result = await serve({...input,playbackUrl:play.delivery(r,access())});
+  assert.equal(r.headers["Set-Cookie"].length,2);
+  const cookie = r.headers["Set-Cookie"].map(x=>x.split(";")[0]).join("; ");
+  assert.ok(result.url.startsWith("/api/asset?kind=lesson&ref="));
+  assert.ok(!result.url.includes("xyz3d"));
+  const videoQuery = Object.fromEntries(new URL(result.url,"https://school.test").searchParams);
+  const coverQuery = Object.fromEntries(new URL(result.thumbnail.url,"https://school.test").searchParams);
+  const calls = [];
+  t.mock.method(S3Client.prototype,"send",async(cmd,{abortSignal})=>{
+    calls.push(cmd.input);
+    assert.ok(abortSignal);
+    if(calls.length===4) throw new Error("offline");
+    if(calls.length===5) return new Promise((_,reject)=>abortSignal.addEventListener("abort",()=>reject(abortSignal.reason)));
+    return {ContentLength:3,...(cmd.input.Range?{ContentRange:"bytes 4-6/100"}:{}),Body:Readable.from(["abc"])};
+  });
+  for (const headers of [{},{cookie,"sec-fetch-site":"cross-site"},{cookie,"sec-fetch-mode":"navigate"},{cookie:cookie.split("; ")[1]}]) {
+    const blocked = await request(headers,{query:videoQuery});
+    assert.equal(blocked.statusCode,403);
+    assert.equal(blocked.chunks.length,0);
+  }
+  assert.equal((await request({cookie},{query:{...videoQuery,ref:"bad"+videoQuery.ref}})).statusCode,403);
+  assert.equal((await request({cookie,range:"bytes=0-5,10-12"},{query:videoQuery})).statusCode,416);
+  assert.equal(calls.length,0);
+  const part = await request({cookie,range:"bytes=4-6"},{query:videoQuery});
+  assert.equal(part.statusCode,206);
+  assert.match(part.headers["Cache-Control"],/no-store/);
+  assert.equal(part.headers["Content-Range"],"bytes 4-6/100");
+  assert.equal(part.headers["Content-Type"],"video/mp4");
+  assert.equal(Buffer.concat(part.chunks).toString(),"abc");
+  assert.equal(calls[0].Key,objectKey);
+  assert.equal(calls[0].Range,"bytes=4-6");
+  const poster = await request({cookie},{query:coverQuery});
+  assert.equal(poster.headers["Content-Type"],"image/jpeg");
+  assert.equal(calls[1].Key,thumbnail.objectKey);
+  const head = await request({cookie},{method:"HEAD",query:videoQuery});
+  assert.equal(head.chunks.length,0);
+  const failed = await request({cookie},{query:videoQuery});
+  assert.equal(failed.statusCode,503);
+  assert.equal(failed.headers.Location,undefined);
+  assert.equal(calls.length,4);
+  const closed = response();
+  const transfer = handler({method:"GET",query:videoQuery,headers:{cookie}},closed);
+  closed.emit("close");
+  await transfer;
+  assert.equal(calls.length,5);
+  assert.equal(closed.chunks.length,0);
 });

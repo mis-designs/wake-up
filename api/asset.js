@@ -1,3 +1,4 @@
+import lessons from "../lib/lesson-playback.cjs";
 import media from "../lib/media-access.cjs";
 import { normalizeExplanationFigureKey, explanationFilesFromObjects } from "./quiz-explanation-availability.mjs";
 import { createWorkCache } from "../lib/bounded-work-cache.mjs";
@@ -155,6 +156,7 @@ export default async function handler(req, res) {
     return res.status(media.issue(res, req.headers?.authorization) ? 204 : 401).end();
   }
   const query = req.query || {};
+  if (query.kind === "lesson") return lessons.stream(req, res);
   const chrome = Object.hasOwn(PUBLIC_ASSETS, query.name) && !query.kind;
   // Three illustrations used by the sign-in screen have no paid material.
   const login = query.kind === "figure" && query.login === "1" &&

@@ -33,7 +33,7 @@ export default async function handler(req, res) {
       res.setHeader("X-Access-Token", access.accessToken);
       res.setHeader("X-Access-Token-Expires", String(access.accessTokenExpiresAt));
     }
-    if(data.action==='getFigureVideo')return res.status(200).json({...await serveFigureVideo(data.figure,req,res,role),...renewed});
+    if(data.action==='getFigureVideo')return res.status(200).json({...await serveFigureVideo(data.figure,req,res,role,access.accessToken || data.accessToken),...renewed});
     if(data.action==='playFigureCut')return await playFigureCut(data.figure,data.video,req,res);
     if (data.action === "refreshQuizSession") return res.status(200).json({ ok: true, role, canUploadAudio,
       ...quizBankSession(data, { role }), ...renewed });
@@ -105,7 +105,7 @@ export default async function handler(req, res) {
     if (!row) return res.status(404).json({ error: "quizbank_question_not_found" });
     // Fail before any explanation database/object access, upload or TTS request.
     if (!matchesQuizBankContentToken(row, data.audioIdentityToken)) return contentChanged(res);
-    if (['getQuizVideo', 'saveVideoSeries', 'createQuizVideoUpload', 'uploadQuizVideoChunk', 'confirmQuizVideoUpload', 'deleteQuizVideo', 'cleanupQuizVideo', 'saveQuizVideoThumbnail', 'deleteQuizVideoThumbnail'].includes(data.action)) return res.status(200).json(await serveQuizVideo({ action: data.action, row, master: canUploadVideo, owner: String(data.phone).replace(/\D/g, ''), video: data.video }, req, res));
+    if (['getQuizVideo', 'saveVideoSeries', 'createQuizVideoUpload', 'uploadQuizVideoChunk', 'confirmQuizVideoUpload', 'deleteQuizVideo', 'cleanupQuizVideo', 'saveQuizVideoThumbnail', 'deleteQuizVideoThumbnail'].includes(data.action)) return res.status(200).json(await serveQuizVideo({ action: data.action, row, master: canUploadVideo, owner: String(data.phone).replace(/\D/g, ''), video: data.video, playbackToken:access.accessToken || data.accessToken }, req, res));
     if (isQuizTheoryAction(data.action)) return res.status(200).json(await serveQuizTheory(data, row, req, res));
     const identity = quizBankStorageIdentity(row);
     if (upload) return await saveQuizBankAudio({ data, identity, upload, req }, res);

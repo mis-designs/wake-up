@@ -88,7 +88,7 @@ export function isQuizVideoMaster(data) {
   const proof = verifySignedToken(data.accessToken, { phone: data.phone, deviceId: data.deviceId, purpose: 'access' });
   return proof.ok && isAdminPhone(data.phone) && masterAdmin.isMaster(proof.payload);
 }
-export async function serveQuizVideo({ action, row, master, owner, video, allowFigureRead = false }, req, res) {
+export async function serveQuizVideo({ action, row, master, owner, video, allowFigureRead = false, playbackToken }, req, res) {
   const controller = new AbortController();
   const abort = () => controller.abort();
   const onClose = () => { if (!res.writableEnded) abort(); };
@@ -98,7 +98,9 @@ export async function serveQuizVideo({ action, row, master, owner, video, allowF
   try {
     const streamCut = playback ? (source,read,signal) =>
       require('../lib/study-topic-stream.cjs').stream(source,read,signal,res) : undefined;
-    return await quizVideo.runRequest({ action, row, master, allowFigureRead, owner, data: video, signal: controller.signal, streamCut });
+    const playbackUrl = action === 'getQuizVideo' && !master
+      ? require('../lib/lesson-playback.cjs').delivery(res, playbackToken) : undefined;
+    return await quizVideo.runRequest({ action, row, master, allowFigureRead, owner, data: video, signal: controller.signal, streamCut, playbackUrl });
   } finally { clearTimeout(timer); req.removeListener?.('aborted', abort); res.removeListener?.('close', onClose); }
 }
 export async function playFigureCut(figure, video, req, res) {
@@ -112,11 +114,11 @@ export async function playFigureCut(figure, video, req, res) {
     throw error;
   }
 }
-export async function serveFigureVideo(figure, req, res, role) {
+export async function serveFigureVideo(figure, req, res, role, playbackToken) {
   const match=/^(?:fig)?([1-9][0-9]{0,4})$/.exec(String(figure||''));
   const row=match&&figureVideos.resolveFigureVideoRow('fv_'+match[1]);
   if(!row)return {available:false};
-  const video = await serveQuizVideo({action:'getQuizVideo',row,master:false,allowFigureRead:true},req,res);
+  const video = await serveQuizVideo({action:'getQuizVideo',row,master:false,allowFigureRead:true,playbackToken},req,res);
   if (!video.available) return video;
   const practice = figureVideoPractice(row.number);
   return { ...video, practice: practice && englishRows([practice],role,req.query?.quizLanguage)[0] };
@@ -1619,7 +1621,7 @@ export default async function handler(req, res) {
       const {access}=await requireQuizAudioAccess({phone,deviceId,accessToken});
       res.setHeader('Cache-Control','private, no-store');
       if (action==='playFigureCut') return await playFigureCut(figure,requestVideo,req,res);
-      return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
+      return res.status(200).json({...await serveFigureVideo(figure,req,res,access.role,access.accessToken || accessToken),...(access.accessToken?{accessToken:access.accessToken,accessTokenExpiresAt:access.accessTokenExpiresAt}:{})});
     }
     if (req.method === 'POST' && ['getMagicReels','getReelTheoryVideo','getReelTheoryPart'].includes(action)) {
       res.setHeader('Cache-Control','private, no-store');
@@ -1684,7 +1686,7 @@ export default async function handler(req, res) {
       if (topicVideo) {
         const row = studyTopicVideoRow(questionId);
         if (!row) return res.status(404).json({error:'invalid_study_selection'});
-        const result = await serveQuizVideo({action, row, master, owner:normalizePhoneNumber(phone), video:requestVideo}, req, res);
+        const result = await serveQuizVideo({action, row, master, owner:normalizePhoneNumber(phone), video:requestVideo, playbackToken:access.accessToken || accessToken}, req, res);
         if (result.saved || result.removed) require('../lib/video-archive.cjs').invalidate('studyTopic');
         return res.status(200).json({...result, ...(access.accessToken ? {accessToken:access.accessToken, accessTokenExpiresAt:access.accessTokenExpiresAt} : {})});
       }
@@ -1697,7 +1699,7 @@ export default async function handler(req, res) {
       if (!sourceRow) return res.status(404).json({ error: 'video_question_unavailable' });
       const row = galleryRow || allRead ? sourceRow : normalizeQuestionRow(sourceRow);
       if (getQuizAudioIdentity(row.question, row.figure).quizKey !== getQuizAudioIdentity(question, figure).quizKey) return res.status(409).json({ error: 'video_question_changed' });
-      const result = await serveQuizVideo({ action, row, master, owner: normalizePhoneNumber(phone), video: requestVideo }, req, res);
+      const result = await serveQuizVideo({ action, row, master, owner: normalizePhoneNumber(phone), video: requestVideo, playbackToken:access.accessToken || accessToken }, req, res);
       if (action !== 'getQuizVideo') {if(figureRow)figureVideos.invalidateFigureVideos();else invalidateGallery();}
       return res.status(200).json({ ...result, ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
     }
