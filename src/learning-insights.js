@@ -155,6 +155,8 @@
     const timer = setTimeout(() => controller.abort(), 8000);
     const promise = (async () => {
       try {
+        if (root.PrivateMedia && !await root.PrivateMedia.ensure()) return "";
+        if (controller.signal.aborted) return "";
         const response = await root.fetch(`/api/asset?kind=explanationLookup&figure=${key}`, { signal: controller.signal });
         const result = response.ok && await response.json();
         if (controller.signal.aborted || result?.figure !== key) return "";

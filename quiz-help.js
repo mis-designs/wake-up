@@ -1,8 +1,5 @@
 (() => {
   "use strict";
-  const HELP_MANIFEST_SOURCE = "https://www.tmmbooks.eu/dist/patente/quiz-help-runtime-manifest.json";
-  const LOCAL_HELP_SOURCE = "/data/patente/quiz-help-runtime-v2.json";
-  let libraryPromise = null;
   let quizIdIndex = null;
   let requestId = 0;
   let activeWordPlayback = null;
@@ -40,36 +37,6 @@
 
   function fingerprint(question) {
     return hash(`${normalize(question?.question)}|${figureNumber(question)}`);
-  }
-
-  function loadLibrary() {
-    if (!libraryPromise) {
-      window.QUIZ_HELP_RUNTIME_V3_MANIFEST_URL = HELP_MANIFEST_SOURCE;
-      const remote = Promise.resolve().then(() => {
-        if (!window.QuizHelpRuntimeV3?.load) throw new Error("quiz_help_runtime_v3_missing");
-        return window.QuizHelpRuntimeV3.load();
-      });
-      libraryPromise = remote
-        .catch(() => fetch(LOCAL_HELP_SOURCE, { cache: "force-cache" })
-          .then(response => {
-            if (!response.ok) throw new Error(`quiz_help_local_${response.status}`);
-            return response.json();
-          }))
-        .catch(error => {
-          libraryPromise = null;
-          throw error;
-        });
-    }
-    return libraryPromise;
-  }
-
-  // Start downloading the synchronized TMM Books catalog before the user opens
-  // the panel. The content-hashed runtime remains safely cached by the browser.
-  const prewarmLibrary = () => loadLibrary().catch(() => {});
-  if (typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(prewarmLibrary, { timeout: 1500 });
-  } else {
-    window.setTimeout(prewarmLibrary, 500);
   }
 
   function displayForm(question, canonical, aliases = []) {
@@ -172,7 +139,7 @@
     let help = null;
     let libraryLoaded = false;
     try {
-      const data = await loadLibrary();
+      const data = await window.QuizHelpRuntimeV3.load(question, {matchTextOnly:typeof QUIZBANK_MODE !== "undefined" && QUIZBANK_MODE});
       libraryLoaded = true;
       help = decodeHelp(question, data);
     } catch (error) {

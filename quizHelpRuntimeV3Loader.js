@@ -1,59 +1,6 @@
 (function exposeQuizHelpRuntimeV3Loader(root) {
   "use strict";
 
-  const DEFAULT_MANIFEST_URL = "https://www.tmmbooks.eu/dist/patente/quiz-help-runtime-manifest.json";
-  let loadPromise = null;
-
-  function readBoolean(value) {
-    return /^(1|true|yes|on)$/i.test(String(value || ""));
-  }
-
-  function isPreviewHost() {
-    const host = String(root.location?.hostname || "");
-    return host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app");
-  }
-
-  function flag(name) {
-    const explicit = root[name];
-    if (typeof explicit === "boolean") return explicit;
-    try {
-      const stored = root.localStorage?.getItem(name);
-      if (stored !== null) return readBoolean(stored);
-    } catch {}
-    return root.QUIZ_HELP_RUNTIME_V3_DEFAULT_ENABLED === true || isPreviewHost();
-  }
-
-  function enabled() {
-    return flag("QUIZ_HELP_RUNTIME_V3") && flag("CONTEXT_RESOLVER_V3");
-  }
-
-  function manifestUrl() {
-    let storedOverride = "";
-    try {
-      storedOverride = root.localStorage?.getItem("QUIZ_HELP_RUNTIME_V3_MANIFEST_URL") || "";
-    } catch {}
-    if (root.QUIZ_HELP_RUNTIME_V3_MANIFEST_URL || storedOverride) {
-      return root.QUIZ_HELP_RUNTIME_V3_MANIFEST_URL || storedOverride;
-    }
-    const useLocalManifest = root.QUIZ_HELP_RUNTIME_V3_USE_LOCAL_MANIFEST === true;
-    return useLocalManifest && root.location?.origin
-      ? `${root.location.origin}/dist/patente/quiz-help-runtime-manifest.json`
-      : DEFAULT_MANIFEST_URL;
-  }
-
-  async function digestHex(text) {
-    if (!root.crypto?.subtle) throw new Error("quiz_help_sha256_unavailable");
-    const bytes = new TextEncoder().encode(text);
-    const digest = await root.crypto.subtle.digest("SHA-256", bytes);
-    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-  }
-
-  function absoluteRuntimeUrl(manifest, source) {
-    const override = root.QUIZ_HELP_RUNTIME_V3_URL;
-    if (override) return override;
-    return new URL(manifest.url, source).href;
-  }
-
   function hasBengaliCharacters(value = "") {
     return [...String(value || "")].some(character => {
       const codePoint = character.codePointAt(0);
@@ -70,7 +17,11 @@
       throw new Error("quiz_help_runtime_translation_encoding_invalid");
     }
 
+    // A single plate can contain a literal letter or sign such as STOP.
+    // These are intentional inscriptions, not translations in another script.
     const wordTranslations = Object.values(runtime.entries || {})
+      .filter(entry => !(/^(?:[A-Z]|STOP|ALT-POLIZIA|BUS|Telepass)$/.test(entry.bn || "") &&
+        entry.bn.toLowerCase() === String(entry.canonical_italian).toLowerCase()))
       .map(entry => String(entry?.bn || "").trim())
       .filter(Boolean);
     const validWordTranslations = wordTranslations.filter(hasBengaliCharacters).length;
@@ -79,47 +30,64 @@
     }
   }
 
-  async function load({ signal } = {}) {
-    if (!enabled()) throw new Error("quiz_help_runtime_v3_disabled");
-    if (!root.PatenteContextResolverV3) throw new Error("context_resolver_v3_missing");
-    if (loadPromise) return loadPromise;
-    loadPromise = (async () => {
-      const source = manifestUrl();
-      const manifestResponse = await fetch(source, { cache: "no-cache", signal });
-      if (!manifestResponse.ok) throw new Error(`quiz_help_manifest_${manifestResponse.status}`);
-      const manifest = await manifestResponse.json();
-      if (manifest.schema_version !== "3.0.0" || manifest.quiz_count !== 7139 || !manifest.sha256) {
-        throw new Error("quiz_help_manifest_invalid");
-      }
-      const runtimeUrl = absoluteRuntimeUrl(manifest, source);
-      const runtimeResponse = await fetch(runtimeUrl, { cache: "force-cache", signal });
-      if (!runtimeResponse.ok) throw new Error(`quiz_help_runtime_${runtimeResponse.status}`);
-      const runtimeText = await runtimeResponse.text();
-      const digest = await digestHex(runtimeText);
-      if (digest !== manifest.sha256) throw new Error("quiz_help_runtime_hash_mismatch");
-      const runtime = JSON.parse(runtimeText);
-      if (runtime.schema_version !== "3.0.0" || Object.keys(runtime.quizzes || {}).length !== 7139) {
-        throw new Error("quiz_help_runtime_invalid");
-      }
-      assertTranslationEncoding(runtime);
-      return {
-        manifest,
-        runtime,
-        resolver: root.PatenteContextResolverV3.create(runtime),
-        runtimeUrl
-      };
-    })().catch(error => {
-      loadPromise = null;
-      throw error;
-    });
-    return loadPromise;
+  const available = new Map(), pending = new Map();
+  const ttl = 10 * 60_000;
+  let owner = "";
+  function clear() {
+    for (const job of pending.values()) job.controller.abort();
+    pending.clear();
+    available.clear();
+    owner = "";
   }
-
-  root.QuizHelpRuntimeV3 = {
-    DEFAULT_MANIFEST_URL,
-    enabled,
-    flag,
-    load,
-    manifestUrl
-  };
+  root.addEventListener?.("pagehide", clear);
+  root.addEventListener?.("storage", event => {
+    if (!event.key || ["user_session","accessToken","allBooks.accessToken"].includes(event.key)) clear();
+  });
+  async function load(question, {signal, matchTextOnly = false} = {}) {
+    const resolver = root.PatenteContextResolverV3;
+    if (!question || !resolver || signal?.aborted) throw new Error("question_required");
+    const id = matchTextOnly ? "" : [
+      question.helpId, question.canonical_quiz_id, question.canonicalQuizId,
+      question.quiz_id, question.quizId, question.id
+    ].map(resolver.normalizeQuizId).find(Boolean) || "";
+    const fp = resolver.hashFingerprint(question);
+    const key = id + "|" + fp;
+    const token = await root.PrivateMedia?.access();
+    if (!token || signal?.aborted) throw new Error("access_required");
+    if (owner !== token) { clear(); owner = token; }
+    const hit = available.get(key);
+    if (hit && hit.expires > Date.now()) return hit.bundle;
+    if (pending.has(key)) return pending.get(key).promise;
+    if (pending.size >= 16) throw new Error("help_busy");
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal?.addEventListener("abort", abort, {once:true});
+    const timer = setTimeout(abort, 8500);
+    const job = { controller };
+    pending.set(key,job);
+    job.promise = (async () => {
+      const result = await root.fetch("/api/study-help", {
+        method:"POST", mode:"same-origin", credentials:"same-origin", cache:"no-store", redirect:"error",
+        headers:{"Content-Type":"application/json", Authorization:"Bearer " + token},
+        body: JSON.stringify({kind:"quiz", id, fp}), signal:controller.signal
+      });
+      if (!result.ok) throw new Error("help_unavailable");
+      const runtime = await result.json();
+      if (controller.signal.aborted || owner !== token) throw new Error("cancelled");
+      if (runtime?.source === "runtime_v2" && runtime.quizzes && runtime.words) return runtime;
+      if (runtime?.schema_version !== "3.0.0" ||
+          !runtime.quizzes || !runtime.entries) throw new Error("invalid_help");
+      assertTranslationEncoding(runtime);
+      const bundle = { runtime, resolver:resolver.create(runtime) };
+      if (available.size >= 64) available.delete(available.keys().next().value);
+      available.set(key, {bundle, expires:Date.now()+ttl});
+      return bundle;
+    })().finally(() => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      if (pending.get(key) === job) pending.delete(key);
+    });
+    return job.promise;
+  }
+  root.QuizHelpRuntimeV3 = {enabled:()=>true, load, clear};
 })(typeof globalThis !== "undefined" ? globalThis : window);

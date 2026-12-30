@@ -1,4 +1,4 @@
-import { LOGIN_SIGNS, SIGN_HOLD_MS, signEntrance, signAssetUrl } from "./login-signs.mjs?v=1";
+import { LOGIN_SIGNS, SIGN_HOLD_MS, signEntrance, signAssetUrl } from "./login-signs.mjs?v=1&private=1";
 
 // Presentation only. script.js remains the single authentication/validation owner.
 const loginScreen = document.getElementById("login");

@@ -432,6 +432,14 @@ function quizApiAction(url) {
   }
 }
 
+function connectMediaRefresh() {
+  window.PrivateMedia?.setRefresh(async () => {
+    const until = Number(localStorage.getItem("accessTokenExpiresAt"));
+    if (until && until <= Date.now() + 3000 && !TRIAL_MODE) await refreshQuizSession();
+  });
+}
+if (window.PrivateMedia) connectMediaRefresh();
+else window.addEventListener("DOMContentLoaded", connectMediaRefresh, { once: true });
 async function refreshQuizSession() {
   if (TRIAL_MODE) return { ok: false, error: new Error("trial_session_refresh_not_needed") };
   if (quizSessionRefreshPromise) return quizSessionRefreshPromise;
@@ -2020,7 +2028,7 @@ async function fetchBengaliAudio(question, cacheKey, options = {}) {
       let synchronizedTranslation = "";
       if (options.skipRuntimeLookup !== true) {
         try {
-          const runtime = await window.QuizHelpRuntimeV3?.load?.();
+          const runtime = await window.QuizHelpRuntimeV3?.load?.(question, {signal:controller.signal, matchTextOnly:QUIZBANK_MODE});
           const resolved = runtime?.resolver?.resolve(question);
           const candidate = String(
             resolved?.questionBnStandard || resolved?.questionBnEasy || resolved?.questionBn || ""
@@ -2260,6 +2268,7 @@ async function checkExplanationFigure(figureKey) {
     let available = false;
     let ttl = 60_000;
     try {
+      if (window.PrivateMedia && !await window.PrivateMedia.ensure()) return null;
       const response = await fetch(`/api/asset?kind=explanationLookup&figure=${figureKey}`, { signal: controller.signal });
       const result = response.ok && await response.json();
       if (controller.signal.aborted) return false;

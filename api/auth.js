@@ -1,3 +1,4 @@
+import mediaAccess from "../lib/media-access.cjs";
 import masterAdmin from '../lib/master-admin.cjs';
 import { readRequestObject } from "../lib/request-json.mjs";
 import crypto from "crypto";
@@ -239,13 +240,15 @@ function signTokenPayload(encodedPayload) {
   return crypto.createHmac("sha256", SESSION_SECRET).update(encodedPayload).digest("base64url");
 }
 
-function createAccessToken(phone, deviceId, role = "user", masterClaims = {}) {
-  const accessTokenExpiresAt = Date.now() + ACCESS_TOKEN_TTL_MS;
+function createAccessToken(phone, deviceId, role = "user", masterClaims = {}, checkedAt, expiry) {
+  const deadline = Date.parse(expiry);
+  const accessTokenExpiresAt = Math.min(Date.now() + ACCESS_TOKEN_TTL_MS, Number.isFinite(deadline) ? deadline : Infinity);
   const payload = {
     phone,
     deviceId,
     role: role === "admin" ? "admin" : "user",
     purpose: "access",
+    ...(role === "user" && Number.isFinite(checkedAt) ? { checkedAt } : {}),
     ...(role === "admin" ? masterClaims : {}),
     exp: accessTokenExpiresAt
   };
@@ -304,9 +307,10 @@ async function callPromoAccessBackend(action, phone, deviceId, extra = {}) {
 
 function sendSuccessfulLogin(res, { phone, deviceId, authData, checkedAt, role = "user", masterClaims = {}, extra = {} }) {
   const safeRole = role === "admin" ? "admin" : "user";
-  const tokenData = createAccessToken(phone, deviceId, safeRole, masterClaims);
+  const tokenData = createAccessToken(phone, deviceId, safeRole, masterClaims, checkedAt, authData?.expiry);
   if (safeRole === "user") writeQuizBankCheck(res, tokenData.accessToken,
     Math.min(checkedAt + QUIZ_BANK_ALLOW_TTL_MS, tokenData.accessTokenExpiresAt), SESSION_SECRET);
+  mediaAccess.issue(res, tokenData.accessToken);
 
   return res.status(200).json({
     success: true,

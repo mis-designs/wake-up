@@ -40,6 +40,7 @@ $excludedDirectories = @(
 )
 
 $excludedFiles = @(
+  ".git",
   ".env",
   ".env.*",
   "*.local",

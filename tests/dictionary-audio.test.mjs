@@ -87,41 +87,35 @@ test("authenticated dictionary endpoint forwards separate IT/BN actions, rejects
   assert.equal(calls.length, count + 1);
 });
 
-test("synchronized vocabulary audio uses the verified manifest and caches only that trusted catalog", async t => {
-  const { resolveDictionaryAudio } = await import("../api/dictionary-audio.mjs?verified-fixture");
-  const runtime = JSON.stringify({ schema_version: "3.0.0", entries: { ai_kw_test: { bn: "সঠিক শব্দ", canonical_italian: "Parola corretta" } } });
-  const sha256 = crypto.createHash("sha256").update(runtime).digest("hex");
-  const urls = [];
-  t.mock.method(globalThis,"fetch",async input => {
-    const url = String(input); urls.push(url);
-    return url.includes("manifest") ? Response.json({schema_version:"3.0.0",sha256,url:"runtime-fixture.json"}) : new Response(runtime);
+test("synchronized audio requests one private word once and sends no text or student data",async t=>{
+  process.env.SESSION_SECRET="test-audio";
+  const {resolveDictionaryAudio} = await import("../api/dictionary-audio.mjs");
+  const calls=[];
+  t.mock.method(globalThis,"fetch",async (url,options)=>{
+    assert.equal(url,"https://www.tmmbooks.eu/api/study-help");
+    assert.equal(options.redirect,"error");
+    assert.ok(options.headers["X-TMM-Study-Proof"]);
+    calls.push(JSON.parse(options.body));
+    return Response.json({entries:{sample_t:{bn:"সঠিক শব্দ",canonical_italian:"Parola corretta"}}});
   });
-  assert.equal(await resolveDictionaryAudio({entryId:"ai_kw_test",language:"bn",text:"সঠিক শব্দ"}),"সঠিক শব্দ");
-  assert.equal(await resolveDictionaryAudio({entryId:"ai_kw_test",language:"it",text:"Parola corretta"}),"Parola corretta");
-  assert.equal(urls.length,2);
-  assert.equal(await resolveDictionaryAudio({entryId:"ai_kw_test",language:"bn",text:"অন্য কথা"}),"");
+  assert.equal(await resolveDictionaryAudio({entryId:"sample_t",language:"bn",text:"সঠিক শব্দ"}),"সঠিক শব্দ");
+  assert.equal(await resolveDictionaryAudio({entryId:"sample_t",language:"it",text:"Parola corretta"}),"Parola corretta");
+  assert.equal(await resolveDictionaryAudio({entryId:"sample_t",language:"it",text:"unverified"}),"");
+  assert.deepEqual(calls,[{kind:"word",id:"sample_t"}]);
 });
-
-test("a foreign manifest target or corrupt runtime cannot authorize new speech text", async t => {
-  for (const foreign of [true,false]) {
-    const { resolveDictionaryAudio } = await import(`../api/dictionary-audio.mjs?invalid-${foreign}`);
-    const urls=[];
-    t.mock.method(globalThis,"fetch",async input => {
-      const url = String(input); urls.push(url);
-      return url.includes("manifest") ? Response.json({schema_version:"3.0.0",sha256:"a".repeat(64),url:foreign?"https://untrusted.test/private":"runtime-fixture.json"}) : new Response("corrupt");
-    });
-    await assert.rejects(resolveDictionaryAudio({entryId:"ai_kw_test",language:"bn",text:"সঠিক শব্দ"}));
-    assert.equal(urls.length,foreign?1:2);
-    assert.ok(urls.every(url=>url.startsWith("https://www.tmmbooks.eu/")));
-    t.mock.restoreAll();
-  }
+test("redirects or corrupt responses never authorize new speech",async t=>{
+  const {resolveDictionaryAudio} = await import("../api/dictionary-audio.mjs");
+  let reads=0;
+  t.mock.method(globalThis,"fetch",async ()=>++reads===1?Response.redirect("https://untrusted.invalid/"):new Response("corrupt"));
+  for (let i=0;i<2;i++) await assert.rejects(resolveDictionaryAudio({entryId:"sample_b",language:"it",text:"arbitrary"}));
+  assert.equal(reads,2);
 });
 
 async function setup() {
   const audio = [], requests = [], timers = new Map(), messages = [];
   const storage = new Map([["phone", "39123456789"], ["deviceId", "test_device_1234"], ["accessToken", "test-token"]]);
   let timerId = 0;
-  const context = { URL, Blob, Uint8Array, atob, AbortController, console: { warn() {}, error() {} },
+  const context = { PrivateMedia:{access:()=>storage.get("accessToken")}, URL, Blob, Uint8Array, atob, AbortController, console: { warn() {}, error() {} },
     setTimeout(fn,ms) { const id = ++timerId; timers.set(id,{fn,ms}); return id; }, clearTimeout(id) { timers.delete(id); },
     localStorage: { getItem: key => storage.get(key), setItem: (key,value) => storage.set(key,value) },
     Audio: class {
@@ -130,7 +124,7 @@ async function setup() {
       pause() { this.paused = true; } removeAttribute() {} load() {}
     },
     fetch: async (url, options) => {
-      if (url === "/data/patente/quiz-help-runtime-v2.json") return Response.json(fallback);
+      if (url === "/api/study-help") return Response.json({fallback:true,words:fallback.words});
       if (url !== "/api/quiz") throw new Error("offline manifest fixture");
       const body = JSON.parse(options.body); requests.push({ body, options });
       if (context.reply) return context.reply(body);

@@ -9,8 +9,6 @@
 
   const VERSION = "1.4.1";
   const DICTIONARY_LANGUAGE_PAUSE_MS = 550;
-  const MANIFEST_URL = "https://www.tmmbooks.eu/dist/patente/quiz-help-runtime-manifest.json";
-  const FALLBACK_URL = "/data/patente/quiz-help-runtime-v2.json";
   const STORAGE_PREFIX = "magicbook.wordLearning.v1";
   const GATE_INTERVAL_MS = 12 * 60 * 60 * 1000;
   const REQUIRED_CORRECT = 5;
@@ -287,48 +285,25 @@
     return !preference.lastCompletedAt || now - preference.lastCompletedAt >= GATE_INTERVAL_MS;
   }
 
-  async function sha256(text) {
-    if (!root.crypto?.subtle || typeof TextEncoder === "undefined") return "";
-    const bytes = new TextEncoder().encode(text);
-    const digest = await root.crypto.subtle.digest("SHA-256", bytes);
-    return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
-  }
-
-  async function fetchJson(url, options = {}) {
-    const response = await root.fetch(url, options);
-    if (!response.ok) throw new Error(`dictionary_fetch_${response.status}`);
-    return response.json();
-  }
-
   async function loadV3Runtime() {
-    if (root.QuizHelpRuntimeV3?.load) {
-      try {
-        const loaded = await root.QuizHelpRuntimeV3.load();
-        if (loaded?.runtime && loaded?.manifest) return loaded;
-      } catch {
-        // The independent loader below keeps the entry gate available on home.
-      }
+    const token = await root.PrivateMedia?.access();
+    if (!token) throw new Error("access_required");
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    const deadline = setTimeout(stop, 9000);
+    root.addEventListener?.("pagehide", stop, {once:true});
+    try {
+      const response = await root.fetch("/api/study-help", {
+        method:"POST", mode:"same-origin", credentials:"same-origin", redirect:"error", cache:"no-store",
+        signal:controller.signal, headers:{"Content-Type":"application/json",Authorization:"Bearer " + token},
+        body:JSON.stringify({kind:"dictionary"})
+      });
+      if (!response.ok) throw new Error("dictionary_unavailable");
+      return await response.json();
+    } finally {
+      clearTimeout(deadline);
+      root.removeEventListener?.("pagehide", stop);
     }
-
-    const source = String(root.QUIZ_HELP_RUNTIME_V3_MANIFEST_URL || MANIFEST_URL);
-    const manifestResponse = await root.fetch(source, { cache: "no-cache" });
-    if (!manifestResponse.ok) throw new Error(`dictionary_manifest_${manifestResponse.status}`);
-    const manifest = await manifestResponse.json();
-    if (manifest?.schema_version !== "3.0.0" || Number(manifest?.quiz_count) !== 7139 || !manifest?.sha256) {
-      throw new Error("dictionary_manifest_invalid");
-    }
-
-    const runtimeUrl = new URL(manifest.url, source).href;
-    const runtimeResponse = await root.fetch(runtimeUrl, { cache: "force-cache" });
-    if (!runtimeResponse.ok) throw new Error(`dictionary_runtime_${runtimeResponse.status}`);
-    const runtimeText = await runtimeResponse.text();
-    const digest = await sha256(runtimeText);
-    if (digest && digest !== manifest.sha256) throw new Error("dictionary_runtime_hash_mismatch");
-    const runtime = JSON.parse(runtimeText);
-    if (runtime?.schema_version !== "3.0.0" || Object.keys(runtime?.quizzes || {}).length !== 7139) {
-      throw new Error("dictionary_runtime_invalid");
-    }
-    return { manifest, runtime, runtimeUrl };
   }
 
   function isFunctionWord(entry) {
@@ -457,21 +432,14 @@
     if (catalogPromise) return catalogPromise;
 
     catalogPromise = (async () => {
-      try {
-        const loaded = await loadV3Runtime();
-        const words = buildV3Catalog(loaded.runtime);
-        if (words.length < 300) throw new Error("dictionary_catalog_too_small");
-        catalog = words;
-        manifestInfo = loaded.manifest;
-        return catalog;
-      } catch (error) {
-        console.warn("[magic-dictionary] shared runtime unavailable; using local fallback", error);
-        const fallback = await fetchJson(FALLBACK_URL, { cache: "force-cache" });
-        catalog = buildV2Catalog(fallback);
-        manifestInfo = { sha256: "local-v2", work_progress: null };
-        if (catalog.length < REQUIRED_CORRECT * 4) throw new Error("dictionary_fallback_invalid");
-        return catalog;
+      const loaded = await loadV3Runtime();
+      const words = loaded.fallback ? buildV2Catalog(loaded) : loaded.words;
+      if (!Array.isArray(words) || words.length < (loaded.fallback ? REQUIRED_CORRECT * 4 : 300)) {
+        throw new Error("dictionary_catalog_too_small");
       }
+      catalog = words;
+      manifestInfo = loaded.manifest || {sha256:"local-v2", work_progress:null};
+      return catalog;
     })();
 
     try {

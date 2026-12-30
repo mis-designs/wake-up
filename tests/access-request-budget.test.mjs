@@ -19,7 +19,7 @@ const {default: quiz} = await import("../api/quiz.js");
 const {default: bank} = await import("../api/quizbank.js");
 const student = {phone:"390000000001",deviceId:"fixture-device-123"};
 async function call(handler, fields, access = "", cookie = "", method = "POST") {
-  const res = {headers:{},setHeader(k,v){this.headers[k]=v},status(status){this.code=status;return this},json(body){this.body=body}};
+  const res = {headers:{},getHeader(k){return this.headers[k]},setHeader(k,v){this.headers[k]=v},status(status){this.code=status;return this},json(body){this.body=body}};
   await handler({method,headers:{authorization:"Bearer "+access,cookie},
     [method === "GET" ? "query" : "body"]:{...student,...fields}},res);
   return res;
@@ -36,7 +36,7 @@ test("ten simultaneous book checks share one read, no registration or outage is 
   assert.equal(count,1);
   assert.ok(results.every(x=>x.code===200 && x.body.accessToken));
   const r=results[0];
-  const firstSheet=await call(bank,{action:"refreshQuizSession"},r.body.accessToken,r.headers["Set-Cookie"].split(";")[0]);
+  const firstSheet=await call(bank,{action:"refreshQuizSession"},r.body.accessToken,r.headers["Set-Cookie"].map(x=>x.split(";")[0]).join("; "));
   assert.equal(firstSheet.code,200);
   assert.equal(count,1,"same verified student starts QuizBank without calling Google again");
   await Promise.all([validate(),validate({deviceId:"other-device-123"}),validate({registerDevice:true})]);
@@ -60,7 +60,7 @@ test("one login, no additional verification for first sheet, one renewal for lon
   const initial=await call(login,{action:"login"});
   const token=initial.body.accessToken;
   assert.equal(initial.code,200);
-  const opened=await call(bank,{action:"refreshQuizSession"},token,initial.headers["Set-Cookie"].split(";")[0]);
+  const opened=await call(bank,{action:"refreshQuizSession"},token,initial.headers["Set-Cookie"].map(x=>x.split(";")[0]).join("; "));
   assert.equal(opened.code,200);assert.equal(calls,1);
   now=initial.body.accessTokenExpiresAt+1;
   const prev=neonConfig.fetchFunction;

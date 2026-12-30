@@ -1,3 +1,4 @@
+import media from "../lib/media-access.cjs";
 import { normalizeExplanationFigureKey, explanationFilesFromObjects } from "./quiz-explanation-availability.mjs";
 import { createWorkCache } from "../lib/bounded-work-cache.mjs";
 import {
@@ -148,6 +149,21 @@ function getDynamicAsset(query = {}) {
 }
 
 export default async function handler(req, res) {
+  media.protect(res);
+  if (!media.sameApp(req)) return res.status(403).end();
+  if (req.method === "POST" && req.query?.kind === "session") {
+    return res.status(media.issue(res, req.headers?.authorization) ? 204 : 401).end();
+  }
+  const query = req.query || {};
+  const chrome = Object.hasOwn(PUBLIC_ASSETS, query.name) && !query.kind;
+  // Three illustrations used by the sign-in screen have no paid material.
+  const login = query.kind === "figure" && query.login === "1" &&
+    query.presentation === "numberless-v2" && ["fig40", "fig41", "fig218"].includes(query.figure) &&
+    req.headers?.["sec-fetch-site"] === "same-origin" && req.headers?.["sec-fetch-dest"] === "image";
+  const grant = media.allowed(req);
+  if (!chrome && !login && !grant) return res.status(401).end();
+  const imageCache = `private, max-age=${grant?.maxAge ?? 60}, must-revalidate`;
+
   if (req.method !== "GET" && req.method !== "HEAD") {
     return res.status(405).json({ error: "method_not_allowed" });
   }
@@ -164,7 +180,7 @@ export default async function handler(req, res) {
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     try {
       const file = await lookups.run(figure, () => lookupExplanation(figure));
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
+      res.setHeader("Cache-Control", "private, no-store");
       return res.status(200).json({ figure, file });
     } catch {
       res.setHeader("Cache-Control", "no-store");
@@ -173,7 +189,7 @@ export default async function handler(req, res) {
   }
 
   const name = String(req.query?.name || "").trim();
-  const asset = PUBLIC_ASSETS[name] || getDynamicAsset(req.query);
+  const asset = chrome ? PUBLIC_ASSETS[name] : getDynamicAsset(req.query);
 
   if (!asset) {
     return res.status(404).json({ error: "not_found" });
@@ -197,13 +213,12 @@ export default async function handler(req, res) {
     }
 
     if (!selectedObject || !selectedAsset) {
-      // Public, validated asset names only. Never cache storage/configuration failures.
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
+      res.setHeader("Cache-Control", "private, no-store");
       return res.status(404).json({ error: "not_found" });
     }
 
     if (req.method === "HEAD") {
-      res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600");
+      res.setHeader("Cache-Control", imageCache);
       return res.status(204).end();
     }
 
@@ -212,7 +227,7 @@ export default async function handler(req, res) {
       : selectedObject.buffer;
 
     res.setHeader("Content-Type", selectedAsset.contentType);
-    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800");
+    res.setHeader("Cache-Control", imageCache);
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     res.setHeader("X-Robots-Tag", "noindex, noimageindex");
     return res.send(responseBuffer);

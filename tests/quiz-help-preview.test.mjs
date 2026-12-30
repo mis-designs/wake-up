@@ -27,7 +27,7 @@ test("admin explanations expose the personal Bangla help disclosure", () => {
 test("admin preview resolves local personal Bangla keywords without automatic translation", async () => {
   const library = JSON.parse(fs.readFileSync(new URL("../data/patente/quiz-help-runtime-v2.json", import.meta.url), "utf8"));
   const sandbox = {
-    fetch: async () => ({ ok: true, json: async () => library })
+    QuizHelpRuntimeV3: {load: async () => ({ ...library, source:"runtime_v2" })}
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(fs.readFileSync(new URL("../quiz-help-preview.js", import.meta.url), "utf8"), { globalThis: sandbox });

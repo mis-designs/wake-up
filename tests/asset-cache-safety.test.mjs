@@ -1,9 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { S3Client } from "@aws-sdk/client-s3";
+import media from "../lib/media-access.cjs";
+import {createHmac} from "node:crypto";
+function verified() {
+  process.env.SESSION_SECRET = "test-media-only";
+  const data = Buffer.from(JSON.stringify({phone:"test",deviceId:"local",purpose:"access",role:"user",exp:Date.now()+600000})).toString("base64url");
+  let cookie;
+  media.issue({setHeader(_,fields){ cookie = fields.map(x=>x.split(";")[0]).join("; "); }},
+    data+"."+createHmac("sha256",process.env.SESSION_SECRET).update(data).digest("base64url"));
+  return {cookie};
+}
 import handler from "../api/asset.js";
 
-test("only confirmed missing public assets get a short negative cache; errors stay uncached", async t => {
+test("private missing assets and errors remain uncached", async t => {
   for (const key of ["BOOK_R2_BUCKET", "BOOK_R2_ACCOUNT_ID", "BOOK_R2_ACCESS_KEY_ID", "BOOK_R2_SECRET_ACCESS_KEY"]) {
     const previous = process.env[key];
     process.env[key] = "local-test-only";
@@ -21,13 +31,13 @@ test("only confirmed missing public assets get a short negative cache; errors st
       setHeader(key, value) { this.headers[key] = value; },
       status(code) { this.statusCode = code; return this; },
       json(body) { this.body = body; return this; }, end() { return this; } };
-    await handler({ method, query }, res);
+    await handler({ headers:verified(), method, query }, res);
     return res;
   }
   for (const method of ["HEAD", "GET"]) {
     const response = await request(method);
     assert.equal(response.statusCode, 404);
-    assert.equal(response.headers["Cache-Control"], "public, max-age=60, s-maxage=60");
+    assert.equal(response.headers["Cache-Control"], "private, no-store");
   }
   assert.equal(calls, 6, "all three valid legacy names checked per uncached request");
   code = 503;
@@ -38,11 +48,11 @@ test("only confirmed missing public assets get a short negative cache; errors st
   const invalid = await request("HEAD", { kind: "explanation", figure: "../private", value: "0", ext: "png" });
   assert.equal(invalid.statusCode, 404);
   assert.equal(calls, 7);
-  assert.equal(invalid.headers["Cache-Control"], undefined);
+  assert.equal(invalid.headers["Cache-Control"], "private, no-store");
   code = 200;
   const success = await request();
   assert.equal(success.statusCode, 204);
-  assert.equal(success.headers["Cache-Control"], "public, max-age=300, s-maxage=3600");
+  assert.equal(success.headers["Cache-Control"], "private, max-age=120, must-revalidate");
 });
 
 test("one prefix request replaces four probes, exact files only, no cached outages", async t => {
@@ -58,7 +68,7 @@ test("one prefix request replaces four probes, exact files only, no cached outag
   });
   async function lookup(figure) {
     const res = {headers:{},setHeader(k,v){this.headers[k]=v},status(code){this.code=code;return this},json(body){this.body=body}};
-    await handler({method:"GET",query:{kind:"explanationLookup",figure}},res);
+    await handler({headers:verified(),method:"GET",query:{kind:"explanationLookup",figure}},res);
     return res;
   }
   const [a,b] = await Promise.all([lookup("fig164"),lookup("fig164")]);
@@ -73,7 +83,7 @@ test("one prefix request replaces four probes, exact files only, no cached outag
   assert.equal(calls.length,3);
 });
 
-test("an indexed explanation reads exactly one public object; invalid filenames never reach storage", async t => {
+test("an indexed explanation reads exactly one private object; invalid filenames never reach storage", async t => {
   for (const key of ["BOOK_R2_BUCKET", "BOOK_R2_ACCOUNT_ID", "BOOK_R2_ACCESS_KEY_ID", "BOOK_R2_SECRET_ACCESS_KEY"]) {
     const previous = process.env[key];
     process.env[key] = "local-test-only";
@@ -87,7 +97,7 @@ test("an indexed explanation reads exactly one public object; invalid filenames 
       setHeader(key, value) { this.headers[key] = value; },
       status(code) { this.statusCode = code; return this; },
       json(body) { this.body = body; return this; }, end() { return this; } };
-    await handler({ method: "HEAD", query: { kind: "explanation", figure: "fig40", value: "0", ext: "webp", file } }, res);
+    await handler({ headers:verified(), method: "HEAD", query: { kind: "explanation", figure: "fig40", value: "0", ext: "webp", file } }, res);
     return res;
   }
   assert.equal((await request("fig40.webp")).statusCode, 204);

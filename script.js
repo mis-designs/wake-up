@@ -1094,6 +1094,9 @@ function scheduleVisibleAccessCheck() {
 document.addEventListener("visibilitychange", scheduleVisibleAccessCheck);
 window.addEventListener("pageshow", event => { if (event.persisted) scheduleVisibleAccessCheck(); });
 
+function connectMediaRefresh() { window.PrivateMedia?.setRefresh(() => ensureAccessToken()); }
+if (window.PrivateMedia) connectMediaRefresh();
+else window.addEventListener("DOMContentLoaded", connectMediaRefresh, { once: true });
 async function ensureAccessToken(options = {}) {
   if (!options.force && isAccessTokenUsable(ACCESS_TOKEN_REFRESH_SKEW_MS)) {
     return true;
@@ -1967,6 +1970,7 @@ function logout(showLogin = true, reason = "revoked") {
 }
 
 function clearSessionData() {
+  window.PrivateMedia?.clear();
   window.MagicMemberProfile?.reset();
   window.dispatchEvent(new Event("magicbook:logout"));
   Storage.remove(KEYS.quizSessionToken);

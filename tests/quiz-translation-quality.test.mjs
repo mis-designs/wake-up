@@ -118,10 +118,11 @@ test("study mode treats synchronized V3 translations as authoritative before aut
   assert.match(source, /if \(!usableBanglaTranslation\(help\.translation\)\)[\s\S]*?loadAutomaticTranslation\(question\)/);
   assert.match(source, /if \(verifiedTranslation && help\?\.translationSource === "automatic"\)[\s\S]*?note\.textContent = "Traduzione automatica"/);
   assert.doesNotMatch(source, /loadOnDemandTranslation/);
-  assert.match(source, /requestIdleCallback\(prewarmHelpLibrary/);
+  assert.doesNotMatch(source, /requestIdleCallback\(prewarmHelpLibrary/);
+  assert.match(source, /QuizHelpRuntimeV3\.load\(question/);
   assert.doesNotMatch(source, /REMOTE_HELP_TIMEOUT_MS/);
   // The audio player has a separate startup deadline. Only translation loading must wait for V3.
-  const start = source.indexOf("async function loadHelpLibrary(");
+  const start = source.indexOf("async function getQuestionHelp(");
   const end = source.indexOf("function explanationDuration(", start);
   assert.ok(start >= 0 && end > start);
   const help = source.slice(start, end);

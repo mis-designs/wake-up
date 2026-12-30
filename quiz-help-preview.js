@@ -1,9 +1,6 @@
 (function exposeQuizHelpPreview(root) {
   "use strict";
 
-  const HELP_MANIFEST_SOURCE = "https://www.tmmbooks.eu/dist/patente/quiz-help-runtime-manifest.json";
-  const LOCAL_HELP_SOURCE = "/data/patente/quiz-help-runtime-v2.json";
-  let libraryPromise = null;
   let v2QuizIdIndex = null;
   const helpCache = new Map();
 
@@ -114,31 +111,6 @@
     };
   }
 
-  async function loadLibrary() {
-    if (!libraryPromise) {
-      root.QUIZ_HELP_RUNTIME_V3_MANIFEST_URL = root.QUIZ_HELP_RUNTIME_V3_MANIFEST_URL || HELP_MANIFEST_SOURCE;
-      const remote = Promise.resolve().then(() => {
-        if (!root.QuizHelpRuntimeV3?.load || !root.PatenteContextResolverV3) {
-          throw new Error("quiz_help_preview_runtime_missing");
-        }
-        return root.QuizHelpRuntimeV3.load();
-      }).then(bundle => ({ ...bundle, source: "runtime_v3" }));
-
-      libraryPromise = remote
-        .catch(() => root.fetch(LOCAL_HELP_SOURCE, { cache: "force-cache" })
-          .then(response => {
-            if (!response.ok) throw new Error("quiz_help_preview_local_" + response.status);
-            return response.json();
-          })
-          .then(data => ({ data, source: "runtime_v2" })))
-        .catch(error => {
-          libraryPromise = null;
-          throw error;
-        });
-    }
-    return libraryPromise;
-  }
-
   function buildV2Index(data) {
     if (v2QuizIdIndex) return v2QuizIdIndex;
     v2QuizIdIndex = new Map();
@@ -221,7 +193,7 @@
   async function getQuestionHelp(question = {}) {
     const key = String(question.id || question.quizId || fingerprint(question));
     if (!helpCache.has(key)) {
-      const pending = loadLibrary()
+      const pending = Promise.resolve().then(() => root.QuizHelpRuntimeV3.load(question))
         .then(bundle => {
           const decoded = bundle?.resolver
             ? decodeV3(question, bundle)

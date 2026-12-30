@@ -15,5 +15,5 @@ const ENTRANCES = Object.freeze([
 ]);
 export function signEntrance(step) { return ENTRANCES[Math.abs(Math.trunc(step)) % ENTRANCES.length]; }
 export function signAssetUrl(sign) {
-  return `/api/asset?${new URLSearchParams({ kind: "figure", figure: sign.figure, presentation: "numberless-v2" })}`;
+  return `/api/asset?${new URLSearchParams({ kind: "figure", login: "1", figure: sign.figure, presentation: "numberless-v2" })}`;
 }

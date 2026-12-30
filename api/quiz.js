@@ -846,6 +846,7 @@ async function ensureAccess({ phone, deviceId, accessToken, forceValidate = fals
     return { ok: true, usedAccessToken: true, role: tokenStatus.payload.role === "admin" && isAdminPhone(phone) ? "admin" : "user" };
   }
 
+  const checkedAt = Date.now();
   const validate = () => validateAccess(phone, deviceId, { bounded: quizBankValidation, signal: quizBankSignal });
   const authData = quizBankValidation || forceValidate ? await validate()
     : await pendingAccessReads.run(JSON.stringify([phone, deviceId]), validate);
@@ -870,8 +871,8 @@ async function ensureAccess({ phone, deviceId, accessToken, forceValidate = fals
     phone,
     deviceId,
     purpose: "access",
-    ttlMs: ACCESS_TOKEN_TTL_MS,
-    claims: renewedRole === "admin" ? masterAdmin.preserveClaims(tokenStatus.payload) : {},
+    ttlMs: Math.min(ACCESS_TOKEN_TTL_MS, Number.isFinite(Date.parse(authData.expiry)) ? Date.parse(authData.expiry) - Date.now() : Infinity),
+    claims: renewedRole === "admin" ? masterAdmin.preserveClaims(tokenStatus.payload) : { checkedAt },
     role: renewedRole
   });
 
@@ -1106,6 +1107,12 @@ async function authorizeAllQuiz(phone, deviceId, accessToken) {
   const proof = verifySignedToken(accessToken, { phone, deviceId, purpose: "access" });
   if (!proof.ok && !(proof.signatureValid && proof.error === "token_expired")) {
     return { ok: false, statusCode: 401, error: "unauthorized" };
+  }
+  // Only a signed ordinary student session can reuse a recent validation.
+  // Never slide the check window on reads or extend its original expiry.
+  const age = Date.now() - proof.payload.checkedAt;
+  if (proof.ok && proof.payload.role === "user" && age >= 0 && age < 5 * 60_000) {
+    return { ok: true, usedAccessToken: true, role: "user" };
   }
   return ensureAccess({ phone, deviceId, accessToken, forceValidate: true, quizBankValidation: true });
 }

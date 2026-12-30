@@ -32,8 +32,6 @@
   const HOME = TRIAL_MODE ? "/prova-gratis" : "/magic-book";
   const TRIAL_ALLOWED_CHAPTERS = new Set([1, 3]);
   const TRIAL_POLICY_VERSION = "chapters-1-3-audio-preview-v2";
-  const HELP_MANIFEST_SOURCE = "https://www.tmmbooks.eu/dist/patente/quiz-help-runtime-manifest.json";
-  const LOCAL_HELP_SOURCE = "/data/patente/quiz-help-runtime-v2.json";
   const STUDY_HISTORY_KEY = QUIZBANK_MODE ? "magicph-quizbank-history-v1" : "magicph-study-history-v1";
   const STUDY_RETURN_DELAY_MS = 5 * 60 * 1000;
   const STUDY_INTRO_QUESTION = "আজকে কোন অধ্যায়টি পড়তে চাচ্ছেন ?";
@@ -137,8 +135,6 @@
   let quizSessionToken = "";
   let quizSessionTokenExpiresAt = 0;
   let quizSessionRefreshPromise = null;
-  let helpPromise = null;
-  let helpRequest = null;
   let helpIdIndex = null;
   let activePlayback = null;
   let activeTtsPlayback = null;
@@ -504,6 +500,7 @@
   }
 
   function clearSessionAndExit() {
+    if (!TRIAL_MODE && !QUIZBANK_MODE) window.PrivateMedia?.clear();
     clearStudyTheory();
     if (QUIZBANK_MODE) {
       showQuizBankError(new Error("unauthorized"));
@@ -547,6 +544,14 @@
     return ["getItalianAudio", "getBengaliAudio", "getTTS", "getQuizTheory", "getQuizTheoryAudio", "getQuizVideo", "saveVideoSeries", "createQuizVideoUpload", "uploadQuizVideoChunk", "confirmQuizVideoUpload", "deleteQuizVideo", "cleanupQuizVideo"].includes(String(action || ""));
   }
 
+  function connectMediaRefresh() {
+    window.PrivateMedia?.setRefresh(async () => {
+      const until = Number(localStorage.getItem("accessTokenExpiresAt"));
+      if (until && until <= Date.now() + 3000 && !TRIAL_MODE) await refreshQuizSession();
+    });
+  }
+  if (window.PrivateMedia) connectMediaRefresh();
+  else window.addEventListener("DOMContentLoaded", connectMediaRefresh, { once: true });
   async function refreshQuizSession() {
     if (TRIAL_MODE) return { ok: false, error: new Error("trial_session_refresh_not_needed") };
     if (quizSessionRefreshPromise) return quizSessionRefreshPromise;
@@ -859,7 +864,7 @@
     document.getElementById("study-directory")?.classList.add("hidden");
     if (QUIZBANK_MODE && !quizBankReady) { void loadQuizBankCatalog(); return; }
     sheetRequest?.abort();
-    if (QUIZBANK_MODE) { helpRequest?.abort(); elements.list.replaceChildren(); }
+    if (QUIZBANK_MODE) { window.QuizHelpRuntimeV3?.clear?.(); elements.list.replaceChildren(); }
     hideVideoSurfaces();
     loadRequestId += 1;
     figureStudy?.suspend();
@@ -912,7 +917,7 @@
     const controller = sheetRequest;
     const deadline = window.setTimeout(() => controller.abort(), 15_000);
     resetAudioObservation();
-    if (QUIZBANK_MODE) { helpRequest?.abort(); helpCache.clear(); elements.list.replaceChildren(); }
+    if (QUIZBANK_MODE) { window.QuizHelpRuntimeV3?.clear?.(); helpCache.clear(); elements.list.replaceChildren(); }
     figureStudy?.suspend();
     figureView = false;
     document.body.classList.remove('study-figures-active');
@@ -1537,37 +1542,6 @@
     return hash(`${normalize(question?.question)}|${figure}`);
   }
 
-  async function loadHelpLibrary() {
-    if (!helpPromise) {
-      const controller = QUIZBANK_MODE ? new AbortController() : null;
-      helpRequest = controller;
-      const deadline = controller ? setTimeout(() => controller.abort(), 12_000) : null;
-      window.QUIZ_HELP_RUNTIME_V3_MANIFEST_URL = HELP_MANIFEST_SOURCE;
-      const remote = Promise.resolve().then(() => {
-        if (!window.QuizHelpRuntimeV3?.load) throw new Error("study_help_runtime_v3_missing");
-        return window.QuizHelpRuntimeV3.load(controller ? { signal: controller.signal } : undefined);
-      });
-      helpPromise = remote
-        .catch(() => fetch(LOCAL_HELP_SOURCE, { cache: "force-cache", ...(controller ? { signal: controller.signal } : {}) })
-          .then(response => {
-            if (!response.ok) throw new Error(`study_help_local_${response.status}`);
-            return response.json();
-          }))
-        .catch(error => {
-          helpPromise = null;
-          throw error;
-        }).finally(() => { if (deadline) clearTimeout(deadline); if (helpRequest === controller) helpRequest = null; });
-    }
-    return helpPromise;
-  }
-
-  const prewarmHelpLibrary = () => loadHelpLibrary().catch(() => {});
-  if (!allStudy && !QUIZBANK_MODE && typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(prewarmHelpLibrary, { timeout: 1500 });
-  } else if (!allStudy && !QUIZBANK_MODE) {
-    window.setTimeout(prewarmHelpLibrary, 500);
-  }
-
   function displayForm(question, canonical, aliases = []) {
     const normalizedQuestion = ` ${normalize(question)} `;
     return [...new Set([...(aliases || []), canonical])]
@@ -1696,7 +1670,7 @@
     const cached = helpCache.get(key);
     if (cached) return cached;
     let data = null;
-    try { data = await loadHelpLibrary(); } catch (_) {}
+    try { data = await window.QuizHelpRuntimeV3.load(question, {matchTextOnly:QUIZBANK_MODE}); } catch (_) {}
     if (QUIZBANK_MODE && !questions.includes(question)) throw new DOMException("Study changed", "AbortError");
     const help = (data && decodeHelp(question, data)) || {
       translation: usableBanglaTranslation(question.question_bd || question.questionBD),
@@ -3490,7 +3464,7 @@
     loadRequestId += 1;
     sheetRequest?.abort();
     resetAudioObservation(); stopPlayback();
-    helpRequest?.abort();
+    window.QuizHelpRuntimeV3?.clear?.();
     questions = []; elements.list.replaceChildren();
     elements.loading.classList.add("hidden");
     elements.chapters.classList.add("hidden");
