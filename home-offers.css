@@ -82,19 +82,18 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
 .member-home button:disabled { opacity: .55; cursor: default; transform: none; }
 .member-footer { display: grid; flex: 0 0 auto; justify-items: center; gap: 12px; padding: clamp(28px, 4svh, 56px) 0 0; }
 /* A single in-flow dock. No fixed overlay or transformed ancestor of the profile popover. */
-.member-utilities { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; gap: 6px; width: min(100%, 420px); padding: 8px; border: 1px solid var(--welcome-line); border-radius: 999px; background: var(--welcome-surface); box-shadow: 0 8px 24px -12px var(--welcome-shadow); }
+.member-utilities { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); align-items: center; gap: 4px; width: min(100%, 328px); padding: 5px; border: 1px solid var(--welcome-line); border-radius: 999px; background: var(--welcome-surface); box-shadow: 0 8px 24px -12px var(--welcome-shadow); }
 .member-profile-slot, .member-whatsapp-slot { display: contents; }
-.member-utilities:has(#adminEntryBtn:not(.hidden)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr); width: min(100%, 500px); }
-.member-products { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; min-width: 0; padding: 8px; border: 1px solid var(--welcome-line); border-radius: 999px; background: var(--welcome-paper); color: var(--member-utility-ink); font: 600 13px/1.25 'Inter', Arial, sans-serif; text-align: center; text-decoration: none; }
+.member-utilities:has(#adminEntryBtn:not(.hidden)) { width: min(100%, 410px); }
+.member-products { display: grid; place-items: center; justify-self: center; aspect-ratio: 1; height: 48px; min-width: 44px; max-width: 100%; padding: 0; border: 1px solid var(--welcome-line); border-radius: 50%; background: var(--welcome-paper); color: var(--member-utility-ink); touch-action: manipulation; }
+.member-products img { width: 28px; height: 28px; object-fit: contain; }
 .member-products:hover { background: var(--welcome-line); border-color: var(--welcome-muted); }
 .member-products:active { background: var(--welcome-surface); }
-.member-utility-label { display: none; }
-.member-utilities .member-utility-label { display: block; color: var(--welcome-ink); font: 600 11px/1.25 'Inter', Arial, sans-serif; }
-.member-utilities #profileBtn, .member-utilities #whatsappBtn, .member-utilities #adminEntryBtn { position: static; inset: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 44px; height: 56px; margin: 0; padding: 4px; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; transform: none; opacity: 1; z-index: auto; touch-action: manipulation; }
-.member-utilities :is(#profileBtn, #whatsappBtn, #adminEntryBtn) img { width: 24px; height: 24px; object-fit: contain; }
-.member-utilities #whatsappBtn img { width: 26px; height: 26px; }
-.member-utilities #adminEntryBtn img { width: 28px; height: 28px; }
-/* The floating contact's app-mode opacity must not dim this labelled dock item. */
+.member-utilities #profileBtn, .member-utilities #whatsappBtn, .member-utilities #adminEntryBtn { position: static; inset: auto; display: flex; align-items: center; justify-content: center; width: 100%; min-width: 44px; height: 48px; margin: 0; padding: 4px; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; transform: none; opacity: 1; z-index: auto; touch-action: manipulation; }
+.member-utilities :is(#profileBtn, #whatsappBtn, #adminEntryBtn) img { width: 25px; height: 25px; object-fit: contain; }
+.member-utilities #whatsappBtn img { width: 28px; height: 28px; }
+.member-utilities #adminEntryBtn img { width: 32px; height: 32px; }
+/* The floating contact's app-mode opacity must not dim the dock icon. */
 .member-home .member-utilities #whatsappBtn { opacity: 1; }
 .member-utilities :is(#profileBtn, #whatsappBtn, #adminEntryBtn).hidden { display: none; }
 .member-utilities #adminEntryBtn:hover { border-color: var(--welcome-line); background: var(--welcome-paper); }
@@ -186,8 +185,7 @@ html:not(.android-webview) body.app-mode:has(#home:not(.hidden)) #appHeader .sta
 }
 @media (max-width: 350px) {
   .member-library { padding: 18px 12px; }
-  .member-utilities { gap: 4px; padding: 6px; }
-  .member-products { padding-inline: 4px; font-size: 12px; }
+  .member-utilities { gap: 2px; padding: 4px; }
 }
 @media (min-width: 741px) and (max-height: 800px) {
   .member-library { padding: 24px; }
@@ -207,7 +205,6 @@ html[data-native-motion-paused] .member-book { animation: none; transform: none;
   .member-library, .member-home button, .member-products, #offerPopupOverlay .poster, #offerPopupOverlay .cta { border: 1px solid ButtonText; }
   .member-products { color: LinkText; }
   .member-utilities { background: Canvas; border-color: ButtonText; box-shadow: none; }
-  .member-utilities .member-utility-label { color: ButtonText; }
   .member-home :is(button, a):focus-visible, #offerPopupOverlay :is(button, a):focus-visible, .join-offer :is(button, a, iframe):focus-visible { outline-color: Highlight; }
 }
 

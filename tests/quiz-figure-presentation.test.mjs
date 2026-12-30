@@ -178,7 +178,7 @@ test("figure delivery stays in the shared API and returns the correct lossless m
   assert.match(api, /`Figure\/\$\{figure\}\.jpg`,\s*contentType: "image\/png"/u);
 });
 
-test("the desktop reader requests the All Books fit, while mobile and review retain the original", () => {
+test("the live reader fits single figures on phones and desktop while review keeps the full frame", () => {
   const quiz = source("../quiz.js");
   const helpers = quiz.slice(quiz.indexOf("function buildAssetUrl("), quiz.indexOf("function loadQuizBankFigure("));
   for (const desktop of [true, false]) {
@@ -191,12 +191,15 @@ test("the desktop reader requests the All Books fit, while mobile and review ret
       getNormalizedFigureKey: ({figure}) => "fig" + figure, window, URLSearchParams
     });
     const full = "/api/asset?kind=figure&figure=40&presentation=numberless-v2";
-    assert.equal(build("40"), desktop ? full.replace("numberless-v2", "quiz-fit-v1") : full);
+    assert.equal(build("40"), full.replace("numberless-v2", "quiz-fit-v1"));
     assert.equal(build("40", QUIZ_FIGURE_PRESENTATION_VERSION), full);
     assert.equal(new URLSearchParams(build("602").split("?")[1]).get("labels"), "hs1");
     assert.equal(new URLSearchParams(build("971").split("?")[1]).get("labels"), "ab1");
   }
-  assert.match(source("../quiz-live.css"), /height: clamp\(114px, 25dvh - 34px, 170px\)/);
+  const live = source("../quiz-live.css");
+  assert.match(live, /height: clamp\(114px, 25dvh - 34px, 170px\)/);
+  assert.match(live, /#figure-wrap:not\(\.hidden, \.figure-pair\)\) \{[^}]*clamp\(96px, 29vw, 128px\)/);
+  assert.match(quiz, /img\.id === "figure" \? LIVE_FIGURE_PRESENTATION : QUIZ_FIGURE_PRESENTATION/);
 });
 
 test("the chapter list and study cards refresh the reviewed 602 in all stored formats", () => {

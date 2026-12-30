@@ -269,6 +269,80 @@ test("revoking access closes the chooser without starting a quiz and cancels out
   assert.equal(api.canAnswer(),false);
 });
 
+test("Edge Glow follows the actual verdict and scales across quiz lengths",()=>{
+  const {el,api}=workspace();
+  const edge=el("quiz-edge-glow");
+  for (const [totalQuestions,correct,tone] of [
+    [30,30,"perfect"],[30,28,"green"],[30,27,"green"],[30,26,"mint"],[30,25,"amber"],
+    [30,21,"amber"],[30,20,"red"],[30,0,"red"],[80,72,"green"],[80,71,"mint"],[1,0,"red"]
+  ]) {
+    api.edgeGlow.stop();
+    const passingScore=Math.ceil(totalQuestions*.9);
+    api.edgeGlow.result({correct,totalQuestions,passingScore,passed:correct>=passingScore});
+    assert.equal(edge.hidden,false);
+    assert.equal(edge.dataset.tone,tone);
+    assert.equal(edge.dataset.kind,"result");
+  }
+});
+
+test("Edge Glow plays once after marking, stops on navigation and respects an independent switch",async()=>{
+  const {el,api,pending,events,window}=workspace();
+  const edge=el("quiz-edge-glow");
+  el("mode-immediate-btn").onclick();
+  api.answered(0);
+  assert.equal(edge.hidden,true);
+  pending[0].resolve({correct:false});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(edge.dataset.tone,"amber");
+  assert.equal(edge.hidden,false);
+  api.show({id:"next",solution:1},1,30,false);
+  assert.equal(edge.hidden,true);
+  api.answered(1);
+  assert.equal(edge.dataset.tone,"green");
+  assert.equal(edge.hidden,false);
+  window.MagicQuizPreferences={enabled:key=>key!=="edgeGlow"};
+  events["magic-quiz-preferences"]();
+  assert.equal(edge.hidden,true);
+  api.show({id:"another",solution:1},2,30,false);
+  api.answered(1);
+  assert.equal(edge.hidden,true);
+  assert.match(el("answer-mark-image").src,/corretto/);
+  api.edgeGlow.result({correct:30,totalQuestions:30,passingScore:27,passed:true});
+  assert.equal(edge.hidden,true);
+});
+
+test("the success cue waits for audio to wake, never interrupts reading or plays on a later question",async()=>{
+  const {el,api,window}=workspace({performance,setTimeout:()=>0});
+  let wake,played=0,reading=false;
+  const param={setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}};
+  window.AudioContext=class {
+    state="suspended";
+    currentTime=0;
+    resume(){return new Promise(resolve=>{wake=()=>{this.state="running";resolve();};});}
+    createGain(){return {gain:param,connect(){},disconnect(){}};}
+    createOscillator(){return {frequency:param,connect:v=>v,disconnect(){},start(){played++;},stop(){}};}
+    close(){this.state="closed";return Promise.resolve();}
+  };
+  window.MagicAudioFocus={tryBackground:()=>reading?null:()=>{}};
+  el("mode-immediate-btn").onclick();
+  const answer=i=>{api.show({id:i,solution:1},i,30,false);api.answered(1);};
+  answer(1);
+  assert.equal(played,0);
+  wake();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(played,1);
+  reading=true;
+  answer(2);
+  assert.equal(played,1);
+  reading=false;
+  api.edgeGlow.dispose();
+  answer(3);
+  api.show({id:4},4,30,false);
+  wake();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(played,1);
+});
+
 test("final marking permits changes without contacting the server per answer",()=>{
   const {el,api,calls}=workspace();
   el("mode-final-btn").onclick();
@@ -277,6 +351,7 @@ test("final marking permits changes without contacting the server per answer",()
   api.answered(1);
   assert.equal(calls.length,0);
   assert.ok(el("answer-feedback").classList.contains("hidden"));
+  assert.equal(el("quiz-edge-glow").hidden,true);
   assert.ok(!el("answer-mark-image").src);
 });
 

@@ -209,12 +209,10 @@ function buildAssetUrl(params) {
   return `${ASSET_API}?${search.toString()}`;
 }
 
-function quizFigurePresentation() {
-  return window.matchMedia?.("(min-width: 768px) and (min-height: 481px)")?.matches
-    ? "quiz-fit-v1" : QUIZ_FIGURE_PRESENTATION;
-}
+// Trim outer paper on the live question only. The review keeps its full frame.
+const LIVE_FIGURE_PRESENTATION = "quiz-fit-v1";
 
-function buildFigureImageUrl(figure, presentation = quizFigurePresentation()) {
+function buildFigureImageUrl(figure, presentation = LIVE_FIGURE_PRESENTATION) {
   const key = getNormalizedFigureKey({ figure });
   const labels = key === "fig602" ? "hs1" : key === "fig971" ? "ab1" : "";
   return buildAssetUrl({
@@ -229,7 +227,7 @@ function loadQuizBankFigure(img, question, onReady = () => {}, isCurrent = () =>
   img.alt = "Figura della domanda";
   img.style.transform = question.figureRotation === 90 ? "rotate(90deg)" : "";
   img.style.objectFit = "contain";
-  const presentation = img.id === "figure" ? quizFigurePresentation() : QUIZ_FIGURE_PRESENTATION;
+  const presentation = img.id === "figure" ? LIVE_FIGURE_PRESENTATION : QUIZ_FIGURE_PRESENTATION;
   const url = window.MagicQuizBankFigures.source(question.figure, presentation);
   window.MagicQuizBankFigures.load(img, question, { onReady, isCurrent, url });
 }
@@ -2750,8 +2748,8 @@ function setModalVideo(videoSrc, fallbackIconSrc, fallbackText, options = {}) {
   modalIconShell.setAttribute("tabindex", "0");
   modalIconShell.setAttribute("aria-label", "Riproduci video risultato");
   modalIconShell.onclick = () => {
-    modalResultVideo.muted = shouldMute;
-    modalResultVideo.volume = shouldMute ? 0 : 1;
+    modalResultVideo.muted = shouldMute || !window.QuizWorkspace.edgeGlow.enabled();
+    modalResultVideo.volume = modalResultVideo.muted ? 0 : 1;
     modalResultVideo.play().catch(() => {});
   };
   modalResultVideo.onerror = () => {
@@ -2767,8 +2765,7 @@ function setModalVideo(videoSrc, fallbackIconSrc, fallbackText, options = {}) {
       }
     : null;
   modalResultVideo.play().catch(() => {
-    modalResultVideo.muted = shouldMute;
-    modalResultVideo.volume = shouldMute ? 0 : 1;
+    if (!shouldMute) window.QuizWorkspace.edgeGlow.fallback(modalResultVideo);
   });
 }
 
@@ -2807,6 +2804,7 @@ function openModal({
   result = null,
   timeExpired = false
 }) {
+  window.QuizWorkspace.edgeGlow.stop();
   window.dispatchEvent(new Event("magicbook:quiz-help-close"));
   if (modal.classList.contains("hidden")) {
     modalFocusOrigin = document.activeElement instanceof HTMLElement
@@ -2843,11 +2841,12 @@ function openModal({
       isPassed ? "icons/promosso.png" : "icons/bocciato.png",
       isPassed ? "OK" : "X",
       {
-        muted: !isPassed,
+        muted: !isPassed || !window.QuizWorkspace.edgeGlow.enabled(),
         loop: !isPassed,
         endIconSrc: isPassed ? "icons/superato.png" : ""
       }
     );
+    window.QuizWorkspace.edgeGlow.result(normalizedResult, document.getElementById("modal-result-video"));
 
     // In exam mode, starting again must draw a new randomized exam.
     modalRifai.innerText = quizMode === "exam80" || quizMode === "exam30" ? "Nuovo Exam" : "Rifai scheda";
@@ -2951,6 +2950,7 @@ function openModal({
 }
 
 function closeModal(result) {
+  window.QuizWorkspace.edgeGlow.stop();
   clearQuizTheoryButtons("review");
   stopResultVideo();
   resetReviewAudioPlayer();
@@ -3992,6 +3992,8 @@ async function finishQuiz(forceFinish = false) {
   }
 
   isFinishing = true;
+  window.QuizWorkspace?.edgeGlow?.stop();
+  window.QuizWorkspace?.edgeGlow?.prime();
   window.dispatchEvent(new Event("magicbook:quiz-help-close"));
   const localReviewOwner = { userId: getQuizPhone(), deviceId: getQuizDeviceId(), sessionId: learningSessionId };
   const elapsedSeconds = getElapsedQuizSeconds();

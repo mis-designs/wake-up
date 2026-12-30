@@ -324,7 +324,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <link rel="stylesheet" href="/android-app-theme.css?v=14-welcome-split" media="print" onload="this.media='all'" data-mb-css="base">
 <template data-part-style="android"><link rel="stylesheet" href="/android-study-shell.css?v=20-liquid&books=2"></template>
 <template data-part-style="welcome"><link rel="stylesheet" href="/welcome-page.css?v=7-phone-books&offer=2-x32"></template>
-<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=5&brand=1"></template>
+<template data-part-style="home"><link rel="stylesheet" href="/home-offers.css?v=12-allquiz-deck&books=5&brand=1&dock=2"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-mode-screens.css?v=3-headlight"></template>
 <template data-part-style="home"><link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption"></template>
 <template data-part-style="library"><link rel="stylesheet" href="/home-library-preview.css?v=16-book-taps&tools=3"></template>
@@ -336,8 +336,8 @@ gtag('config', 'G-C5JPY9HFHD', {
 <template data-part-style="figures"><link rel="stylesheet" href="figure-video-player.css?v=7-film"></template>
 <template data-part-style="tools"><link rel="stylesheet" href="/tmm-controls.css?v=1"></template>
 <template data-part-style="android"><link rel="stylesheet" href="/android-home-compact.css?v=8&hub=1"></template>
-<template data-part-style="welcome"><link rel="stylesheet" href="/video-tutorial.css?v=2"></template>
-<template data-part-style="home"><link rel="stylesheet" href="/video-tutorial.css?v=2"></template>
+<template data-part-style="welcome"><link rel="stylesheet" href="/video-tutorial.css?v=3-icons"></template>
+<template data-part-style="home"><link rel="stylesheet" href="/video-tutorial.css?v=3-icons"></template>
 <template id="part-welcome">
 <script type="module" src="welcome-page.js?v=5-all-chapters&offer=2-x32&lite=1"></script>
 <script type="module" src="/video-tutorial.js?v=1"></script>
@@ -350,7 +350,7 @@ gtag('config', 'G-C5JPY9HFHD', {
 <script type="module" src="/video-tutorial.js?v=1"></script>
 <script type="module" src="/road-demo.js?v=3&lite=1"></script>
 </template>
-<template id="part-profile"><script src="/member-profile.js?v=4-install"></script></template>
+<template id="part-profile"><script src="/member-profile.js?v=5-edge-glow"></script></template>
 <template id="part-members">
 <script src="/classroom-entry.js?v=2" defer></script>
 </template>
@@ -434,7 +434,6 @@ gtag('config', 'G-C5JPY9HFHD', {
 <!-- WHATSAPP FLOATING BUTTON -->
 <button id="whatsappBtn" class="hidden" type="button" aria-label="Contattaci su WhatsApp">
   <img src="assets/images/whatsapp.png" alt="" loading="lazy">
-  <span class="member-utility-label" aria-hidden="true">WhatsApp</span>
 </button>
 
 <!-- APP INSTALL PROMPT -->
@@ -453,12 +452,10 @@ gtag('config', 'G-C5JPY9HFHD', {
 <!-- PROFILE -->
 <button id="adminEntryBtn" class="admin-entry hidden" onclick="showAdminPanel()" type="button" aria-label="Apri pannello admin">
   <img class="admin-profile-logo" src="assets/admin/ADMIN_PROFILE_LOGO.jpg" alt="" loading="lazy">
-  <span class="member-utility-label" aria-hidden="true">Admin</span>
 </button>
 
 <button id="profileBtn" class="profile-btn hidden" type="button" aria-label="Profilo" aria-expanded="false">
   <img src="icons/user.svg" alt="" loading="lazy">
-  <span class="member-utility-label" aria-hidden="true">Profilo</span>
 </button>
 
 <div id="profilePanel" class="profile-panel hidden" aria-live="polite">
@@ -1263,9 +1260,11 @@ gtag('config', 'G-C5JPY9HFHD', {
     <footer class="member-footer">
       <nav class="member-utilities" aria-label="Profilo, prodotti, tutorial e contatti">
         <div class="member-profile-slot"></div>
-        <a class="member-products" href="/join" data-public-route="join">Our Products</a>
+        <a class="member-products" href="/join" data-public-route="join" aria-label="Our Products">
+          <img src="/icons/new-product.png?v=4a7cb69839df" alt="" width="28" height="28" loading="lazy">
+        </a>
         <button type="button" class="tutorial-entry" data-tutorial lang="bn" aria-label="ভিডিও টিউটোরিয়াল" aria-haspopup="dialog" aria-controls="videoTutorial">
-          <svg width="24" height="24" aria-hidden="true"><use href="#tutorialIcon"/></svg>টিউটোরিয়াল
+          <svg width="26" height="26" aria-hidden="true"><use href="#tutorialIcon"/></svg>
         </button>
         <div class="member-whatsapp-slot"></div>
       </nav>

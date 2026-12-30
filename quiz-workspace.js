@@ -16,6 +16,115 @@
   const seenScenes = new Set();
   const replay = el("quiz-replay-btn");
   const animationsOn = () => !reducedMotion.matches && window.MagicQuizPreferences?.enabled("animations") !== false;
+  const edgeGlow = createEdgeGlow(el("quiz-edge-glow"));
+
+  function createEdgeGlow(edge) {
+    const enabled = () => !document.hidden && window.MagicQuizPreferences?.enabled("edgeGlow") !== false;
+    let context, resume, idle, stillTimer, cancelSound, passVideo;
+    let revision = 0;
+    function stop() {
+      revision++;
+      clearTimeout(stillTimer);
+      edge.hidden = true;
+      cancelSound?.();
+      if (passVideo) passVideo.muted = true;
+      passVideo = null;
+    }
+    function show(tone, kind) {
+      if (!enabled()) return;
+      clearTimeout(stillTimer);
+      edge.dataset.tone = tone;
+      edge.dataset.kind = kind;
+      edge.hidden = false;
+      if (reducedMotion.matches) stillTimer = setTimeout(() => { edge.hidden = true; }, 650);
+    }
+    edge.addEventListener("animationend", () => { edge.hidden = true; });
+    reducedMotion.addEventListener?.("change", stop);
+
+    // Unlock during a gesture, before the server answers. Never queue a sound
+    // to play on a later interaction if the browser blocks audio.
+    function prime() {
+      if (!enabled() || !window.MagicAudioFocus?.tryBackground) return;
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      try {
+        if (!context || context.state === "closed") context = new Audio();
+        resume = context.state === "running" ? null : context.resume().catch(() => {});
+        clearTimeout(idle);
+        idle = setTimeout(() => context?.suspend().catch(() => {}), 10000);
+      } catch { /* The visual cue works without sound. */ }
+    }
+    async function chime() {
+      if (!context || !enabled()) return;
+      const request = revision;
+      if (context.state !== "running" && resume) {
+        const start = performance.now();
+        await resume;
+        if (performance.now() - start > 240) return;
+      }
+      if (request !== revision || edge.hidden || !enabled() || context?.state !== "running") return;
+      cancelSound?.();
+      const audio = context;
+      let oscillator, volume, release;
+      const stopNote = () => {
+        release?.();
+        if (cancelSound === stopNote) cancelSound = null;
+        if (volume) volume.disconnect();
+        if (oscillator) oscillator.disconnect();
+      };
+      release = window.MagicAudioFocus.tryBackground(stopNote);
+      if (!release) return;
+      cancelSound = stopNote;
+      try {
+        // A single, low-volume glass ping with a soft attack and short decay.
+        const t = audio.currentTime;
+        oscillator = audio.createOscillator();
+        volume = audio.createGain();
+        oscillator.frequency.setValueAtTime(810, t);
+        oscillator.frequency.exponentialRampToValueAtTime(1080, t + .045);
+        volume.gain.setValueAtTime(0, t);
+        volume.gain.linearRampToValueAtTime(.052, t + .012);
+        volume.gain.exponentialRampToValueAtTime(.0001, t + .27);
+        oscillator.connect(volume).connect(audio.destination);
+        oscillator.onended = stopNote;
+        oscillator.start(t);
+        oscillator.stop(t + .28);
+      } catch { stopNote(); }
+    }
+    function answer(correct, request) {
+      if (revision !== request || surface.inert || !enabled()) return;
+      show(correct ? "green" : "amber", "answer");
+      if (correct) chime();
+    }
+    function result({correct, totalQuestions, passingScore, passed}, video) {
+      if (!enabled() || !(totalQuestions > 0) || !(passingScore > 0)) return;
+      // The verdict always comes from the existing grading rule. For short
+      // practice sets, a lone wrong answer must not turn a zero score mint.
+      if (passed) {
+        show(correct === totalQuestions ? "perfect" : "green", "result");
+        // The existing one-shot applause is the success sound when available.
+        if (!video) { chime(); return; }
+        passVideo = video;
+        video.addEventListener("error", () => fallback(video), {once:true});
+      } else if (correct * 3 <= totalQuestions * 2) {
+        show("red", "result");
+      } else {
+        show(passingScore - correct === 1 ? "mint" : "amber", "result");
+      }
+    }
+    function fallback(video) {
+      if (video !== passVideo || video.currentTime > 0 || edge.hidden) return;
+      passVideo = null;
+      chime();
+    }
+    function dispose() {
+      stop();
+      clearTimeout(idle);
+      context?.close().catch(() => {});
+      context = resume = null;
+    }
+    return { enabled, prime, stop, dispose, answer, result, fallback, revision: () => revision };
+  }
   const markImage = el("answer-mark-image");
   function clearMark() {
     markImage.hidden = true;
@@ -41,6 +150,7 @@
   }
   function refreshReplay() {
     const enabled = animationsOn();
+    if (!edgeGlow.enabled()) edgeGlow.dispose();
     if (document.hidden || !enabled) clearMark();
     if (!enabled) stopScene();
     replay.hidden = !(cue?.kind && enabled && cue.access.active() && !document.hidden &&
@@ -155,6 +265,7 @@
   system.addEventListener("change", () => { if (theme === "system") setTheme(theme); });
 
   function reset() {
+    edgeGlow.stop();
     clearMark();
     forgetCue();
     seenScenes.clear();
@@ -263,6 +374,8 @@
   }
 
   async function check(position, state) {
+    const request = edgeGlow.revision();
+    edgeGlow.prime();
     const controller = new AbortController();
     state.controller = controller;
     state.failed = false;
@@ -290,7 +403,10 @@
         if (position === index) {
           paintFeedback();
           // Animate only a newly confirmed answer, never a revisit, timeout or final review.
-          if (!controller.signal.aborted && typeof state.correct === "boolean") playMark(state.correct);
+          if (!controller.signal.aborted && typeof state.correct === "boolean") {
+            playMark(state.correct);
+            edgeGlow.answer(state.correct, request);
+          }
         }
         paintDot(el("progress").children[position], position);
       }
@@ -313,7 +429,10 @@
     void check(index,state);
   }
   function show(question, position, total, admin, preview) {
-    if (position !== index || previous !== question) clearMark();
+    if (position !== index || previous !== question) {
+      edgeGlow.stop();
+      clearMark();
+    }
     if (previous !== question) {
       document.querySelector(".question-area").scrollTop = 0;
       document.querySelector(".quiz-reading-space").scrollTop = 0;
@@ -333,11 +452,12 @@
     cueScene(question,preview);
   }
   function cancelChecks() {
+    edgeGlow.dispose();
     clearMark();
     stopScene();
     for (const value of checks.values()) value.controller?.abort();
   }
   window.addEventListener("pagehide",cancelChecks);
-  window.QuizWorkspace = Object.freeze({choose,show,paintDot,answered,cancelChecks,dismiss,
+  window.QuizWorkspace = Object.freeze({choose,show,paintDot,answered,cancelChecks,dismiss,edgeGlow,
     canAnswer: () => !!mode && index >= 0 && !checks.has(index)});
 })();

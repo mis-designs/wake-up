@@ -161,11 +161,10 @@ body.quiz-workspace.is-admin-quiz .controls .admin-correct-dot {
   width: 4px;
   height: 4px;
   border-radius: 50%;
+  background: var(--answer-ink);
   box-shadow: none;
 }
 body.quiz-workspace.is-admin-quiz .admin-correct-dot::after { content: none; }
-body.quiz-workspace .admin-correct-dot--true { background: #22c55e; }
-body.quiz-workspace .admin-correct-dot--false { background: #ef4444; }
 @media (max-width: 767px) {
   body.quiz-workspace.is-admin-quiz .controls {
     height: 126px;
@@ -217,8 +216,17 @@ body.quiz-workspace #progress .progress-dot { max-width: none; }
 body.quiz-workspace .quiz-voice-slot #quiz-audio-explanation { grid-row: 1; }
 body.quiz-workspace .quiz-voice-slot #quiz-audio-add { cursor: pointer; }
 
-/* Match Studia quiz. Keep the text for English and until the image loads. */
+/* Use the original silhouettes, with identical contrast for both answers. */
+body.quiz-workspace .controls {
+  --answer-ink: #303030;
+  --answer-filter: brightness(0) invert(19%);
+}
+body.quiz-workspace[data-theme="dark"] .controls {
+  --answer-ink: #f0f0f0;
+  --answer-filter: brightness(0) invert(94%);
+}
 body.quiz-workspace .controls :is(#vero,#falso) .quiz-verdict {
+  filter: var(--answer-filter);
   width: 26px;
   height: 26px;
   object-fit: contain;
@@ -231,13 +239,19 @@ html.quiz-english-mode .quiz-verdict,
 html:not(.quiz-english-mode) .quiz-verdict:not([hidden]) + .answer-label {
   display: none;
 }
-body.quiz-workspace .controls :is(#vero,#falso).is-locked {
+body.quiz-workspace .controls :is(#vero,#falso):is(.is-locked, .selected, .is-correct-answer, .is-wrong-answer) {
   opacity: 1;
-  color: var(--quiz-ink);
+  color: var(--answer-ink);
+  border-color: var(--quiz-border);
+  background: var(--quiz-paper) !important;
   -webkit-text-fill-color: currentColor;
 }
-body.quiz-workspace .controls :is(#vero,#falso).is-locked .answer-label {
-  color: inherit;
+body.quiz-workspace .controls :is(#vero,#falso):is(.selected, [aria-pressed="true"]) {
+  border-color: var(--answer-ink);
+  background: color-mix(in srgb, var(--answer-ink) 12%, var(--quiz-paper)) !important;
+}
+body.quiz-workspace .controls :is(#vero,#falso) .answer-label {
+  color: var(--answer-ink);
   -webkit-text-fill-color: currentColor;
 }
 body.quiz-workspace[data-theme="dark"] #quiz-audio-add img { filter: invert(1); }
@@ -374,10 +388,10 @@ html.is-standalone body.quiz-workspace .quiz-reading-space .question-area {
   body.quiz-workspace .quiz-question-tools { min-height: 0; padding-block: 0 6px; }
 }
 @media (max-width: 767px) {
-  /* Use the thumbnail's existing margins and leave the A/B layout intact. */
+  /* Give single figures more room without changing the stacked A/B layout. */
   body.quiz-workspace .quiz-reading-space .question-area:has(> #figure-wrap:not(.hidden, .figure-pair)) {
-    grid-template-columns: clamp(88px, 25vw, 100px) minmax(0, 1fr);
-    column-gap: 5px;
+    grid-template-columns: clamp(96px, 29vw, 128px) minmax(0, 1fr);
+    column-gap: clamp(8px, 2.4vw, 14px);
     align-items: center;
   }
   body.quiz-workspace .quiz-reading-space #figure-wrap:not(.figure-pair) { width: 100%; }
@@ -439,7 +453,7 @@ body.quiz-workspace #quiz-theory-slot { margin-top: 0; }
   body.quiz-workspace .translation-carousel-track { gap: 6px; }
 }
 
-/* Answers at the edges, voice and translation together in the centre. */
+/* Keep V and F together immediately before the forward arrow. */
 body.quiz-workspace .quiz-voice-slot:has(#quiz-audio-explanation-btn.hidden):has(#quiz-audio-explanation.hidden):has(#quiz-audio-admin-tools.hidden) {
   display: none;
 }
@@ -469,8 +483,8 @@ body.quiz-workspace .controls .quiz-tools #explanation-btn {
   body.quiz-workspace .controls .answer-wrapper {
     flex: none; width: 102px; height: 44px;
   }
-  body.quiz-workspace .controls .answer-wrapper[data-answer-value="1"] { margin-right: auto; }
-  body.quiz-workspace .controls .answer-wrapper[data-answer-value="0"] { margin-left: auto; }
+  body.quiz-workspace .controls #prev-btn { margin-right: auto; }
+  body.quiz-workspace .controls .answer-wrapper[data-answer-value="1"] { margin-left: auto; }
   body.quiz-workspace .controls :is(#vero,#falso) {
     flex-direction: row; gap: 7px; height: 44px; padding: 6px; border-radius: 12px;
   }
@@ -498,6 +512,14 @@ body.quiz-workspace .controls .quiz-tools #explanation-btn {
   body.quiz-workspace .quiz-voice-slot #quiz-audio-explanation { grid-template-columns: 36px minmax(24px, 1fr) 32px; }
 }
 @media (max-width: 767px) {
+  /* With a voice player above, the second row follows the same order as the compact bar. */
+  body.quiz-workspace .controls, body.quiz-workspace.is-admin-quiz .controls {
+    grid-template-columns: 36px repeat(2, 40px) repeat(2, minmax(44px, 1fr)) 36px;
+  }
+  body.quiz-workspace .controls #quiz-italian-audio { grid-column: 2; }
+  body.quiz-workspace .controls #bangla-audio-btn { grid-column: 3; }
+  body.quiz-workspace .controls .answer-wrapper[data-answer-value="1"] { grid-column: 4; }
+  body.quiz-workspace .controls .answer-wrapper[data-answer-value="0"] { grid-column: 5; }
   /* A single explanation shortcut fits inline with the other buttons. */
   body.quiz-workspace .controls:not(:has(
     #quiz-audio-explanation-btn:not(.hidden), #quiz-audio-explanation:not(.hidden),
@@ -528,4 +550,77 @@ body.quiz-workspace .controls .quiz-tools #explanation-btn {
   body.quiz-workspace .controls .quiz-tools #quiz-help-toggle svg { display: none; }
   body.quiz-workspace .controls .quiz-tools #quiz-help-toggle > span { display: inline; font-size: 15px; }
   body.quiz-workspace .controls .quiz-tools #quiz-help-toggle { min-width: 42px; }
+}
+
+/* Blur the light source beyond the viewport so there is no visible stroke.
+   The question stays sharp. Only the layer's opacity changes during playback. */
+#quiz-edge-glow {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--quiz-layer-dialog, 1000) + 1);
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  --reach: clamp(32px, 10vmin, 76px);
+  --hue: 0 206 103;
+  --light: 114 255 182;
+  --spill: 1 124 72;
+  --ambient: .56;
+}
+#quiz-edge-glow[data-tone="mint"] { --hue: 91 225 173; --light: 198 255 216; --spill: 42 134 99; }
+#quiz-edge-glow[data-tone="amber"] { --hue: 255 83 0; --light: 255 207 0; --spill: 166 32 0; }
+#quiz-edge-glow[data-tone="red"] { --hue: 235 47 58; --light: 255 118 90; --spill: 153 24 31; }
+#quiz-edge-glow[data-tone="perfect"] { --hue: 0 191 119; --light: 255 221 103; }
+#quiz-edge-glow:not([hidden]) {
+  background: radial-gradient(ellipse 104% 103% at 82% 17%,
+    rgb(var(--spill) / var(--ambient)),
+    rgb(var(--spill) / calc(var(--ambient) * .67)) 44%,
+    transparent 100%);
+  animation: quiz-edge-bloom 780ms ease-in-out;
+}
+/* Keep dark lettering dark and light lettering light beneath the glow. */
+body[data-theme="light"] #quiz-edge-glow { --ambient: .13; mix-blend-mode: multiply; }
+body[data-theme="dark"] #quiz-edge-glow { mix-blend-mode: lighten; }
+#quiz-edge-glow:not([hidden])::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--reach) * -.145);
+  border-radius: calc(var(--reach) * 1.65);
+  filter: blur(calc(var(--reach) * .10));
+  box-shadow:
+    inset 0 0 calc(var(--reach) * .32) calc(var(--reach) * .45) rgb(var(--hue)),
+    inset 0 0 calc(var(--reach) * .75) calc(var(--reach) * .68) rgb(var(--hue) / .92),
+    inset 0 0 calc(var(--reach) * 1.28) calc(var(--reach) * .90) rgb(var(--hue) / .44);
+}
+#quiz-edge-glow:not([hidden])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --pool: calc(var(--reach) * 1.24);
+  --shine: rgb(var(--light)), rgb(var(--light) / .82) 22%, rgb(var(--hue) / .65) 62%, transparent;
+  background:
+    radial-gradient(ellipse var(--pool) 16% at 0% 70%, var(--shine)),
+    radial-gradient(ellipse var(--pool) 16% at 100% 70%, var(--shine));
+}
+#quiz-edge-glow[data-kind="result"] {
+  --reach: clamp(35px, 11vmin, 86px);
+  animation-duration: 1900ms;
+}
+#quiz-edge-glow[data-tone="red"] { animation-name: quiz-edge-pulse; }
+@keyframes quiz-edge-bloom {
+  0%, 100% { opacity: 0; }
+  18% { opacity: 1; }
+  42% { opacity: .84; }
+}
+@keyframes quiz-edge-pulse {
+  0%, 100% { opacity: 0; }
+  15%, 57% { opacity: .94; }
+  36% { opacity: .26; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #quiz-edge-glow[data-tone]:not([hidden]) { animation: none; opacity: .46; }
+}
+@media (forced-colors: active) {
+  #quiz-edge-glow { display: none; }
 }

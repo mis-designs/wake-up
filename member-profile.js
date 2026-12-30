@@ -70,8 +70,9 @@
   }
 
   const root=document.documentElement;
-  // Two display choices per member on this device. No account data in the value.
+  // Quiz preferences per member on this device. No account data in the value.
   let preferenceKey = '', preferences = {};
+  const preferenceNames = ['animations','images','edgeGlow'];
   const enabled = name => preferences[name] !== false;
   window.MagicQuizPreferences = Object.freeze({enabled});
   function preferenceId(owner) {
@@ -86,7 +87,7 @@
     preferences = {};
     try {
       const saved = next && JSON.parse(localStorage.getItem(next));
-      if (saved) preferences = {animations:saved.animations !== false, images:saved.images !== false};
+      if (saved) for (const name of preferenceNames) preferences[name] = saved[name] !== false;
     } catch { /* Private storage may be unavailable. */ }
     applyPreferences();
   }
@@ -98,7 +99,7 @@
     window.dispatchEvent(new Event('magic-quiz-preferences'));
   }
   function togglePreference(name) {
-    if (!preferenceKey || !['animations','images'].includes(name)) return;
+    if (!preferenceKey || !preferenceNames.includes(name)) return;
     preferences[name] = !enabled(name);
     try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)); }
     catch { /* Keep this choice for the current page. */ }
@@ -198,6 +199,8 @@ svg{display:block;flex-shrink:0}
 .choices{background:#ffffffef;border:1px solid #dce8e4;border-radius:20px;box-shadow:0 6px 22px -12px #17424b2b;overflow:hidden}
 .choice{--tone:#007660;--light:#e2f6ef;--end:#11a27c;display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;padding:14px;position:relative}
 .choice[data-preference=images]{--tone:#7042af;--light:#f2ecfc;--end:#9862da}
+.choice[data-preference=edgeGlow]{--tone:#0957a6;--light:#e6f4ff;--end:#087c98}
+.choice[data-preference=edgeGlow][aria-checked=true] .symbol{box-shadow:inset 0 0 7px #37b9ff85,inset 0 0 1px 1px #58c4ff}
 .choice+.choice:before{content:"";position:absolute;inset:0 15px auto 64px;height:1px;background:var(--line)}
 .choice .symbol{display:grid;place-items:center;aspect-ratio:1;border-radius:13px;background:var(--light);color:var(--tone)}
 .choice .ico{width:24px;height:24px;stroke-width:1.9}
@@ -296,6 +299,7 @@ svg{display:block;flex-shrink:0}
   const icons={
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/>',
     runner:'<path d="M1.5 9H5M1 12.5h2.5M7 10l2.8-3.1 4.1.9 2.4 4 4.7-.7M14 8l-3.6 6 4.9 1.9 1.6 5M10.4 14l-2.8 4.5-5 .3"/><circle cx="16.3" cy="4" r="1.9"/>',
+    glow:'<rect x="5.5" y="2" width="13" height="20" rx="4"/><path d="M10.5 19h3M2 9v6m20-6v6M12 6c.4 3 1 4 3.5 5-2.5.7-3.1 1.7-3.5 4.5-.4-2.8-1-3.8-3.5-4.5C11 10 11.6 9 12 6Z" stroke-width="1.5"/>',
     picture:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-4 3 2 5-6 4 4"/>',
   "arrow": "<path d=\"M3 12h17m-7-7 7 7-7 7\"/>",
   "back": "<path d=\"M7.5 6 3 10.5 7.5 15M4 10.5h11.25q5 0 5 5.5v1.5\"/>",
@@ -335,6 +339,7 @@ svg{display:block;flex-shrink:0}
       '<div class="leftcount '+(days>0?'':'phrase')+'" lang="'+(unlimited&&admin?'it':'bn')+'">'+title+'</div><div class="until" lang="bn">'+detail+'</div></div></div>'+
       '<div class="profile-actions">'+action+'<div class="choices" role="group" aria-label="Preferenze quiz">'+
       choice('animations','runner','Animazioni quiz','কুইজের অ্যানিমেশন')+
+      choice('edgeGlow','glow','Edge Glow e suoni','স্ক্রিনের ধারে আলো ও শব্দ')+
       choice('images','picture','Evidenzia parole con immagini','ছবিযুক্ত শব্দ রঙিন দেখান')+
       '</div>'+install+(motion()?'<button class="motion"></button>':'')+'</div></div>'+
       '<footer class="profile-footer"><button type="button" class="logout" lang="en">'+icon('logout')+'Log out</button>'+foot+'</footer></div></main>';

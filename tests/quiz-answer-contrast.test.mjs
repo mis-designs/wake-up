@@ -32,6 +32,17 @@ test("the live buttons use the same V and F as the study list with accessible te
   assert.match(live, /html:not\(\.quiz-english-mode\) \.quiz-verdict:not\(\[hidden\]\) \+ \.answer-label\s*\{\s*display: none;/);
 });
 
+test("live V and F sit together after translation, before Next, and share a neutral filter in both themes", () => {
+  const dock = page.split('<footer class="controls"')[1].split('</footer>')[0];
+  const buttons = [...dock.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(buttons.slice(0, 3), ['prev-btn', 'quiz-italian-audio', 'bangla-audio-btn']);
+  assert.deepEqual(buttons.slice(-4), ['quiz-help-toggle', 'vero', 'falso', 'next-btn']);
+  assert.match(live, /:is\(#vero,#falso\) \.quiz-verdict\s*\{[^}]*filter: var\(--answer-filter\)/u);
+  assert.equal((live.match(/--answer-filter: brightness\(0\) invert\(\d+%\)/g) || []).length, 2);
+  assert.match(live, /\.answer-wrapper\[data-answer-value="1"\] \{ grid-column: 4;/);
+  assert.match(live, /\.answer-wrapper\[data-answer-value="0"\] \{ grid-column: 5;/);
+});
+
 test("the worker caches the active answer styles with the same URLs as the quiz", () => {
   for (const name of ["mystyle.css", "quiz-live.css"]) {
     const url = page.match(/href="[^"]+\.css\?v=[^"]+"/g).find(link => link.startsWith(`href="${name}?`)).split('"')[1];

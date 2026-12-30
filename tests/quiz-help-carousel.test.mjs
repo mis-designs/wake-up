@@ -50,8 +50,7 @@ test("the correct-answer marker is private to signed Admin quiz sessions", () =>
   assert.match(quizStyles, /\.admin-correct-dot-slot\s*\{\s*display:\s*none;/u);
   assert.match(quizStyles, /\.is-admin-quiz \.controls \.admin-correct-dot-slot\.is-visible\s*\{[^}]*top: calc\(100% \+ 4px\);[^}]*display: block;/u);
   assert.match(quizStyles, /\.controls \.admin-correct-dot\s*\{[^}]*min-width:\s*0;[^}]*min-height:\s*0;[^}]*width:\s*4px;[^}]*height:\s*4px;/u);
-  assert.match(quizStyles, /\.admin-correct-dot--true\s*\{[\s\S]*?background:\s*#22c55e;/u);
-  assert.match(quizStyles, /\.admin-correct-dot--false\s*\{[\s\S]*?background:\s*#ef4444;/u);
+  assert.match(quizStyles, /\.is-admin-quiz \.controls \.admin-correct-dot\s*\{[^}]*background:\s*var\(--answer-ink\);/u);
 });
 
 test("the bilingual card and Admin marker ship through fresh PWA assets", () => {

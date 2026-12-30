@@ -14,7 +14,7 @@ test("the passed-result video plays once with audio and settles on a static imag
   assert.match(script, /modalResultVideo\.onended = !shouldLoop && endIconSrc[\s\S]*?setModalIcon\(endIconSrc, fallbackText\);/u);
   assert.match(
     script,
-    /setModalVideo\([\s\S]*?isPassed \? RESULT_VIDEO_SOURCES\.pass : RESULT_VIDEO_SOURCES\.fail,[\s\S]*?muted:\s*!isPassed,[\s\S]*?loop:\s*!isPassed,[\s\S]*?endIconSrc:\s*isPassed \? "icons\/superato\.png" : ""/u
+    /setModalVideo\([\s\S]*?isPassed \? RESULT_VIDEO_SOURCES\.pass : RESULT_VIDEO_SOURCES\.fail,[\s\S]*?muted:\s*!isPassed \|\| !window\.QuizWorkspace\.edgeGlow\.enabled\(\),[\s\S]*?loop:\s*!isPassed,[\s\S]*?endIconSrc:\s*isPassed \? "icons\/superato\.png" : ""/u
   );
   assert.match(script, /function setModalIcon[\s\S]*?modalIconShell\.onclick = null;[\s\S]*?removeAttribute\("role"\)/u);
 });

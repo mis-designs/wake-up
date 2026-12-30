@@ -65,6 +65,9 @@ test('switches are independent, per device and member, and default on',()=>{
     {localStorage,window,Event,surface:{querySelectorAll:()=>[]},root:{toggleAttribute:(attr,v)=>attributes.set(attr,v)}});
   const a='member-a/device-1';
   sync(a);
+  assert.ok(enabled('edgeGlow'));
+  toggle('edgeGlow');
+  assert.equal(enabled('edgeGlow'),false);
   assert.ok(enabled('animations') && enabled('images'));
   toggle('images');
   assert.ok(enabled('animations') && !enabled('images'));
@@ -73,16 +76,21 @@ test('switches are independent, per device and member, and default on',()=>{
   assert.equal(stored.size,1);
   assert.ok(!JSON.stringify([...stored]).includes(a));
   for (const other of ['member-b/device-1','member-a/device-2','']) {
-    sync(other);assert.ok(enabled('animations') && enabled('images'));
+    sync(other);assert.ok(enabled('animations') && enabled('images') && enabled('edgeGlow'));
   }
-  sync(a);assert.ok(!enabled('animations') && !enabled('images'));
+  sync(a);assert.ok(!enabled('animations') && !enabled('images') && !enabled('edgeGlow'));
+  toggle('edgeGlow');
+  assert.ok(!enabled('animations') && !enabled('images') && enabled('edgeGlow'));
+  const [key]=stored.keys();
+  stored.set(key,JSON.stringify({images:false,animations:true}));
+  sync(a,true);assert.ok(enabled('edgeGlow') && enabled('animations') && !enabled('images'));
   assert.ok(events.every(e=>e==='magic-quiz-preferences'));
   stored.clear();sync(a,true);assert.ok(enabled('animations') && enabled('images'));
   localStorage.setItem=()=>{throw Error('blocked');};
   toggle('animations');assert.equal(enabled('animations'),false);
 });
 test('Member-only activation and versioned files on all four entry points',()=>{
-  const src='/member-profile.js?v=4-install';
+  const src='/member-profile.js?v=5-edge-glow';
   for(const file of ['quiz.html','quizbank.html','study-quiz.html','index.html','service-worker.js']){
     assert.equal(read(file).split(src).length,2);
   }

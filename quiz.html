@@ -252,7 +252,7 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="/quiz-video.css?v=9-film" media="print" onload="this.media='all'" data-mb-css="base">
 <link rel="stylesheet" href="figure-video-player.css?v=7-film" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/tmm-controls.css?v=1" media="print" onload="this.media='all'"><script defer src="/tmm-controls.js?v=1"></script>
-    <link rel="stylesheet" href="quiz-live.css?v=12-allbooks-fit" media="print" onload="this.media='all'" data-mb-css="base">
+    <link rel="stylesheet" href="quiz-live.css?v=15-edge-glow" media="print" onload="this.media='all'" data-mb-css="base">
 
 </head>
 
@@ -388,13 +388,6 @@ return { mounted, done, problem, show };
             <button id="prev-btn" onclick="prev()" aria-label="Indietro" data-i18n-aria="previous">
                 <img src="icons/back.png" alt="">
             </button>
-            <div class="answer-wrapper notranslate" data-answer-value="1">
-                <button id="vero" aria-pressed="false" onclick="answer(1)" aria-label="Vero">
-                    <img class="quiz-verdict" src="/icons/topic-vero.webp" alt="" hidden onload="this.hidden=false">
-                    <span class="answer-label" data-i18n="true">Vero</span>
-                </button>
-                <div class="admin-correct-dot-slot"></div>
-            </div>
         <div class="audio-controls">
             <button id="quiz-italian-audio" class="audio-btn" onclick="speakItalian()" aria-label="Ascolta in italiano" data-i18n-aria="listen_italian">
                 <img src="icons/italian.png" alt=""><span>Italiano</span>
@@ -454,6 +447,13 @@ return { mounted, done, problem, show };
             </button>
             </div>
         </div>
+            </div>
+            <div class="answer-wrapper notranslate" data-answer-value="1">
+                <button id="vero" aria-pressed="false" onclick="answer(1)" aria-label="Vero">
+                    <img class="quiz-verdict" src="/icons/topic-vero.webp" alt="" hidden onload="this.hidden=false">
+                    <span class="answer-label" data-i18n="true">Vero</span>
+                </button>
+                <div class="admin-correct-dot-slot"></div>
             </div>
             <div class="answer-wrapper" data-answer-value="0">
                 <button id="falso" aria-pressed="false" onclick="answer(0)" aria-label="Falso">
@@ -601,6 +601,7 @@ return { mounted, done, problem, show };
         </div>
     </div>
 
+    <div id="quiz-edge-glow" aria-hidden="true" hidden></div>
     <div id="loading-overlay" class="loading-overlay hidden" aria-hidden="true">
         <div class="loading-card magic-loading-indicator magic-loading-indicator--page" role="status" aria-live="polite">
             <div class="quiz-loading-figure magic-loading-indicator__media" aria-hidden="true">
@@ -639,9 +640,9 @@ return { mounted, done, problem, show };
   <script src="/quiz-video.js?v=26-jumps&lite=1"></script>
     <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
     <script src="/quiz-english.js?v=1&voice=2"></script>
-    <script src="/member-profile.js?v=4-install"></script>
-    <script src="quiz-workspace.js?v=9-answer-marks"></script>
-    <script src="quiz.js?v=20261219-admin-dot&amp;index=1&local=1&paint=2&layout=2&review=1&included=1&fit=1&lookup=1&series=1&letters=2&moments=5&lite=1&voice=2"></script>
+    <script src="/member-profile.js?v=5-edge-glow"></script>
+    <script src="quiz-workspace.js?v=10-edge-glow"></script>
+    <script src="quiz.js?v=20261219-admin-dot&amp;index=1&local=1&paint=2&layout=2&review=1&included=1&fit=2&edge=1&lookup=1&series=1&letters=2&moments=5&lite=1&voice=2"></script>
     <script src="quiz-word-labels.js?v=1"></script>
     <script src="quiz-illustrations.js?v=1"></script>
     <script src="quiz-help.js?v=20261219-words&reading=2"></script>
