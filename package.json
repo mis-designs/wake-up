@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:compact-media": "node scripts/build-compact-animations.mjs && node scripts/build-result-clips.mjs",
     "build:home-animations": "node scripts/build-home-animation-assets.mjs",
     "build:video-card": "node scripts/build-video-card-asset.mjs",
     "build:css": "tailwindcss -i ./src/daisyui.css -o ./assets/daisyui.css --minify",

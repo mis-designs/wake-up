@@ -236,15 +236,15 @@ return { mounted, done, problem, show };
   <link rel="stylesheet" href="/assets/fonts/magicbook-bangla-fonts.css?v=1-adorsho" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="/assets/fonts/magicbook-latin-fonts.css?v=1" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="/study-quiz.css?v=30-trucchi" media="print" onload="this.media='all'" data-mb-css="base">
-  <link rel="stylesheet" href="/loading-ui.css?v=4-context&paint=1" media="print" onload="this.media='all'" data-mb-css="base">
+  <link rel="stylesheet" href="/loading-ui.css?v=4-context&paint=1&lite=1" media="print" onload="this.media='all'" data-mb-css="base">
   <link rel="stylesheet" href="/audio-player-ui.css?v=10-web-quiz-slim" media="print" onload="this.media='all'" data-mb-css="questions">
   <link rel="stylesheet" href="/quizbank-home.css?v=5-mobile-caption" media="print" onload="this.media='all'" data-mb-css="base">
   <link rel="stylesheet" href="/quizbank.css?v=13-language-actions" media="print" onload="this.media='all'" data-mb-css="base">
   <link rel="stylesheet" href="figure-detail.css?v=5-video" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="/quiz-audio-recorder.css?v=2-add-voice" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="/offline-notice.css?v=1.0.0" media="print" onload="this.media='all'">
-  <script src="/loading-ui.js?v=2-context&paint=1" defer></script>
-  <script src="/offline-notice.js?v=1.1.0" defer></script>
+  <script src="/loading-ui.js?v=2-context&paint=1&lite=1" defer></script>
+  <script src="/offline-notice.js?v=1.1.0&lite=1" defer></script>
   <link rel="stylesheet" href="/quiz-theory.css?v=2-white-sticker" media="print" onload="this.media='all'" data-mb-css="questions">
   <link rel="stylesheet" href="/quiz-video.css?v=9-film" media="print" onload="this.media='all'" data-mb-css="questions">
 <link rel="stylesheet" href="figure-video-player.css?v=7-film" media="print" onload="this.media='all'">
@@ -286,7 +286,7 @@ return { mounted, done, problem, show };
     <section id="study-reader" class="hidden" aria-labelledby="study-reader-title">
       <div class="study-reader-toolbar">
         <div><span id="study-reader-kicker" hidden></span><h2 id="study-reader-title" tabindex="-1">Preparati alla prossima prova.</h2><p id="study-question-count" aria-live="polite"></p></div>
-        <a id="quizbank-start-quiz" class="quizbank-start-quiz" href="/quizbank"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/icons/do_quiz.svg"><img src="/icons/mix_quiz.gif" alt="" width="38" height="38" loading="lazy"></picture><span>Fai il quiz su questa scheda</span></a>
+        <a id="quizbank-start-quiz" class="quizbank-start-quiz" href="/quizbank"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/icons/do_quiz.svg"><img src="/icons/compact-v1/mix_quiz.webp" alt="" width="38" height="38" loading="lazy"></picture><span>Fai il quiz su questa scheda</span></a>
       </div>
       <form id="quizbank-search-form" class="study-search quizbank-sheet-search" role="search" novalidate>
         <svg class="quizbank-search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16.25 16.25 4.75 4.75" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -302,7 +302,7 @@ return { mounted, done, problem, show };
       </nav>
     </section>
     <section id="study-loading" class="study-loading" role="status" aria-live="polite" aria-busy="true">
-      <div class="magic-loading-indicator magic-loading-indicator--page"><span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt=""></span><strong class="magic-loading-indicator__label">Apro QuizBank…</strong></div>
+      <div class="magic-loading-indicator magic-loading-indicator--page"><span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="/icons/compact-v1/loading_headlight.webp" alt=""></span><strong class="magic-loading-indicator__label">Apro QuizBank…</strong></div>
     </section>
     <section id="quizbank-login" class="study-error hidden">
       <h2>QuizBank è incluso in Magic Book</h2>
@@ -359,11 +359,11 @@ return { mounted, done, problem, show };
   <script src="/quiz-theory.js?v=1-protected&media=2"></script>
   <script defer src="/quiz-video-optimizer.js?v=4-episodes"></script>
   <script defer src="/quiz-video-thumbnail.js?v=1"></script>
-  <script src="/quiz-video.js?v=26-jumps"></script>
+  <script src="/quiz-video.js?v=26-jumps&lite=1"></script>
   <script src="/study-chapter-art.js?v=1"></script>
   <link rel="stylesheet" href="/quiz-english.css?v=1" media="print" onload="this.media='all'" data-mb-css="base">
   <script src="/quiz-english.js?v=1"></script>
-  <script src="/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&words=3&check=1&series=1&letters=2&moments=5"></script>
+  <script src="/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&words=3&check=1&series=1&letters=2&moments=5&lite=1"></script>
 <script defer src="/member-profile.js?v=4-install"></script>
 </body>
 </html>

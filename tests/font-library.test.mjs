@@ -29,8 +29,8 @@ test("the Admin exposes a clean, static Bengali font library route", () => {
   assert.doesNotMatch(page, /banglawebfonts\.pages\.dev/u);
   const scripts = [...page.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/gu)].map(match => match[1]);
   assert.deepEqual(scripts, [
-    "/loading-ui.js?v=2-context&paint=1",
-    "/offline-notice.js?v=1.1.0",
+    "/loading-ui.js?v=2-context&paint=1&lite=1",
+    "/offline-notice.js?v=1.1.0&lite=1",
     "/android-webview-mode.js?v=7-native-only"
   ]);
   // External scripts are pinned above. The only inline code is the same

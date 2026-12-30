@@ -73,7 +73,7 @@
       caption.querySelector("h2").textContent = title;
       caption.querySelector("p").textContent = photo.bangla || "";
       counter.textContent = (index + 1) + " / " + photos.length;
-      stage.innerHTML = '<div class="magic-loading-indicator magic-loading-indicator--panel" role="status" aria-label="Caricamento immagine"><span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt=""></span></div>';
+      stage.innerHTML = '<div class="magic-loading-indicator magic-loading-indicator--panel" role="status" aria-label="Caricamento immagine"><span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="/icons/compact-v1/loading_headlight.webp" alt=""></span></div>';
       try {
         let url = cache.get(photo.id);
         if (!url) {

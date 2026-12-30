@@ -8,9 +8,9 @@ const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.u
 
 const iconSources = [
   "icons/study_quiz.png",
-  "icons/mix_quiz.gif",
-  "icons/quiz_capitolo.gif",
-  "icons/multi_quiz.gif"
+  "icons/compact-v1/mix_quiz.webp",
+  "icons/compact-v1/quiz_capitolo.webp",
+  "icons/compact-v1/multi_quiz.webp"
 ];
 
 test("quiz mode cards use the supplied image assets instead of emoji", () => {
@@ -31,5 +31,5 @@ test("supplied quiz mode artwork keeps its original colors and loads on demand",
     assert.match(index, new RegExp(`src="${source.replace(".", "\\.")}" alt="" loading="lazy"`));
     assert.doesNotMatch(serviceWorker, new RegExp(`/${source.replace(".", "\\.")}`));
   });
-  assert.match(serviceWorker, /cache\.put\(request, copy\)/);
+  assert.match(serviceWorker, /cache\.put\(asset,\s*copy\)/);
 });

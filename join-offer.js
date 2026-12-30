@@ -61,11 +61,11 @@ export function embed(host) {
     status.className = 'offer-loading';
     status.setAttribute('role', 'status');
     status.tabIndex = -1;
-    status.innerHTML = '<span class="magic-loading-indicator magic-loading-indicator--panel"><span class="magic-loading-indicator__media"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt=""></span><span>লোড হচ্ছে…</span></span>';
+    status.innerHTML = '<span class="magic-loading-indicator magic-loading-indicator--panel"><span class="magic-loading-indicator__media"><img class="magic-loading-indicator__image" src="/icons/compact-v1/loading_headlight.webp" alt=""></span><span>লোড হচ্ছে…</span></span>';
     const image = status.querySelector('img');
     image.addEventListener('error', () => {
       if (image.dataset.backup) image.hidden = true;
-      else { image.dataset.backup = 'true'; image.src = '/icons/loading_backup.gif'; }
+      else { image.dataset.backup = 'true'; image.src = '/icons/compact-v1/loading_backup.webp'; }
     });
     let active = true;
     const stop = () => {

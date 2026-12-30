@@ -21,7 +21,7 @@ const glyphs={
 const labels = {all:'Tutti',sign:'Cartelli',photo:'Argomenti',book:'Teoria'};
 const allChapters = {id:'',title:'Tutti i capitoli',bn:'সব অধ্যায়'};
 const cover = id => /^([1-9]|1\d|2[0-5])$/.test(id) ? '/assets/video-class/study-chapters/chapter-'+id.padStart(2,'0')+'.webp' : '';
-const loader = '<span class="magic-loading-indicator magic-loading-indicator--panel"><span class="magic-loading-indicator__media"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt="Caricamento video"></span></span>';
+const loader = '<span class="magic-loading-indicator magic-loading-indicator--panel"><span class="magic-loading-indicator__media"><img class="magic-loading-indicator__image" src="/icons/compact-v1/loading_headlight.webp" alt="Caricamento video"></span></span>';
 let active, cache;
 function node(tag, className, text) {
   const part = document.createElement(tag);

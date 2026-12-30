@@ -88,6 +88,22 @@ test("warm versioned files avoid network calls without changing bytes", async ()
   assert.equal(h.requests.length, 1);
 });
 
+test("the three shared animations load on demand and a warm navigation does not download them again", async () => {
+  const h = harness();
+  await h.lifecycle("install");
+  assert.ok(!h.requests.some(path => path.includes("/icons/compact-v1/")));
+  const start = h.requests.length;
+  for (const name of ["loading_headlight","loading_backup","no-internet"]) {
+    const url = "/icons/compact-v1/" + name + ".webp";
+    assert.ok(h.versioned.includes(url));
+    for (let i=0; i<10; i++) assert.equal((await h.dispatch(url)).status,200);
+  }
+  assert.equal(h.requests.length - start, 3);
+  assert.equal(await h.dispatch("/icons/compact-v1/unknown.webp"), undefined);
+  assert.equal(await h.dispatch("/icons/compact-v1/loading_headlight.webp",
+    {headers:new Headers({Authorization:"Bearer test"})}), undefined);
+});
+
 test("new versions, explicit reloads and unversioned assets still use the network", async () => {
   const h = harness();
   const asset = h.versioned.find(url => url.startsWith("/learning-sync.js?"));

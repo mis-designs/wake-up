@@ -254,7 +254,7 @@ export function createVideoClass({ root, request, identity, navigate, toast, hea
     count = restore ? scrollPositions.get(currentUrl)?.count || PAGE_SIZE : PAGE_SIZE;
     header('Video Class', ''); document.title = 'MagicBook | Video Class';
     if (!guardIdentity()) return;
-    if (!catalog) root.replaceChildren(node('div', { class: 'vc-loading magic-loading-indicator magic-loading-indicator--panel', role: 'status', 'aria-busy': 'true' }, node('span', { class: 'magic-loading-indicator__media', 'aria-hidden': 'true' }, node('img', { class: 'magic-loading-indicator__image', src: '/icons/loading_headlight.gif', alt: '', width: 88, height: 88 })), node('p', { class: 'magic-loading-indicator__label' }, 'Apro le lezioni…')));
+    if (!catalog) root.replaceChildren(node('div', { class: 'vc-loading magic-loading-indicator magic-loading-indicator--panel', role: 'status', 'aria-busy': 'true' }, node('span', { class: 'magic-loading-indicator__media', 'aria-hidden': 'true' }, node('img', { class: 'magic-loading-indicator__image', src: '/icons/compact-v1/loading_headlight.webp', alt: '', width: 88, height: 88 })), node('p', { class: 'magic-loading-indicator__label' }, 'Apro le lezioni…')));
     try {
       const loadedCatalog = await data.read();
       if (!active || own !== version || !guardIdentity()) return;

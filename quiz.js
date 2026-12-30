@@ -22,8 +22,8 @@ const TRIAL_MODE = (window.MagicRoutes?.current() || window.location).pathname.r
 const TRIAL_HOME_ROUTE = "/?trialOffer=1";
 const TRIAL_ALLOWED_CHAPTERS = new Set(["1", "3"]);
 const RESULT_VIDEO_SOURCES = {
-  pass: "assets/videos/pial_vhai%20applauso.mp4",
-  fail: "assets/videos/delusione.mp4"
+  pass: "assets/videos/results-v1/pass.mp4",
+  fail: "assets/videos/results-v1/fail.mp4"
 };
 const PASSING_SCORE_RATIO = 0.9;
 
@@ -238,7 +238,7 @@ function stopQuizLoadingFigures() {}
 
 function startQuizLoadingFigures() {
   const img = document.getElementById("quiz-loading-figure-img");
-  if (img) img.src = "icons/loading_headlight.gif";
+  if (img) img.src = "icons/compact-v1/loading_headlight.webp";
 }
 
 function buildExplanationImageUrl(figure, value, ext) {
@@ -535,6 +535,7 @@ function buildQuizApiUrl(action, params = {}) {
     query.set("draw", createQuizDrawId());
     window.MagicQuizEnglish?.ask(query);
     query.set("mediaIndex", "1");
+    if (!QUIZBANK_MODE) query.set("audioIndex", "1");
   }
 
   Object.entries(params).forEach(([key, value]) => {
@@ -1456,7 +1457,7 @@ function updateSharedAudioAvailability(question) {
   setSharedAudioVisualState("loading");
   const cacheKey = sharedAudioAvailabilityKey(question);
   const cached = sharedAudioAvailabilityCache.get(cacheKey);
-  if (cached) {
+  if (cached && (!cached.sheetExpiresAt || cached.sheetExpiresAt > Date.now())) {
     applySharedAudioAvailability(cached, question, requestId);
     return;
   }
@@ -2550,12 +2551,13 @@ async function loadQuiz() {
     quiz = data.quiz;
     if (!TRIAL_MODE) window.MagicQuizEnglish?.bind(quiz);
     if (!TRIAL_MODE) window.MagicQuizVideo?.applySheetIndex?.(quiz, data.missingVideos);
-    if (QUIZBANK_MODE && data.audioIndex) {
+    if (!TRIAL_MODE && data.audioIndex) {
       sharedAudioAvailabilityCache.clear();
       for (const question of quiz) {
         const status = data.audioIndex[question.id];
         if (typeof status?.available === "boolean" && !(isAdmin && status.available)) {
-          sharedAudioAvailabilityCache.set(sharedAudioAvailabilityKey(question), status);
+          sharedAudioAvailabilityCache.set(sharedAudioAvailabilityKey(question), QUIZBANK_MODE
+            ? status : { ...status, sheetExpiresAt: Date.now() + 5 * 60_000 });
         }
       }
     }
@@ -3225,7 +3227,7 @@ function renderReviewTranslationLoading(panel) {
   media.setAttribute("aria-hidden", "true");
   const image = document.createElement("img");
   image.className = "magic-loading-indicator__image";
-  image.src = "icons/loading_headlight.gif";
+  image.src = "icons/compact-v1/loading_headlight.webp";
   image.alt = "";
   const label = document.createElement("span");
   label.className = "magic-loading-indicator__label";

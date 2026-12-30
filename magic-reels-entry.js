@@ -63,7 +63,7 @@
     const label = button.querySelector('strong');
     label.textContent = 'Apertura…';
     try {
-      [viewer] = await Promise.all([import('/magic-reels.mjs?v=1'), styles()]);
+      [viewer] = await Promise.all([import('/magic-reels.mjs?v=1&lite=1'), styles()]);
       if (owner !== id || principal() !== id || !button.getClientRects().length || document.hidden) return;
       viewer.open(button,id,principal);
       label.textContent = 'Magic Reels';

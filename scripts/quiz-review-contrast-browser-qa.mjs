@@ -61,14 +61,20 @@ try {
       isMobile: true, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" });
     page.setDefaultTimeout(8000);
     const quiz = [1, 2, 3].map(id => ({ id, question: "Domanda di prova " + id }));
-    let submissions = 0;
+    let submissions = 0, draws = 0, audioChecks = 0, indexed = false;
+    const audioIndex = Object.fromEntries(quiz.map(q => [q.id, { available: false }]));
     await page.route("**/*", route => {
       const request = route.request();
       const url = new URL(request.url());
       if (url.hostname !== "quiz.local") return route.abort();
       if (url.pathname.startsWith("/api/")) {
-        const action = url.searchParams.get("action");
-        if (action === "getQuiz") return route.fulfill({ json: { quiz, quizSessionToken: "fixture" } });
+        const action = url.searchParams.get("action") || (request.method() === "POST" && request.postDataJSON()?.action);
+        if (action === "getQuizAudioStatus") audioChecks++;
+        if (action === "getQuiz") {
+          draws++;
+          indexed = url.searchParams.get("audioIndex") === "1";
+          return route.fulfill({ json: { quiz, audioIndex, quizSessionToken: "fixture" } });
+        }
         if (action === "checkQuiz") {
           submissions++;
           const results = request.postDataJSON().answers.map(({ id, answer }) => ({ id, correct: answer === 1 }));
@@ -92,6 +98,12 @@ try {
     await page.goto("https://quiz.local/quiz");
     await page.locator("#theme-" + theme + "-btn").click();
     await page.locator("#mode-final-btn").click();
+    await page.getByText("Domanda di prova 1", {exact:false}).first().waitFor();
+    // Hold the first question past the 350ms debounce for the individual check.
+    await page.waitForTimeout(500);
+    assert.equal(draws, 1);
+    assert.equal(indexed, true);
+    assert.equal(audioChecks, 0);
     for (const button of ["#vero", pass ? "#vero" : "#falso", pass ? "#vero" : null]) {
       if (button) await page.locator(button).click();
       await page.locator("#next-btn").press("Enter");
@@ -114,6 +126,7 @@ try {
         "answer", scores[".modal-review-answer"].toFixed(2), "minimum", Math.min(...Object.values(scores)).toFixed(2));
     }
     assert.equal(submissions, 1);
+    assert.equal(audioChecks, 0);
     await page.close();
   }
 } finally {

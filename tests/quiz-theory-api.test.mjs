@@ -92,6 +92,13 @@ test("theory audio reads exact server Italian once and word-chunked Bengali, nev
     const result = await call(magic, body("getQuizTheoryAudio", { language, text: "ATTACKER", correct: !row.correct }));
     assert.equal(result.statusCode, 200); assert.equal(result.body.language, language);
     assert.equal(result.body.clips.length, f.gas.length);
+    assert.equal(result.body.audio, undefined, "audio bytes must travel once per clip");
+    const calls = f.gas.length;
+    const replay = await call(magic, body("getQuizTheoryAudio", { language }));
+    assert.deepEqual(replay.body, result.body);
+    assert.equal(f.gas.length, calls, "a second authorized listen reuses the canonical speech");
+    assert.equal((await call(magic, body("getQuizTheoryAudio", { language }), {session:"invalid"})).statusCode, 401);
+    assert.equal(f.gas.length, calls);
     assert.ok(f.gas.length >= 1 && f.gas.length <= 3);
     assert.equal(f.gas.map(url => url.searchParams.get("text")).join(" "), records[0].explanation[language].trim().replace(/\s+/g, " "));
     for (const url of f.gas) {
@@ -128,12 +135,18 @@ test("closing a fully-read POST response stops remaining speech chunks and detac
 });
 test("failed or malformed upstream audio does not become successful content or retry", async t => {
   let requests = 0;
+  // Use previously unheard speech, independent of the successful replay above.
+  const other = localRows.find(item => item.question === records[1].question_it);
+  const audio = body("getQuizTheoryAudio", { language: "it", questionId: String(other.id),
+    question: other.question, figure: String(other.figure ?? "") });
   t.mock.method(globalThis, "fetch", async url => {
     assert.equal(new URL(url).hostname, "tts.invalid"); requests++;
     return Response.json({ error: "provider_unavailable", audio: "<html>not audio</html>" });
   });
-  assert.equal((await call(magic, body("getQuizTheoryAudio", { language: "bn" }))).statusCode, 503);
+  assert.equal((await call(magic, audio)).statusCode, 503);
   assert.equal(requests, 1);
+  assert.equal((await call(magic, audio)).statusCode, 503);
+  assert.equal(requests, 2, "a manual retry must never reuse a failed response");
 });
 test("initial Magic and QuizBank practice responses do not acquire theory or answers", async t => {
   const f = fixture(t);

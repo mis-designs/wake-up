@@ -220,7 +220,7 @@ async function open(user, studio) {
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6 18 18M6 18 18 6"/></svg>
     </button>
     <div class="road-wait"><div class="magic-loading-indicator magic-loading-indicator--panel" role="status">
-      <span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" loading="lazy" src="/icons/loading_headlight.gif" alt="" width="88" height="88"></span>
+      <span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" loading="lazy" src="/icons/compact-v1/loading_headlight.webp" alt="" width="88" height="88"></span>
       <p class="magic-loading-indicator__label">Preparo la strada…</p>
     </div></div>
     ${studio ? `<header>${studioHeading}</header>` : `

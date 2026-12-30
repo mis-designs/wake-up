@@ -36,6 +36,57 @@ async function fixture(t, role = "user") {
   };
 }
 
+test("one optional sheet lookup replaces individual checks for missing recordings, no storage probes", async t => {
+  const request = await fixture(t);
+  const previous = neonConfig.fetchFunction;
+  t.after(() => { neonConfig.fetchFunction = previous; });
+  let queries = 0, heads = 0, fail = false, slow = false, aborted = false;
+  t.mock.method(S3Client.prototype, "send", async () => { heads++; throw Error("No archive sweep"); });
+  neonConfig.fetchFunction = async (_url, options) => {
+    queries++;
+    assert.match(JSON.parse(options.body).query, /ANY\(\$1::text\[\]\)/);
+    if (fail) throw Error("temporary");
+    if (slow) return new Promise((_, reject) => {
+      options.signal.addEventListener("abort", () => { aborted = true; reject(Error("cancelled")); });
+    });
+    return Response.json({ command: "SELECT", rowCount: 0, fields: [], rows: [] });
+  };
+  const options = { action: "getQuiz", chapters: "1", mediaIndex: "1", audioIndex: "1" };
+  const before = await request({ ...options, audioIndex: undefined }, "GET");
+  assert.equal(before.statusCode, 200);
+  assert.equal(before.body.audioIndex, undefined);
+  assert.equal(queries, 0);
+  const result = await request(options, "GET");
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.body.quiz.length, 30);
+  assert.equal(queries, 1);
+  for (const q of result.body.quiz) assert.deepEqual(result.body.audioIndex[q.id], {available: false});
+  assert.equal(Object.keys(result.body.audioIndex).length, result.body.quiz.length);
+  fail = true;
+  const fallback = await request(options, "GET");
+  assert.equal(fallback.statusCode, 200);
+  assert.equal(fallback.body.audioIndex, undefined);
+  fail = false; slow = true;
+  const timeout = await request(options, "GET");
+  assert.equal(timeout.statusCode, 200);
+  assert.equal(timeout.body.audioIndex, undefined);
+  assert.equal(aborted, true);
+  assert.equal(queries, 3);
+  assert.equal(heads, 0);
+});
+
+test("admin audio checks stay live and do not request the learner index", async t => {
+  const request = await fixture(t, "admin");
+  const previous = neonConfig.fetchFunction;
+  t.after(() => { neonConfig.fetchFunction = previous; });
+  let queries = 0;
+  neonConfig.fetchFunction = async () => { queries++; throw Error("unexpected lookup"); };
+  const response = await request({ action: "getQuiz", mediaIndex: "1", audioIndex: "1" }, "GET");
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.audioIndex, undefined);
+  assert.equal(queries, 0);
+});
+
 test("actual Neon SDK sends one parameterized array lookup and preserves audio priority", async t => {
   const request = await fixture(t);
   const row = quizAudioCatalog.rows.find(row => row.id === "cap1_q17");
@@ -68,6 +119,24 @@ test("actual Neon SDK sends one parameterized array lookup and preserves audio p
   assert.ok(new URL(playback.body.audioUrl).pathname.endsWith(`/${identity.quizKey}.webm`));
   assert.equal(playback.body.durationMs, 1200);
   assert.doesNotMatch(playback.headers["Cache-Control"] || "", /public|s-maxage/);
+
+  const sheet = {action:"getStudyQuiz", chapters:"1", mediaIndex:"1", audioIndex:"1"};
+  const cold = await request(sheet, "GET");
+  assert.equal(cold.statusCode, 200);
+  assert.equal(cold.body.audioIndex[row.id], undefined, "a database row alone cannot confirm the object");
+  let probes = 0;
+  t.mock.method(S3Client.prototype, "send", async command => {
+    assert.ok(command instanceof HeadObjectCommand);
+    probes++;
+    return { ContentLength: 900 };
+  });
+  const verified = await request({ ...body, action: "getQuizAudioStatus" });
+  assert.equal(verified.body.available, true);
+  const warm = await request(sheet, "GET");
+  assert.deepEqual(warm.body.audioIndex[row.id], {available:true, durationMs:1200});
+  assert.equal(probes, 1, "repeating a chapter does not repeat the storage check");
+  assert.equal(queries.length, 5, "one lookup per sheet and one explicit check for a cold object");
+  assert.doesNotMatch(JSON.stringify(warm.body.audioIndex), /audio_key|quizKey|https?:|\.webm/);
 });
 
 for (const role of ["user", "admin"]) {

@@ -230,7 +230,7 @@
     const controller = state.playback = new AbortController();
     const signal = AbortSignal.any([state.controller.signal,controller.signal]);
     const {video,binding} = state;
-    state.status.innerHTML = '<span class="magic-loading-indicator magic-loading-indicator--panel"><span class="magic-loading-indicator__media"><img class="magic-loading-indicator__image" src="/icons/loading_headlight.gif" alt="Caricamento video"></span></span>';
+    state.status.innerHTML = '<span class="magic-loading-indicator magic-loading-indicator--panel"><span class="magic-loading-indicator__media"><img class="magic-loading-indicator__image" src="/icons/compact-v1/loading_headlight.webp" alt="Caricamento video"></span></span>';
     function attach(media) {
       signal.throwIfAborted();
       const url = URL.createObjectURL(media);

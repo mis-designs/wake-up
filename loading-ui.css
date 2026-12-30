@@ -1,6 +1,6 @@
 :root {
-  /* Shared CSS-only controls are compact: use the legible circular GIF. */
-  --magic-loading-asset: url("/icons/loading_backup.gif");
+  /* Shared CSS-only controls are compact: use the legible circular animation. */
+  --magic-loading-asset: url("/icons/compact-v1/loading_backup.webp");
   --magic-loading-button-size: 22px;
   --magic-loading-inline-size: 36px;
   --magic-loading-panel-size: clamp(64px, 14vw, 88px);
@@ -196,7 +196,7 @@ button.magic-loading-control:is(.admin-secondary-btn,.admin-primary-btn,.admin-d
   }
 }
 
-/* Keep a quiet static mark if this size's GIF (and any eligible fallback) fails. */
+/* Keep a quiet static mark if this size's animation (and any eligible fallback) fails. */
 :is(.magic-loading-image, .magic-loading-indicator__image)[data-loading-unavailable] {
   box-sizing: border-box;
   border: 0;

@@ -44,6 +44,6 @@ test("the notice is responsive, motion-safe and cached for offline rendering", (
   assert.match(css, /forced-colors: active/u);
   assert.match(worker, /\/offline-notice\.css\?v=1\.0\.0/u);
   assert.match(worker, /\/offline-notice\.js\?v=1\.1\.0/u);
-  assert.match(worker, /\/icons\/no-internet\.gif/u);
-  assert.ok(existsSync(new URL("../icons/no-internet.gif", import.meta.url)));
+  assert.match(worker, /\/icons\/compact-v1\/no-internet\.webp/u);
+  assert.ok(existsSync(new URL("../icons/compact-v1/no-internet.webp", import.meta.url)));
 });

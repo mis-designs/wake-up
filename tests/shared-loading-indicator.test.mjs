@@ -29,7 +29,7 @@ test("the supplied headlight GIF and backup retain their original 640px media", 
     assert.equal(gif.readUInt16LE(6), 640);
     assert.equal(gif.readUInt16LE(8), 640);
   }
-  assert.match(loadingCss, /--magic-loading-asset: url\("\/icons\/loading_backup\.gif"\)/u);
+  assert.match(loadingCss, /--magic-loading-asset: url\("\/icons\/compact-v1\/loading_backup\.webp"\)/u);
   assert.match(loadingCss, /\.magic-loading-indicator--panel/u);
   assert.match(loadingCss, /\.magic-loading-control\.is-loading::after/u);
   assert.match(loadingCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?visibility: hidden/u);
@@ -41,25 +41,25 @@ test("every asynchronous application entry loads the shared indicator stylesheet
     assert.match(html, /loading-ui\.css\?v=4-context/u);
     assert.match(html, /loading-ui\.js\?v=2-context/u);
   }
-  assert.match(page, /login-submit-spinner[\s\S]*?icons\/loading_backup\.gif/u);
-  assert.match(page, /promo-access-submit[\s\S]*?icons\/loading_backup\.gif/u);
-  assert.match(studyPage, /study-loader[\s\S]*?icons\/loading_headlight\.gif/u);
+  assert.match(page, /login-submit-spinner[\s\S]*?icons\/compact-v1\/loading_backup\.webp/u);
+  assert.match(page, /promo-access-submit[\s\S]*?icons\/compact-v1\/loading_backup\.webp/u);
+  assert.match(studyPage, /study-loader[\s\S]*?icons\/compact-v1\/loading_headlight\.webp/u);
   assert.doesNotMatch(studyPage, /icons\/driving-license\.gif/u);
 });
 
 test("main, Admin, book, dictionary and learning operations expose truthful GIF loading states", () => {
   assert.match(script, /function setLoginButtonBusy[\s\S]*?aria-busy[\s\S]*?spinner\?\.classList\.toggle\("hidden", !isBusy\)/u);
-  assert.match(script, /renderAdminLoading[\s\S]*?magic-loading-indicator--panel[\s\S]*?icons\/loading_headlight\.gif/u);
-  assert.match(script, /admin-promo-spinner magic-loading-indicator__media[\s\S]*?icons\/loading_headlight\.gif/u);
-  assert.match(script, /viewer-loading magic-loading-indicator[\s\S]*?img\.src = "icons\/loading_headlight\.gif"/u);
+  assert.match(script, /renderAdminLoading[\s\S]*?magic-loading-indicator--panel[\s\S]*?icons\/compact-v1\/loading_headlight\.webp/u);
+  assert.match(script, /admin-promo-spinner magic-loading-indicator__media[\s\S]*?icons\/compact-v1\/loading_headlight\.webp/u);
+  assert.match(script, /viewer-loading magic-loading-indicator[\s\S]*?img\.src = "icons\/compact-v1\/loading_headlight\.webp"/u);
   assert.doesNotMatch(script, /VIEWER_LOADING_FIGURES/u);
-  assert.match(dictionary, /renderGateLoading[\s\S]*?icons\/loading_headlight\.gif/u);
-  assert.match(dictionary, /magicDictionaryList[\s\S]*?aria-busy[\s\S]*?icons\/loading_headlight\.gif/u);
-  assert.match(learning, /li-loading-copy magic-loading-indicator[\s\S]*?icons\/loading_headlight\.gif/u);
+  assert.match(dictionary, /renderGateLoading[\s\S]*?icons\/compact-v1\/loading_headlight\.webp/u);
+  assert.match(dictionary, /magicDictionaryList[\s\S]*?aria-busy[\s\S]*?icons\/compact-v1\/loading_headlight\.webp/u);
+  assert.match(learning, /li-loading-copy magic-loading-indicator[\s\S]*?icons\/compact-v1\/loading_headlight\.webp/u);
 });
 
 test("quiz, study and explanation operations reuse the same busy-control contract", () => {
-  assert.match(quizPage, /quiz-loading-figure[\s\S]*?icons\/loading_headlight\.gif/u);
+  assert.match(quizPage, /quiz-loading-figure[\s\S]*?icons\/compact-v1\/loading_headlight\.webp/u);
   assert.match(quizPage, /id="loading-text" class="sr-only"/u);
   assert.match(quizStyle, /\.loading-overlay\s*\{[\s\S]*?background:\s*#ffffff;/u);
   assert.match(quizStyle, /\.loading-card\s*\{\s*display:\s*contents;/u);
@@ -67,13 +67,13 @@ test("quiz, study and explanation operations reuse the same busy-control contrac
   assert.doesNotMatch(quizStyle, /#loading-text\s*\{[\s\S]*?font-weight/u);
   assert.doesNotMatch(quiz, /QUIZ_LOADING_FIGURES/u);
   assert.match(quiz, /"Risultato non disponibile"[\s\S]*?"Non siamo riusciti a controllare il risultato\. Verifica la connessione e riprova\."/u);
-  assert.match(quiz, /modal-review-translation-loading magic-loading-indicator[\s\S]*?icons\/loading_headlight\.gif/u);
+  assert.match(quiz, /modal-review-translation-loading magic-loading-indicator[\s\S]*?icons\/compact-v1\/loading_headlight\.webp/u);
   assert.match(quiz, /modal-review-audio-button magic-loading-control/u);
   assert.match(quizHelp, /button\.className = "keyword-word-button";\s*button\.classList\.add\("magic-loading-control"\)/u);
   assert.match(quizHelp, /magic-loading-inline-status", "is-loading/u);
   assert.match(study, /study-action magic-loading-control/u);
   assert.match(study, /study-explanation-player magic-loading-host/u);
-  assert.match(study, /Caricamento traduzione…[\s\S]*?icons\/loading_headlight\.gif|icons\/loading_headlight\.gif[\s\S]*?Caricamento traduzione…/u);
+  assert.match(study, /Caricamento traduzione…[\s\S]*?icons\/compact-v1\/loading_headlight\.webp|icons\/compact-v1\/loading_headlight\.webp[\s\S]*?Caricamento traduzione…/u);
   assert.match(audioAdmin, /audio-admin-help-status magic-loading-inline-status is-loading/u);
   assert.match(audioAdmin, /audio-admin-italian-listen magic-loading-control/u);
   assert.match(audioAdmin, /save\.classList\.toggle\("is-loading", item\.saving\)/u);
@@ -81,10 +81,10 @@ test("quiz, study and explanation operations reuse the same busy-control contrac
 });
 
 test("the shared loader and all changed consumers ship in one fresh PWA cache", () => {
-  assert.match(worker, /magicbook-pwa-v499-direct-install/u);
+  assert.match(worker, /magicbook-pwa-v500-compact-media/u);
   assert.match(worker, /loading-ui\.css\?v=4-context/u);
-  assert.match(worker, /icons\/loading_headlight\.gif/u);
-  assert.match(worker, /icons\/loading_backup\.gif/u);
+  assert.match(worker, /icons\/compact-v1\/loading_headlight\.webp/u);
+  assert.match(worker, /icons\/compact-v1\/loading_backup\.webp/u);
   assert.match(worker, /loading-ui\.js\?v=2-context/u);
   assert.match(worker, /style\.css\?v=78-reader-retry/u);
   assert.match(worker, /script\.js\?v=20261221-private/u);

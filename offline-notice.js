@@ -25,7 +25,7 @@
       <div class="magic-offline-backdrop" aria-hidden="true"></div>
       <section class="magic-offline-card" tabindex="-1">
         <div class="magic-offline-visual" aria-hidden="true">
-          <img src="/icons/no-internet.gif" alt="">
+          <img src="/icons/compact-v1/no-internet.webp" alt="">
         </div>
         <p class="magic-offline-kicker">Magic Book · Connessione</p>
         <h2 id="magicOfflineTitle">Sei offline</h2>

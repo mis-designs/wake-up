@@ -1,8 +1,8 @@
 /* One size/asset-fallback owner for web and installed Android loading feedback. */
 (() => {
   const root = document.documentElement;
-  const primary = '/icons/loading_headlight.gif';
-  const backup = '/icons/loading_backup.gif';
+  const primary = '/icons/compact-v1/loading_headlight.webp';
+  const backup = '/icons/compact-v1/loading_backup.webp';
   const blank = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
   const selector = 'img.magic-loading-indicator__image, img.magic-loading-image';
   const failed = new Set();
@@ -25,7 +25,7 @@
   function fail(source) {
     if (![primary,backup].includes(source) || failed.has(source)) return;
     failed.add(source);
-    // Losing the compact GIF must never disable a healthy large Headlight.
+    // Losing the compact animation must never disable a healthy large Headlight.
     root.dataset.loadingAsset = failed.has(primary) ? failed.has(backup) ? 'unavailable' : 'backup' : 'primary';
     root.dataset.loadingCompact = failed.has(backup) ? 'unavailable' : 'backup';
     visit(document);
@@ -49,7 +49,7 @@
   window.addEventListener('pageshow', () => { visit(document); observer.observe(root, { childList:true, subtree:true }); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => visit(document), { once:true });
   else visit(document);
-  // One check per existing public GIF, shared with browser/PWA asset caching.
+  // One check per existing public animation, shared with browser/PWA asset caching.
   // CSS background failures cannot emit image errors. No retries or task reads.
   for (const source of [primary,backup]) {
     const probe = new Image(); probe.fetchPriority = 'low'; probe.onerror = () => fail(source); probe.src = source;

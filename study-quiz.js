@@ -954,6 +954,7 @@
         if (window.MagicStudyTopic) query.set("layout", "reader");
       }
       if (!TRIAL_MODE) query.set("mediaIndex", "1");
+      if (!TRIAL_MODE && !QUIZBANK_MODE) query.set("audioIndex", "1");
       if (!TRIAL_MODE) window.MagicQuizEnglish?.ask(query);
       const data = await fetchStudyJson(`${API}?${query}`, {
         headers: authHeaders(),
@@ -969,8 +970,8 @@
       if (!TRIAL_MODE) window.MagicQuizEnglish?.bind(questions);
       quizBankContentNoticeShown = false;
       if (!TRIAL_MODE) window.MagicQuizVideo?.applySheetIndex?.(questions, data.missingVideos);
-      if (QUIZBANK_MODE) {
-        setQuizBankCapabilities(data);
+      if (QUIZBANK_MODE) setQuizBankCapabilities(data);
+      if (!TRIAL_MODE && data.audioIndex) {
         for (const question of questions) {
           const status = data.audioIndex?.[question.id];
           // Admins verify a registered object before offering recording/repair controls.
@@ -1721,7 +1722,7 @@
     section.setAttribute("aria-busy", "true");
     section.innerHTML = `
       <div class="magic-loading-indicator magic-loading-indicator--panel" role="status">
-        <span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="icons/loading_headlight.gif" alt=""></span>
+        <span class="magic-loading-indicator__media" aria-hidden="true"><img class="magic-loading-indicator__image" src="icons/compact-v1/loading_headlight.webp" alt=""></span>
         <span class="magic-loading-indicator__label">Caricamento traduzione…</span>
       </div>`;
     return section;
@@ -2785,7 +2786,7 @@
     try {
       if (!videoClass) {
         showPendingCards(root, 'Apro Video Class…');
-        videoClassModule ||= import('./video-class.js?v=11-trucchi-paths1&art=2e0d6787e201').catch(error => { videoClassModule = null; throw error; });
+        videoClassModule ||= import('./video-class.js?v=11-trucchi-paths1&art=2e0d6787e201&lite=1').catch(error => { videoClassModule = null; throw error; });
         const module = await videoClassModule;
         if (ownRequest !== loadRequestId || !videoView) return;
         videoClass = module.createVideoClass({ root, identity: studyVideoIdentity, toast: showToast,
@@ -3371,7 +3372,7 @@
     try {
       if (!figureStudy) {
         showPendingCards(root, 'Apro le figure…');
-        figureStudyModule ||= import('./figure-study.js?v=3-headlight-paths1').catch(error => { figureStudyModule = null; throw error; });
+        figureStudyModule ||= import('./figure-study.js?v=3-headlight-paths1&lite=1').catch(error => { figureStudyModule = null; throw error; });
         const module = await figureStudyModule;
         if (ownRequest !== loadRequestId || !figureView) return;
         figureStudy ||= module.createFigureStudy({ root,

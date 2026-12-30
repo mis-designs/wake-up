@@ -56,8 +56,69 @@ const quizVideo = require('../lib/quiz-video.cjs');
 const videoArchive = require('../lib/video-archive.cjs');
 const {englishRows} = require('../lib/quiz-english.cjs');
 const masterAdmin = require('../lib/master-admin.cjs');
-// Only an authenticated learner's issued rows can receive negative hints.
-// The shared folder lookup has its own deadline. Never hold a quiz for it.
+// One optional database query for the issued sheet. No media downloads or
+// per-question R2 probes. Unknown objects still use the verified status route.
+async function learnerAudioIndex(req, res, rows) {
+  if (req.query?.audioIndex !== "1" || !isQuizAudioConfigured() || rows.length > 100 ||
+      req.aborted || req.signal?.aborted || res.destroyed) return {};
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  req.once?.("aborted", cancel);
+  res.once?.("close", cancel);
+  req.signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    const indexed = [];
+    for (const row of rows) {
+      if (!row || row.hasSharedAudioSource === false) continue;
+      const question = row.audioQuestion || row.question;
+      const figure = row.audioFigure ?? row.figure ?? "";
+      try {
+        const identity = String(row.id).startsWith("all_")
+          ? allAudioIdentity(row.id, question, figure)
+          : quizAudioCatalog.resolve({ questionId: row.id, question, figure });
+        indexed.push([row.id, identity]);
+      } catch { /* Leave an unrecognized row to the individual lookup. */ }
+    }
+    const keys = [...new Set(indexed.flatMap(([, identity]) => audioLookupKeys(identity)))];
+    if (!keys.length || controller.signal.aborted) return {};
+    const recordings = await withOperationalTimeout(getQuizAudioRows(keys, controller.signal), {
+      service: "quiz_audio_index", timeoutMs: 350
+    });
+    if (controller.signal.aborted) return {};
+    const audioIndex = {};
+    for (const [id, identity] of indexed) {
+      const { row, requiresReview } = selectAudioRow(identity, recordings, isLegacyQuizAudioAmbiguous);
+      if (requiresReview) continue;
+      if (!row) {
+        audioIndex[id] = { available: false };
+      } else {
+        const known = quizAudioObjectAvailabilityCache.get(row.audio_key);
+        if (known && known.expiresAt > Date.now()) {
+          audioIndex[id] = { available: known.available, durationMs: row.audio_duration_ms || null };
+        }
+      }
+    }
+    return Object.keys(audioIndex).length ? { audioIndex } : {};
+  } catch {
+    return {};
+  } finally {
+    cancel();
+    req.removeListener?.("aborted", cancel);
+    res.removeListener?.("close", cancel);
+    req.signal?.removeEventListener("abort", cancel);
+  }
+}
+
+async function learnerMediaIndex(req, res, access, rows, claims) {
+  if (req.aborted || req.signal?.aborted || res.destroyed || req.query?.mediaIndex !== "1" ||
+      access.role !== "user" || !rows.length) return {};
+  const [video, audio] = await Promise.all([
+    learnerVideoIndex(req, access, rows, claims),
+    learnerAudioIndex(req, res, rows)
+  ]);
+  return { ...video, ...audio };
+}
+
 async function learnerVideoIndex(req, access, rows, claims) {
   if (req.aborted || req.query?.mediaIndex !== "1" || access.role !== "user" || !rows.length) return {};
   try {
@@ -185,6 +246,23 @@ let quizAudioDatabase = null;
 // Identical simultaneous TTS requests share only the in-flight result. No
 // settled audio or account data is retained; each caller still passes its access checks.
 const quizMediaRequests = createWorkCache({ ttlMs: 0, maxPending: 64 });
+// Only server-selected theory text reaches this cache. Store just the MP3,
+// never a student, provider response, token, or an arbitrary TTS request.
+const theorySpeech = createWorkCache({
+  maxEntries: 96, maxBytes: 8 * 1024 * 1024, ttlMs: 5 * 60_000,
+  sizeOf: result => result?.cacheable ? result.audio.length : Infinity
+});
+function speakTheory({ action, text }) {
+  const key = crypto.createHash("sha256").update(JSON.stringify([action, text])).digest("hex");
+  return theorySpeech.run(key, async () => {
+    const data = await forwardGetAction({ action, text });
+    const audio = data?.audio;
+    const cacheable = !data?.error && typeof audio === "string" && audio.length <= 512 * 1024 &&
+      /^[A-Za-z0-9+/]+={0,2}$/.test(audio) &&
+      detectQuizAudioMimeType(Buffer.from(audio, "base64"), "audio/wav") === "audio/mpeg";
+    return { audio, cacheable };
+  });
+}
 const pendingAccessReads = createWorkCache({ ttlMs: 0, maxPending: 64 });
 // QuizBank stores only positive entitlement expiry times, never GAS/account
 // responses. Keys include the verified access session and its phone/device.
@@ -1291,7 +1369,7 @@ export async function serveQuizTheory(data, row, req, res) {
   req.once?.("aborted", cancel);
   res.once?.("close", cancel);
   try {
-    return await withOperationalTimeout(quizTheoryResponse({ row, data, speak: forwardGetAction,
+    return await withOperationalTimeout(quizTheoryResponse({ row, data, speak: speakTheory,
       isCancelled: () => Boolean(cancelled || req.aborted || req.signal?.aborted || Date.now() >= deadline) }),
       { service: "quiz_theory", timeoutMs: 20_000 });
   } finally {
@@ -1588,7 +1666,11 @@ export default async function handler(req, res) {
       const session = createSignedToken({phone, deviceId, purpose:"quiz", ttlMs: QUIZ_SESSION_TOKEN_TTL_MS, claims});
       const visibleQuiz = englishRows(result.quiz, access.role, req.query?.quizLanguage);
       return res.status(200).json({...result, ...(action === "getQuiz" ? allQuizWithHints(visibleQuiz, access.role) : {quiz:visibleQuiz}),
-        ...await learnerVideoIndex(req, access, result.quiz, claims),
+        // A grouped reader only needs an audio check when the learner opens
+        // the translation. Preserve that lazy path instead of querying on entry.
+        ...await (result.sharedTopic
+          ? learnerVideoIndex(req, access, result.quiz, claims)
+          : learnerMediaIndex(req, res, access, result.quiz, claims)),
         canUploadAudio, ...quizDisplayAccess(access.role, canUploadAudio, visibleQuiz),
         ...renewal, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt});
     }
@@ -1802,7 +1884,7 @@ export default async function handler(req, res) {
         const title = !chapters ? "All Quiz · Mix" : String(chapters).includes(",") ? "All Quiz · Multi" : "All Quiz · Cap. " + chapters;
         const visibleQuiz = englishRows(quiz, access.role, req.query?.quizLanguage);
         return res.status(200).json({ ...allQuizWithHints(visibleQuiz, access.role), title, timerMinutes: 20, quizSessionToken: session.token, quizSessionTokenExpiresAt: session.expiresAt,
-          ...await learnerVideoIndex(req, access, quiz, claims),
+          ...await learnerMediaIndex(req, res, access, quiz, claims),
           ...quizDisplayForSession(access,phone,deviceId,accessToken,visibleQuiz),
           ...(access.accessToken ? { accessToken: access.accessToken, accessTokenExpiresAt: access.accessTokenExpiresAt } : {}) });
       }
@@ -1833,7 +1915,7 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
-        ...await learnerVideoIndex(req, access, quiz),
+        ...await learnerMediaIndex(req, res, access, quiz),
         isAdmin: admin,
         ...quizDisplayForSession(access,phone,deviceId,accessToken,quizWithAudioTokens),
         mode: modeConfig?.mode || "default",
@@ -1916,7 +1998,7 @@ export default async function handler(req, res) {
         chapter,
         count: quiz.length,
         quiz: englishRows(quizWithAudioTokens, access.role, req.query?.quizLanguage),
-        ...await learnerVideoIndex(req, access, quiz),
+        ...await learnerMediaIndex(req, res, access, quiz),
         canPracticeStudyChapter: true,
         ...quizDisplayForSession(access,phone,deviceId,accessToken,quizWithAudioTokens),
         quizSessionToken: quizSession.token,
