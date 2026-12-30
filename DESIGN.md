@@ -54,6 +54,8 @@ design_context:
 
 # Magic Book design context
 
+L’anteprima «Installa app» è riservata al master admin nella Home e nel profilo web. La finestra presenta Android e Apple con icone, indicazioni brevi e testo in italiano e bangla. Il login e la pagina pubblica mantengono le azioni già disponibili.
+
 Nelle lezioni indicizzate l’occhio di Impara parole nell’angolo inferiore destro apre l’indice sul video sfocato. Il cerchio traslucido di 34 px lascia visibile il video e l’area di tocco misura 44 × 44 px. Su telefono e PC, anche con un video verticale, conserva l’area del filmato e i comandi al loro posto. Usa tag arrotondati traslucidi, bangla in Anek Bangla sopra l’italiano più piccolo, senza orari. Evidenzia l’argomento corrente. L’occhio barrato chiude l’indice. L’indice ha uno scorrimento proprio. Gli orari precisi restano disponibili nell’editor.
 
 Nel caricamento dei quiz e dei cartelli il titolo viene dalla domanda o dalla figura. Oltre 4 minuti proponi parti, oltre 10 minuti richiedi l’indice. Il solo peso del file, fino a 512 MB, non impone parti. I tag del file hanno precedenza. Se mancano, «Tag automatici» permette di attivare il riconoscimento del parlato in bangla sul dispositivo, con avanzamento e possibilità di saltare e annullare la proposta.

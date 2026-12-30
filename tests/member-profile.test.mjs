@@ -82,7 +82,7 @@ test('switches are independent, per device and member, and default on',()=>{
   toggle('animations');assert.equal(enabled('animations'),false);
 });
 test('Member-only activation and versioned files on all four entry points',()=>{
-  const src='/member-profile.js?v=3-starter';
+  const src='/member-profile.js?v=4-install';
   for(const file of ['quiz.html','quizbank.html','study-quiz.html','index.html','service-worker.js']){
     assert.equal(read(file).split(src).length,2);
   }

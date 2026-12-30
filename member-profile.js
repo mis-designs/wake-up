@@ -64,7 +64,8 @@
       const phone=String(session.phone).replace(/\D/g,'');
       if (!phone) return null;
       const display='+'+phone.replace(/^(39)(\d{3})(\d{3})(\d{4})$/,'$1 $2 $3 $4');
-      return {key,display,admin,info:subscription(session.expiry)};
+      const installEnabled = Boolean(main && role?.master && window.MagicAppInstall?.active());
+      return {key,display,admin,installEnabled,info:subscription(session.expiry)};
     } catch { return null; }
   }
 
@@ -192,6 +193,8 @@ svg{display:block;flex-shrink:0}
 .until .ico{width:4.6cqw;height:4.6cqw;margin-top:-.2cqw}
 .until b{font-family:AccountExo,sans-serif;font-weight:650;letter-spacing:.01em;font-size:4.2cqw}
 .profile-actions:empty{display:none}
+.install-app{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;color:var(--brand);background:var(--mint);border-radius:14px;font-weight:650;font-size:15px}
+.install-app .ico{width:20px}
 .choices{background:#ffffffef;border:1px solid #dce8e4;border-radius:20px;box-shadow:0 6px 22px -12px #17424b2b;overflow:hidden}
 .choice{--tone:#007660;--light:#e2f6ef;--end:#11a27c;display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;padding:14px;position:relative}
 .choice[data-preference=images]{--tone:#7042af;--light:#f2ecfc;--end:#9862da}
@@ -291,6 +294,7 @@ svg{display:block;flex-shrink:0}
   const dialog=ui.querySelector('dialog');
   const warning=ui.querySelector('#warning');
   const icons={
+    download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/>',
     runner:'<path d="M1.5 9H5M1 12.5h2.5M7 10l2.8-3.1 4.1.9 2.4 4 4.7-.7M14 8l-3.6 6 4.9 1.9 1.6 5M10.4 14l-2.8 4.5-5 .3"/><circle cx="16.3" cy="4" r="1.9"/>',
     picture:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-4 3 2 5-6 4 4"/>',
   "arrow": "<path d=\"M3 12h17m-7-7 7 7-7 7\"/>",
@@ -317,12 +321,13 @@ svg{display:block;flex-shrink:0}
       '<span class="symbol">'+icon(symbol)+'</span><span><strong>'+label+'</strong><small lang="bn">'+bnLabel+'</small></span>'+
       '<span class="track" aria-hidden="true"></span></button>';
   }
-  function profile({display,admin,info}){
+  function profile({display,admin,info,installEnabled}){
     const {unknown,unlimited,expired,days}=info;
     const title=unlimited?(admin||'সীমাহীন'):unknown?'মেয়াদ যাচাই করুন':expired?'মেয়াদ শেষ':days===0?'আজই শেষ দিন':'<b>'+bn(days)+'</b> দিন বাকি';
     const detail=unlimited?icon('check')+'নির্দিষ্ট কোনো মেয়াদ নেই':unknown?'মেয়াদের তথ্য পাওয়া যায়নি':icon('cal')+(expired?'মেয়াদ শেষ হয়েছে':'মেয়াদ শেষ হবে')+' <b>'+info.date+'</b>';
     const state=unknown?'Da verificare':expired?'Scaduto':'Attivo';
     const action=unlimited?'':unknown?'<button class="primary" data-retry>'+icon('refresh')+' Riprova</button>':'<button class="primary renew" lang="bn">রিনিউ করুন'+icon('arrow')+'</button>';
+    const install=installEnabled?'<button type="button" class="install-app" aria-haspopup="dialog">'+icon('download')+'Installa app</button>':'';
     return header('Profilo')+'<main class="paper"><div class="profilewrap"><div class="pass-layout">'+
       '<div class="identity"><div class="avatar">'+icon('seal','seal')+icon(admin?'admin':'user','person')+'</div><div><small>'+(unlimited&&admin?'Telefono':admin||'Studente')+'</small><strong>'+display+'</strong></div></div>'+
       '<div class="pass '+(expired||unknown?'expired':'')+'"><div class="pass-core"><div class="pass-art"></div>'+lines+
@@ -331,7 +336,7 @@ svg{display:block;flex-shrink:0}
       '<div class="profile-actions">'+action+'<div class="choices" role="group" aria-label="Preferenze quiz">'+
       choice('animations','runner','Animazioni quiz','কুইজের অ্যানিমেশন')+
       choice('images','picture','Evidenzia parole con immagini','ছবিযুক্ত শব্দ রঙিন দেখান')+
-      '</div>'+(motion()?'<button class="motion"></button>':'')+'</div></div>'+
+      '</div>'+install+(motion()?'<button class="motion"></button>':'')+'</div></div>'+
       '<footer class="profile-footer"><button type="button" class="logout" lang="en">'+icon('logout')+'Log out</button>'+foot+'</footer></div></main>';
   }
   let offerShown=false;
@@ -463,6 +468,7 @@ svg{display:block;flex-shrink:0}
     const user=account();
     if(!user || user.key!==owner){reset();return;}
     if(button.matches('.back'))return back();
+    if(button.matches('.install-app'))return window.MagicAppInstall?.open();
     if(button.matches('.logout')){
       reset();
       if(main)document.getElementById('logoutBtn').click();

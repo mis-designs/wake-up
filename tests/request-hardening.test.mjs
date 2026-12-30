@@ -13,6 +13,7 @@ Object.assign(process.env, {
 const { default: admin, verifyAdminToken } = await import('../api/admin.js');
 const { default: auth } = await import('../api/auth.js');
 const { default: pages } = await import('../api/getPages.js');
+const { default: installer } = await import('../api/app-install.js');
 const { default: masterLibraryAuth } = await import('../lib/master-admin.cjs');
 const { default: quiz } = await import('../api/quiz.js');
 const sign = payload => {
@@ -27,6 +28,35 @@ async function call(handler, body, headers = {}) {
   await handler({ method: 'POST', body, headers }, res);
   return res;
 }
+test('installer dialog, preparation and both APK parts require a current master on this device', async t => {
+  const code = crypto.randomBytes(24).toString('hex');
+  process.env.master_admin = code;
+  t.after(() => { delete process.env.master_admin; });
+  const claims = masterLibraryAuth.loginClaims({code,isAdmin:true});
+  const valid = {purpose:'access',phone,deviceId,role:'admin',exp:Date.now()+60000,...claims};
+  for (const [token,status] of [
+    ['',401], [sign({...valid,role:'user'}),403], [session().accessToken,403],
+    [sign({...valid,exp:1}),401], [sign({...valid,deviceId:'different'}),401],
+    [sign({...valid,masterAdminRevision:'0'.repeat(64)}),403], [sign(valid),200]
+  ]) {
+    const authorization = 'Bearer ' + token;
+    const dialog = await call(pages,{action:'driverPreview',phone,deviceId,installPreview:true},{authorization});
+    assert.equal(dialog.code,status);
+    if (status===200) assert.match(dialog.body.installDialog,/id="masterInstaller"/);
+    else assert.equal(dialog.body.installDialog,undefined);
+    for (const part of ['0','1']) {
+      for (const operation of ['prepare','read']) {
+        if (status===200 && operation==='read') continue;
+        const reply = await call(installer,Buffer.from('unapproved'),{authorization,'x-app-phone':phone,
+          'x-app-device':deviceId,'x-app-operation':operation,'x-app-part':part});
+        assert.equal(reply.code,status===200?422:status);
+        assert.match(reply.headers['cache-control'],/private, no-store/);
+        assert.equal(reply.headers['vercel-cdn-cache-control'],'no-store');
+      }
+    }
+  }
+});
+
 test('desktop library markup is delivered only to a currently verified master and is never cached', async () => {
   const code = crypto.randomBytes(24).toString('hex');
   process.env.master_admin = code;

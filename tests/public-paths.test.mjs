@@ -107,7 +107,20 @@ test('old links replace in place, private UI state survives reload and stays out
 test('all route entry documents load the same parser before their apps',()=>{
   for(const name of ['index','study-quiz','quiz','quizbank','aula','aggiungi-spiegazioni']){
     const html=load(name+'.html');
-    assert.match(html,/<base href="\/">\s*<script src="\/app-routes\.js\?v=1"><\/script>/);
+    // The entry pages may insert styles and metadata after <base>. Check actual
+    // execution order including the deferred homepage and classroom scripts.
+    const app = ({index:'script', quizbank:'quizbank-sheet', aula:'classroom'})[name] || name;
+    const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="\/?([^"?]+)([^"]*)"[^>]*>/g)];
+    const routes = scripts.filter(s => s[1] === 'app-routes.js');
+    assert.equal(routes.length, 1, name);
+    const [parser] = routes;
+    const entry = scripts.find(s => s[1] === app + '.js');
+    const base = html.indexOf('<base href="/">');
+    assert.ok(entry && base >= 0 && base < parser.index, name);
+    assert.equal(parser[2], '?v=1', name);
+    assert.doesNotMatch(parser[0] + entry[0], /\basync\b/);
+    const deferred = s => /\bdefer\b/.test(s[0]);
+    assert.ok(deferred(parser) === deferred(entry) ? parser.index < entry.index : deferred(entry), name);
   }
   const rules=JSON.parse(load('vercel.json')).rewrites;
   const position=src=>rules.findIndex(r=>r.source===src);

@@ -231,6 +231,15 @@ function getBearerToken(req) {
   return match ? match[1] : "";
 }
 
+export function masterPreviewStatus(req, phone, deviceId) {
+  if (!SESSION_SECRET) return 503;
+  phone = normalizePhone(phone);
+  deviceId = String(deviceId || '').trim();
+  const proof = verifyAccessToken(getBearerToken(req), phone, deviceId);
+  if (!proof.ok) return 401;
+  return getSessionRole(phone, proof) === "admin" && masterAdmin.isMaster(proof.payload) ? 200 : 403;
+}
+
 export default async function handler(req, res) {
   setPrivateBookResponseHeaders(res);
   if (req.method !== "POST") {
@@ -252,12 +261,11 @@ export default async function handler(req, res) {
     const chapterNumber = chapter === undefined ? undefined : Number(chapter);
 
     if (action === "desktopLibraryPreview" || action === "driverPreview") {
-      const proof = verifyAccessToken(accessToken, phone, deviceId);
-      if (!proof.ok) return res.status(401).json({ error: "unauthorized" });
-      if (getSessionRole(phone, proof) !== "admin" || !masterAdmin.isMaster(proof.payload)) {
-        return res.status(403).json({ error: "master_admin_required" });
-      }
-      if (action === "driverPreview") return res.status(200).json({ masterDrive: true });
+      const status = masterPreviewStatus(req, phone, deviceId);
+      if (status !== 200) return res.status(status).json({ error: status === 401 ? "unauthorized" : "master_admin_required" });
+      if (action === "driverPreview") return res.status(200).json({
+        masterDrive: true, ...(body.installPreview === true ? { installDialog: INSTALL_DIALOG } : {})
+      });
       return res.status(200).json({ markup: DESKTOP_LIBRARY_MARKUP, masterDrive: true });
     }
 
@@ -410,3 +418,52 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
       </div>
     </section>
 `;
+
+
+// Sent only in the authenticated browser preview, never in the public shell.
+const INSTALL_DIALOG = `<dialog id="masterInstaller" aria-labelledby="installTitle">
+  <div class="install-body">
+    <div class="install-head">
+      <h2 id="installTitle" tabindex="-1">Installa l’app</h2>
+      <button id="installClose" aria-label="Chiudi" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+    <div id="installOptions">
+      <p lang="bn">আপনার ডিভাইস বেছে নিন</p>
+      <button class="install-device" id="installAndroid" type="button">
+        <svg class="install-logo" aria-hidden="true" viewBox="0 0 32 32">
+          <path d="M9.6 12.2 6.7 7.1m15.7 5.1 2.9-5.1" stroke-width="1.7"/>
+          <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 23a14 13 0 0 1 28 0H2zm8-4a1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0 3zm12 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0 3z"/>
+        </svg>
+        <span><strong>Android</strong>Scarica APK · 8,38 MB<span lang="bn">অ্যাপ ডাউনলোড করুন</span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>
+      </button>
+      <button class="install-device" id="installApple" type="button" aria-controls="installGuide">
+        <svg class="install-logo" aria-hidden="true" viewBox="0 0 32 32">
+          <path fill="currentColor" stroke="none" d="M16.4 8.5c0-3.7 3.2-6.3 6.2-6.5 0 3.5-2.8 6.6-6.2 6.5ZM26.6 11.6c-4.9 3.2-4.1 9.2 1.1 11.1-1 2.8-3.4 7.1-6.2 7.1-1.9 0-2.9-1.2-5.4-1.2-2.2 0-3.4 1.2-5.1 1.2-3.3 0-7.5-7.5-7.5-13C3.5 12 6.7 9 10.6 9c2.1 0 3.8 1.3 5.3 1.3 1.2 0 3.2-1.5 5.8-1.5 1.9 0 3.8.9 4.9 2.8Z"/>
+        </svg>
+        <span><strong>Apple</strong>iPhone e iPad · App web<span lang="bn">হোম স্ক্রিনে যোগ করুন</span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+      <div role="status">
+        <p id="installOffline" hidden>Sei offline. Riconnettiti e tocca Android per riprovare.<span lang="bn">ইন্টারনেট সংযোগ ফিরলে আবার Android চাপুন।</span></p>
+        <p id="installNext" hidden>Dopo il download, apri <strong>Magic-Book-1.5.apk</strong> e tocca <strong>Installa</strong>.<span lang="bn">ডাউনলোড হলে ফাইলটি খুলে ইনস্টল করুন।</span></p>
+      </div>
+      <p id="installNotice" role="status" hidden></p>
+      <label id="installSetup" hidden>Carica l’APK firmato 1.5 per questa anteprima<input type="file" accept=".apk" id="installFile"></label>
+    </div>
+    <div id="installGuide" hidden>
+      <p lang="bn">হোম স্ক্রিনে অ্যাপ যোগ করুন</p>
+      <ol>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7Z"/></svg>
+          <span>Apri <strong>tmmmagic.eu</strong> in Safari.<span lang="bn">Safari দিয়ে tmmmagic.eu খুলুন।</span></span></li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 9H5a1 1 0 0 0-1 1v11h16V10a1 1 0 0 0-1-1h-3M12 15V2m-4 4 4-4 4 4"/></svg>
+          <span>Tocca <strong>Condividi</strong>. Se non lo vedi, apri il menu <strong>Altro (…)</strong>.<span lang="bn">শেয়ার চাপুন। না দেখলে তিনটি ডট (…) চাপুন।</span></span></li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/></svg>
+          <span>Scorri e scegli <strong>Aggiungi alla schermata Home</strong>.<span lang="bn">নিচে গিয়ে হোম স্ক্রিনে যোগ করার অপশনটি বেছে নিন।</span></span></li>
+        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>
+          <span>Attiva <strong>Apri come app web</strong> se presente. Tocca <strong>Aggiungi</strong>.<span lang="bn">ওয়েব অ্যাপ হিসেবে খোলার অপশন থাকলে চালু করুন। তারপর যোগ করুন।</span></span></li>
+      </ol>
+      <button id="installBack" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Cambia dispositivo</button>
+    </div>
+  </div>
+</dialog>`;

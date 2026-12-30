@@ -66,6 +66,19 @@ function harness({ cacheBroken = false, network } = {}) {
     assets: [...vm.runInContext("STATIC_ASSETS", context)] };
 }
 
+test("the public website and repeated navigation never transfer an installer or cache APK parts", async () => {
+  const h = harness();
+  const page = readFileSync(new URL("../index.html",import.meta.url), "utf8");
+  assert.doesNotMatch(page,/\.apk|masterInstaller|installAndroid|installApple/);
+  assert.ok(![...h.assets,...h.versioned].some(url=>url.includes(".apk") || url.includes("/api/app-install")));
+  for (let n=0;n<3;n++) {
+    assert.equal(await h.dispatch("/api/app-install", {method:"POST"}),undefined);
+    assert.equal(await h.dispatch("/api/app-install"),undefined);
+  }
+  assert.equal(h.requests.length,0);
+  assert.equal(h.writes.length,0);
+});
+
 test("warm versioned files avoid network calls without changing bytes", async () => {
   const h = harness();
   const asset = h.versioned.find(url => url.startsWith("/learning-sync.js?"));

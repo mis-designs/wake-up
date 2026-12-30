@@ -76,6 +76,9 @@ Thumbs.db
 desktop.ini
 
 # Private local material must not be deployed, even from the CLI.
+*.apk
+*.aab
+/downloads/
 /attachments/
 /outputs/
 /artifacts/

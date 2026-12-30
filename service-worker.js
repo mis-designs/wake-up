@@ -1,7 +1,7 @@
-const CACHE_NAME = "magicbook-pwa-v496-success-copy";
+const CACHE_NAME = "magicbook-pwa-v497-install-app";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
-  "/member-profile.js?v=3-starter",
+  "/member-profile.js?v=4-install",
   "/member-library.js?v=2-tools",
   "/home-library-preview.css?v=16-book-taps&tools=3",
   "/success-book.css?v=3-centered",
@@ -92,7 +92,9 @@ const STATIC_ASSETS = [
   "/join-offer.js?v=2-x32",
   "/assets/group-x32.jpg?v=2a4cc8ab0159",
   "/home-offers.css?v=12-allquiz-deck&books=5&brand=1",
-  "/master-library.js?v=17-percorso",
+  "/master-library.js?v=18-install",
+  "/app-install.mjs?v=1",
+  "/app-install.css?v=1",
   "/study-road-motion.mjs?v=1",
   "/study-road-motion.css?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1&join=2",

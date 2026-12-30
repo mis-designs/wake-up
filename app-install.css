@@ -1,0 +1,78 @@
+@font-face {
+  font-family: "Install Bangla"; font-style: normal; font-display: swap; font-weight: 500;
+  src: url('/assets/fonts/anek-bangla/bengali-500.woff2?v=1') format('woff2');
+}
+html:has(#masterInstaller[open]) { overflow: hidden; }
+body:has(#masterInstaller) #installPrompt { display: none !important; }
+#masterInstaller:not([open]), #masterInstaller [hidden] { display: none !important; }
+html body #home .home-admin-pair #masterInstallEntry {
+  display: inline-flex; grid-column: 1 / -1; gap: 8px; align-items: center; justify-content: center;
+  background: #eaf6ed; color: #075929; box-shadow: none; border: 1px solid #cce6d3;
+  width: 100%; margin: 0; min-height: 46px; padding: 8px; border-radius: 14px;
+  font: 600 15px/1.3 Inter, sans-serif; text-transform: none; cursor: pointer;
+}
+#masterInstaller #installNotice { margin: 12px 0 0; font-size: 14px; }
+#masterInstaller #installSetup { display: block; margin-top: 12px; font-size: 14px; }
+#masterInstaller #installFile { display: block; width: 100%; padding: 10px 0; font-size: 14px; }
+#masterInstaller button:disabled { opacity: .65; cursor: wait; }
+@media (min-width: 821px) {
+  #home .home-admin-pair:has(#masterInstallEntry) {
+    grid-template-columns: repeat(3,minmax(0,1fr)); flex-basis: 465px;
+  }
+  html body #home .home-admin-pair #masterInstallEntry { grid-column: 3; }
+}
+#masterInstaller {
+  box-sizing: border-box; position: fixed; inset: 0; margin: auto; padding: 0;
+  width: min(420px, 100% - 28px); max-width: none; height: fit-content;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto; overscroll-behavior: contain; color: #122a20;
+  background: white; border: 0; border-radius: 26px; box-shadow: 0 20px 70px #0e291e35;
+  text-align: left; font: 400 15px/1.42 Inter, sans-serif;
+}
+#masterInstaller::backdrop { background: rgb(7 28 20 / 50%); backdrop-filter: blur(5px); }
+#masterInstaller * { box-sizing: border-box; }
+#masterInstaller .install-body { padding: clamp(16px, 5vw, 26px); }
+#masterInstaller :is(button, a) {
+  min-height: 44px; padding: 0; margin: 0; color: inherit; background: none;
+  border: none; border-radius: 14px; cursor: pointer; box-shadow: none; text-decoration: none;
+  font: inherit; text-transform: none; letter-spacing: 0; transform: none;
+}
+#masterInstaller svg {
+  width: 22px; height: 22px; stroke: currentColor; fill: none; flex: none;
+  stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8;
+}
+#masterInstaller .install-head { display: flex; justify-content: space-between; align-items: center; }
+#installTitle { margin: 0; padding: 0; font: 700 25px/1.2 Inter, sans-serif; letter-spacing: -.035em; color: inherit; outline: none; }
+#masterInstaller #installClose { flex: 0 0 44px; display: grid; place-items: center; border-radius: 50%; background: #f0f5f2; }
+#masterInstaller p { margin: 0 0 18px; color: #526b60; text-align: left; }
+#masterInstaller [lang=bn] { display: block; font: 500 17px/1.35 "Install Bangla", sans-serif; color: #526b60; }
+#masterInstaller .install-device {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto; text-align: left;
+  align-items: center; gap: 14px; margin-top: 12px; padding: 16px;
+  border: 1px solid #dce8df; border-radius: 18px; background: #fff;
+  color: #3c574a; font-size: 14px; transition: background .15s, border-color .15s;
+}
+#masterInstaller .install-device strong { display: block; color: #132d20; font-size: 19px; line-height: 1.4; margin-bottom: 2px; }
+#masterInstaller .install-device [lang=bn] { margin-top: 4px; font-size: 16px; }
+#masterInstaller .install-logo { width: 52px; height: 52px; padding: 9px; border-radius: 16px; background: #def6e4; color: #0a7734; }
+#installApple .install-logo { background: #eef0f4; color: #1d2730; padding: 11px; }
+#masterInstaller #installBack {
+  width: 100%; margin-top: 14px; color: #075929; background: #edf6ef; font-size: 14px; font-weight: 600; padding: 8px;
+}
+#masterInstaller #installBack { display: flex; justify-content: center; align-items: center; gap: 6px; }
+#masterInstaller #installBack svg { width: 18px; }
+#masterInstaller #installOffline { margin: 16px 0 0; color: #963305; }
+#masterInstaller #installNext { margin: 16px 0 0; font-size: 14px; color: #193e29; }
+#masterInstaller #installNext [lang=bn] { margin-top: 4px; font-size: 16px; }
+#installGuide ol { list-style: none; padding: 0; margin: 0; }
+#installGuide li { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid #e1ece5; }
+#installGuide li [lang=bn] { font-size: 16px; margin-top: 4px; }
+#masterInstaller li svg { color: #076333; background: #edf7f0; width: 36px; height: 36px; border-radius: 11px; padding: 7px; }
+#masterInstaller :is(button, a):focus-visible { outline: 3px solid #0a7434; outline-offset: 3px; }
+#masterInstaller .install-device:is(:hover, :focus-visible, :active) { background: #f6fbf7; border-color: #83b493; }
+@media (max-width: 370px) {
+  #masterInstaller .install-device { gap: 9px; padding: 12px 10px; font-size: 13px; }
+  #masterInstaller .install-logo { width: 42px; height: 42px; padding: 7px; }
+  #masterInstaller .install-device [lang=bn] { font-size: 15px; }
+}

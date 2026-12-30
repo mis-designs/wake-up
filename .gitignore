@@ -81,6 +81,8 @@ dist/
 *.db-*
 
 # Operating system files
+*.apk
+*.aab
 .DS_Store
 Thumbs.db
 desktop.ini

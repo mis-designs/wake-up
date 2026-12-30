@@ -1,4 +1,4 @@
-// Only the driver's private preview still needs server approval.
+// Shared approval for private Home previews. Tear them down with the session.
 const home = document.getElementById('home');
 let pending, attemptedToken, expiresTimer;
 function session() {
@@ -28,12 +28,20 @@ async function sync() {
     const response = await fetch('/api/getPages', {
       method:'POST', cache:'no-store', signal:controller.signal,
       headers:{'Content-Type':'application/json', Authorization:'Bearer ' + current.token},
-      body:JSON.stringify({action:'driverPreview', phone:current.phone, deviceId:current.deviceId})
+      body:JSON.stringify({action:'driverPreview', phone:current.phone, deviceId:current.deviceId, installPreview:true})
     });
     if (!response.ok) return;
-    const {masterDrive} = await response.json();
+    const {masterDrive, installDialog} = await response.json();
     if (controller.signal.aborted || session()?.token !== current.token) return;
     if (masterDrive === true) {
+      if (installDialog && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches &&
+          !/\bMagicBook(?:Viewer|Video|IOS)\//i.test(navigator.userAgent)) {
+        import('/app-install.mjs?v=1').then(ui => {
+          if (!controller.signal.aborted && session()?.token === current.token) {
+            ui.mountInstaller(installDialog, current, session, controller.signal);
+          }
+        }).catch(()=>{ /* The preview is optional. */ });
+      }
       import('/master-drive.mjs?v=7-clean').then(ui => ui.startHome({
         approval:masterDrive, signal:controller.signal, token:current.token,
         currentToken:()=>session()?.token,
