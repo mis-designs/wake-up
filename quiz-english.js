@@ -126,7 +126,7 @@
     if (!reading || (button && reading.button !== button)) return;
     const current = reading;
     reading = null;
-    current.utterance.onend = current.utterance.onerror = null;
+    current.utterance.onstart = current.utterance.onend = current.utterance.onerror = null;
     clearTimeout(current.timer);
     window.speechSynthesis?.cancel();
   }
@@ -164,5 +164,51 @@
       synth.speak(utterance);
     } catch { stop(); unavailable(); }
   }
-  window.MagicQuizEnglish = Object.freeze({home,reset,enabled,ask,bind,original,present,speak,stop});
+  // The quiz and study readers share this owner with English playback. Only
+  // read an already displayed sentence when the authenticated speech call
+  // failed at the provider. No second request or automatic language change.
+  function speakOffline(error, language, text, button, done) {
+    const synth = window.speechSynthesis;
+    if (!error?.speechUnavailable || document.hidden || !synth?.getVoices ||
+        !window.SpeechSynthesisUtterance || !button || !['it','bn'].includes(language) ||
+        typeof text !== 'string' || !text.trim() || text.length > 500 ||
+        (language === 'bn' && !/[\u0980-\u09ff]/u.test(text))) return false;
+    let current;
+    try {
+      const voices = synth.getVoices().filter(v => v.localService === true &&
+        v.lang?.split(/[-_]/)[0].toLowerCase() === language && !/\b(elsa|espeak|novelty)\b/i.test(v.name));
+      const voice = voices.find(v => v.lang.replace('_','-').toLowerCase() ===
+        (language === 'it' ? 'it-it' : 'bn-bd')) || voices[0];
+      if (!voice) return false;
+      stop();
+      const u = new window.SpeechSynthesisUtterance(text);
+      u.voice = voice; u.lang = voice.lang.replace('_','-'); u.rate = .93;
+      current = reading = {button, utterance:u};
+      const finish = ok => {
+        if (reading !== current) return;
+        clearTimeout(current.timer);
+        reading = null;
+        done(ok);
+      };
+      const timeout = () => { if (reading === current) {stop(button); done(false);} };
+      u.onstart = () => {
+        if (reading !== current) return;
+        button.classList.remove('is-loading');
+        button.removeAttribute('aria-busy');
+        button.classList.add('is-playing');
+        clearTimeout(current.timer);
+        current.timer = setTimeout(timeout, 60000);
+      };
+      u.onend = () => finish(true);
+      u.onerror = () => finish(false);
+      current.timer = setTimeout(timeout, 3500);
+      if (synth.paused) synth.resume();
+      synth.speak(u);
+      return true;
+    } catch {
+      if (current && reading === current) stop(button);
+      return false;
+    }
+  }
+  window.MagicQuizEnglish = Object.freeze({home,reset,enabled,ask,bind,original,present,speak,speakOffline,stop});
 })();

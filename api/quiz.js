@@ -246,24 +246,34 @@ let quizAudioDatabase = null;
 // Identical simultaneous TTS requests share only the in-flight result. No
 // settled audio or account data is retained; each caller still passes its access checks.
 const quizMediaRequests = createWorkCache({ ttlMs: 0, maxPending: 64 });
-// Only server-selected theory text reaches this cache. Store just the MP3,
+// Only server-selected catalogue text reaches this cache. Store just the MP3,
 // never a student, provider response, token, or an arbitrary TTS request.
-const theorySpeech = createWorkCache({
+const catalogSpeech = createWorkCache({
   maxEntries: 96, maxBytes: 8 * 1024 * 1024, ttlMs: 5 * 60_000,
   sizeOf: result => result?.cacheable ? result.audio.length : Infinity
 });
-function speakTheory({ action, text }) {
+async function speakCatalog({ action, text }) {
   const key = crypto.createHash("sha256").update(JSON.stringify([action, text])).digest("hex");
-  return theorySpeech.run(key, async () => {
+  const result = await catalogSpeech.run(key, async () => {
     const data = await forwardGetAction({ action, text });
     const audio = data?.audio;
     const cacheable = !data?.error && typeof audio === "string" && audio.length <= 512 * 1024 &&
       /^[A-Za-z0-9+/]+={0,2}$/.test(audio) &&
       detectQuizAudioMimeType(Buffer.from(audio, "base64"), "audio/wav") === "audio/mpeg";
-    return { audio, cacheable };
+    return cacheable ? { audio, cacheable } : { uncached: data };
   });
+  return result.cacheable ? { audio: result.audio } : result.uncached;
+}
+// Free-form speech can share in-flight work only. Never let a query populate
+// the catalogue cache by supplying a valid ID and a different sentence.
+function readQuestionSpeech(action, text, row, chapters) {
+  const expected = action === "getItalianAudio" ? row?.question : action === "getTTS" ? row?.question_bd : null;
+  return !chapters && typeof expected === "string" && expected && text === expected
+    ? speakCatalog({action, text: expected})
+    : forwardGetAction({action, text, chapters});
 }
 const pendingAccessReads = createWorkCache({ ttlMs: 0, maxPending: 64 });
+const pendingAllQuizChecks = createWorkCache({ ttlMs: 0, maxPending: 64 });
 // QuizBank stores only positive entitlement expiry times, never GAS/account
 // responses. Keys include the verified access session and its phone/device.
 const quizBankAllowedSessions = new Map();
@@ -976,7 +986,7 @@ async function validateAccess(phone, deviceId, { bounded = false, signal } = {})
       registerDevice: false
     })
   };
-  const config = { service: "access_service", timeoutMs: 10_000 };
+  const config = { service: "access_service", timeoutMs: bounded ? 10_000 : 14_000 };
   // QuizBank additionally supports cancellation by the entitlement owner.
   if (bounded) {
     const controller = new AbortController();
@@ -1095,9 +1105,16 @@ async function forwardGetAction({ action, chapters, text, mode, limit, count, qu
 
   const url = `${QUIZ_GAS_URL}?${params.toString()}`;
   const load = () => fetchServiceJson(url, {}, { service: "quiz_service", timeoutMs: 12_000 });
-  return ["getItalianAudio", "getBengaliAudio", "getTTS"].includes(action)
-    ? quizMediaRequests.run(JSON.stringify([action, text, chapters, mode, limit, count, questionCount]), load)
-    : load();
+  if (!["getItalianAudio", "getBengaliAudio", "getTTS"].includes(action)) return load();
+  try {
+    return await quizMediaRequests.run(JSON.stringify([action, text, chapters, mode, limit, count, questionCount]), load);
+  } catch (error) {
+    // Only after the access / content gates, and never on a provider denial.
+    const status = error.details?.upstreamStatus;
+    if (error.statusCode === 503 && error.details?.service === "quiz_service" &&
+        (status == null || status === 429 || status >= 500)) error.speechUnavailable = true;
+    throw error;
+  }
 }
 
 function getExamModeConfig(mode) {
@@ -1185,7 +1202,11 @@ async function authorizeAllQuiz(phone, deviceId, accessToken) {
   if (!proof.ok && !(proof.signatureValid && proof.error === "token_expired")) {
     return { ok: false, statusCode: 401, error: "unauthorized" };
   }
-  return ensureAccess({ phone, deviceId, accessToken, forceValidate: true, quizBankValidation: true });
+  // The draw and a session refresh can overlap. Share only that exact
+  // in-flight validation, never reuse a settled permission or an admin check.
+  const validate = () => ensureAccess({ phone, deviceId, accessToken, forceValidate: true, quizBankValidation: true });
+  if (proof.payload.role === "admin") return validate();
+  return pendingAllQuizChecks.run(quizBankSessionCacheKey(proof, accessToken), validate);
 }
 
 function quizBankSessionCacheKey(proof, token) {
@@ -1334,8 +1355,8 @@ export async function serveQuizBankMedia({ action, row, identity, text }, res) {
       return res.status(400).json({ error: "invalid_bengali_text" });
     }
     const curated = action === "getBengaliAudio" ? getCuratedQuizTranslation({ question: row.question }) : "";
-    const result = await forwardGetAction({ action: curated ? "getTTS" : action,
-      text: action === "getTTS" ? text : curated || row.question });
+    const result = curated ? await speakCatalog({action: "getTTS", text: curated})
+      : await readQuestionSpeech(action, action === "getTTS" ? text : row.question, row);
     return res.status(200).json(action === "getBengaliAudio" ? { ...result,
       ...(curated ? { translation: curated } : {}), translationSource: curated ? "curated" : "automatic" } : result);
   }
@@ -1369,7 +1390,7 @@ export async function serveQuizTheory(data, row, req, res) {
   req.once?.("aborted", cancel);
   res.once?.("close", cancel);
   try {
-    return await withOperationalTimeout(quizTheoryResponse({ row, data, speak: speakTheory,
+    return await withOperationalTimeout(quizTheoryResponse({ row, data, speak: speakCatalog,
       isCancelled: () => Boolean(cancelled || req.aborted || req.signal?.aborted || Date.now() >= deadline) }),
       { service: "quiz_theory", timeoutMs: 20_000 });
   } finally {
@@ -1532,7 +1553,7 @@ export default async function handler(req, res) {
         // word returned to this device by the protected lesson, never free text.
         const word = verifySignedToken(speechToken, {phone, deviceId, purpose:'study-word-it'});
         if (!word.ok || !word.payload.spokenIt) return res.status(400).json({error:'invalid_study_word'});
-        const data = await forwardGetAction({action:'getItalianAudio',text:word.payload.spokenIt});
+        const data = await speakCatalog({action:'getItalianAudio',text:word.payload.spokenIt});
         if (typeof data?.audio !== 'string' || !data.audio || data.audio.length > 1024 * 1024) {
           return res.status(503).json({error:'word_audio_unavailable'});
         }
@@ -1790,7 +1811,7 @@ export default async function handler(req, res) {
       if (!canonicalText) return res.status(400).json({ error: "dictionary_content_invalid" });
       const clips = [];
       for (const chunk of dictionarySpeechChunks(canonicalText, language)) {
-        const data = await forwardGetAction({
+        const data = await speakCatalog({
           action: language === "bn" ? "getTTS" : "getItalianAudio",
           text: chunk
         });
@@ -2324,11 +2345,13 @@ export default async function handler(req, res) {
       const curatedTranslation = action === "getBengaliAudio"
         ? getCuratedQuizTranslation({ id: questionId, question: text })
         : "";
-      const data = await forwardGetAction({
-        action: curatedTranslation ? "getTTS" : action,
-        chapters,
-        text: curatedTranslation || text
-      });
+      const currentRow = !questionId ? null : quizSession.payload.catalog === "all"
+        ? issuedAllQuizRow(quizSession.payload, questionId)
+        : LOCAL_MAGIC_BOOK_ROWS.find(item => String(item.id) === questionId)
+          || LOCAL_EXAM_ROWS.find(item => String(item.id) === questionId);
+      const data = curatedTranslation
+        ? await speakCatalog({action: "getTTS", text: curatedTranslation})
+        : await readQuestionSpeech(action, text, currentRow, chapters);
       if (curatedTranslation) {
         return res.status(200).json({
           ...data,
@@ -2379,10 +2402,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "invalid_action" });
   } catch (err) {
     const { statusCode, error: publicError } = publicApiError(err);
-    if (statusCode >= 500) console.error("[api/quiz] request_failed", {statusCode,code:publicError});
+    if (statusCode >= 500) console.error("[api/quiz] request_failed", {statusCode,code:publicError,
+      source: err.speechUnavailable ? "speech" : err.details?.service === "access_service" ? "validation" : "other"});
     if (statusCode === 503) res.setHeader("Retry-After", "5");
     return res.status(statusCode).json({
-      error: publicError
+      error: publicError, ...(err.speechUnavailable ? {speechUnavailable:true} : {})
     });
   }
 }

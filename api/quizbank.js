@@ -115,6 +115,7 @@ export default async function handler(req, res) {
     const status = Number(error.statusCode) || 503;
     if (status === 503) res.setHeader("Retry-After", "5");
     const known = new Set(["quizbank_not_configured", "quizbank_archive_unavailable", "quizbank_invalid_archive"]);
-    return res.status(status).json({ error: status < 500 || known.has(error.message) ? error.message : "service_unavailable" });
+    return res.status(status).json({ error: status < 500 || known.has(error.message) ? error.message : "service_unavailable",
+      ...(error.speechUnavailable ? {speechUnavailable:true} : {}) });
   }
 }

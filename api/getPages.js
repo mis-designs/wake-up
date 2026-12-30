@@ -111,7 +111,9 @@ async function validateAccess(phone, deviceId, options = {}) {
       action: "validate",
       registerDevice: options.registerDevice === true
     })
-  }, { service: "access_service", timeoutMs: 10_000 });
+  // Read-only renewals can span a slow Apps Script cold start. Allow the
+  // original call to finish instead of submitting another device operation.
+  }, { service: "access_service", timeoutMs: options.registerDevice ? 10_000 : 14_000 });
 
   if (authResponse.status === 401 || authResponse.status === 403) return { success: false, error: "unauthorized" };
   if (!authResponse.ok || !authData || typeof authData !== "object" || Array.isArray(authData)) {

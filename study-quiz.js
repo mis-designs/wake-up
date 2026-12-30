@@ -363,6 +363,7 @@
       showToast(status === 401 ? "Sessione scaduta. Accedi di nuovo per aprire le parole."
         : "Accesso alle parole non disponibile. Verifica il tuo account.");
     }, {
+      canSpeakLocally: () => Boolean(wordPrincipal && vocabularySession()?.studyPrincipal === wordPrincipal),
       request: (speechToken, signal) => fetch(API, {
         method:"POST", headers:authHeaders({json:true}), cache:"no-store", signal,
         body:JSON.stringify({action:"getStudyWordAudio", phone:session.phone, deviceId:session.deviceId,
@@ -625,7 +626,8 @@
       }
     }
 
-    const timed = QUIZBANK_MODE ? createTimedAudioRequest(fetchOptions.signal) : null;
+    const speech = action === "getItalianAudio" || action === "getTTS";
+    const timed = QUIZBANK_MODE ? createTimedAudioRequest(fetchOptions.signal, speech ? 15000 : undefined) : null;
     let response, data;
     try {
       response = await fetch(url, { ...fetchOptions, headers: requestHeaders, ...(timed ? { signal: timed.signal } : {}) });
@@ -660,7 +662,12 @@
         }
         throw new Error(error || "unauthorized");
       }
-      throw new Error(error || `study_api_${response.status}`);
+      const failure = new Error(error || `study_api_${response.status}`);
+      if (!TRIAL_MODE && response.status === 503 && data?.speechUnavailable === true && speech) {
+        failure.speechUnavailable = true;
+        failure.spokenText = new URLSearchParams(String(url).split("?")[1]).get("text");
+      }
+      throw failure;
     }
     return data;
   }
@@ -2286,6 +2293,9 @@
       if (error?.message === "quizbank_content_changed_refresh_required") {
         completeStudyTts(playback, { resume: true }); return;
       }
+      if (error?.speechUnavailable && window.MagicQuizEnglish?.speakOffline?.(error,language,error.spokenText,button,ok => {
+        if (completeStudyTts(playback,{resume:true}) && !ok) showToast("Audio non disponibile al momento.");
+      })) return;
       const missingTranslation = error?.message === "translation_not_available";
       if (completeStudyTts(playback, { resume: true })) {
         if (error?.name === "NotAllowedError") {

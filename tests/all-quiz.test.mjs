@@ -18,6 +18,23 @@ async function call(method, attrs, session = "") {
   await handler(req,res);
   return res;
 }
+test("overlapping All Quiz draws validate once without caching access, failures or the draw", async t => {
+  let answer={success:true}, count=0;
+  t.mock.method(globalThis, "fetch", async url => {
+    assert.equal(new URL(url).host,"access.invalid");
+    count++;
+    await new Promise(setImmediate);
+    return Response.json(answer);
+  });
+  const start = () => call("GET",{action:"getQuiz",mode:"allquiz",chapters:"1"});
+  const group = await Promise.all(Array.from({length:10},start));
+  assert.ok(group.every(r=>r.statusCode===200));
+  assert.equal(count,1);
+  assert.notEqual(group[0].body.quiz,group[1].body.quiz);
+  answer={success:false,error:"device_replaced"};
+  assert.equal((await start()).statusCode,403);assert.equal(count,2);
+  answer={success:true};assert.equal((await start()).statusCode,200);assert.equal(count,3);
+});
 test("included catalogue draws and grades the issued questions in every selection mode", async t => {
   let account = {success:true};
   t.mock.method(globalThis, "fetch", async url => {

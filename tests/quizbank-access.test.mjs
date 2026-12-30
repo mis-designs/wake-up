@@ -495,7 +495,7 @@ for (const flag of [0, 1]) test(`ordinary users can read catalog/audio/help with
   t.after(() => { process.env.QUIZBANK_R2_KEY = previousKey; });
   const f = await fixture(t), user = account();
   f.reply = { success: true, Quiz_bank: flag };
-  const row = { question: "Domanda isolata per prova permessi.", correct: true, figure: "" };
+  const row = { question: `Domanda isolata per prova permessi ${flag}.`, correct: true, figure: "" };
   const identity = quizBankStorageIdentity(row), bytes = Buffer.from("ID3fixture");
   const archive = Array.from({ length: 1500 }, (_, i) => ({
     id: `qb_s${String(Math.floor(i / 30) + 1).padStart(2, "0")}_q${String(i % 30 + 1).padStart(2, "0")}`,
@@ -532,6 +532,9 @@ for (const flag of [0, 1]) test(`ordinary users can read catalog/audio/help with
     if (action === "getQuizAudioPlayback") assert.match(response.body.audioUrl, /fixture.mp3/);
   }
   assert.equal(f.gas.length, 1, "navigation and visible-row/media reads reuse the same bounded grant");
+  const replay = {action:"getItalianAudio", chapters:"1", questionId:"qb_s01_q01", audioIdentityToken};
+  assert.equal((await call(user,replay,"GET")).statusCode,200);
+  assert.equal((await call(user,{...replay,audioIdentityToken:"wrong"},"GET")).statusCode,409);
   assert.equal(f.queries.length, 3); assert.equal(f.tts.length, 3);
   assert.equal(f.storage.filter(command => command.input.Bucket === "access-archive").length, 1);
   const before = f.storage.length + f.queries.length;

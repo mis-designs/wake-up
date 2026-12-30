@@ -136,6 +136,9 @@ test("Italian word audio is on demand and limited to issued entries on the same 
   assert.deepEqual(calls,['www.tmmbooks.eu']);
   const result=await request(query,member,'POST');
   assert.equal(result.code,200);assert.equal(result.data.audio,'SUQzBAAAAAAA');
+  assert.equal((await request(query,member,'POST')).data.audio,result.data.audio);
+  assert.equal((await request({...query,deviceId:'different'},member,'POST')).code,401);
+  assert.equal((await request({...query,vocabulary:{speechToken:member}},member,'POST')).code,400);
   assert.deepEqual(calls,['www.tmmbooks.eu','voice.invalid']);
 });
 
@@ -161,7 +164,7 @@ test("Trucchi Falso and word comparisons offer separate Italian audio for each w
       assert.equal(audio.code,200);
     }
   }
-  assert.deepEqual(heard,['elevata','elevate','elevata']);
+  assert.deepEqual(heard,['elevata','elevate'],'identical authorized words share the same audio across lessons');
 });
 
 test("a refusal from the vocabulary service is retriable and cannot return private content", async t => {

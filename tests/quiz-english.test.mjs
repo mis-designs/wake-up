@@ -33,6 +33,28 @@ test("no translation without opt-in and role, including after warming the previe
   for (const suffix of ["",".json"]) assert.ok(routes.some(r=>r.source==="/api/_admin-quiz-en"+suffix && r.destination.includes("private_catalog")));
 });
 
+test("a confirmed provider outage allows only a matching local voice, stopped on navigation", () => {
+  const spoken=[], finished=[];
+  const env = {document:{hidden:false}, setTimeout,clearTimeout, addEventListener(){},
+    SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},
+    speechSynthesis:{getVoices:()=>[{lang:"it-IT",localService:false},{lang:"bn-BD",localService:true}],
+      speak:u=>spoken.push(u),cancel:()=>{}}};
+  env.window=env;
+  runInNewContext(read("quiz-english.js"),env);
+  const reader=env.MagicQuizEnglish;
+  const button={classList:{add(){},remove(){}},removeAttribute(){}};
+  const play=(error,lang="bn",text="রাস্তায় গাড়ি চলছে")=>reader.speakOffline(error,lang,text,button,ok=>finished.push(ok));
+  const down={speechUnavailable:true};
+  assert.equal(play(new Error("unauthorized")),false);
+  assert.equal(play(down,"it","La strada"),false);
+  assert.equal(play(down,"bn","La strada"),false);
+  assert.equal(play(down),true);
+  spoken[0].onstart();const stale=spoken[0].onend;
+  reader.stop(button);stale();assert.deepEqual(finished,[]);
+  assert.equal(play(down),true);
+  spoken[1].onstart();spoken[1].onend();assert.deepEqual(finished,[true]);
+  env.document.hidden=true;assert.equal(play(down),false);
+});
 test("tab preference is scoped to the login, and spoken English stops on account change", () => {
   const session = {phone:"123",deviceId:"fixture",lastLogin:1,role:"admin"};
   const events = {}, tab = new Map(), spoken = [];

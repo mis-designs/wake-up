@@ -25,6 +25,28 @@ async function call(handler, fields, access = "", cookie = "", method = "POST") 
   return res;
 }
 
+test("a slow read-only renewal can finish after ten seconds, without a second check or stale grant",async t=>{
+  t.mock.timers.enable({apis:["setTimeout"]});
+  let calls=0, finish, transport;
+  t.mock.method(globalThis,"fetch",(_url,options)=>{
+    calls++;transport=options.signal;
+    return new Promise((resolve,reject)=>{
+      finish=()=>resolve(Response.json({success:true}));
+      transport.addEventListener("abort",()=>reject(new DOMException("timeout","AbortError")));
+    });
+  });
+  const validate=()=>call(pages,{action:"validate"});
+  const waiting=Promise.all([validate(),validate()]);
+  await new Promise(setImmediate);t.mock.timers.tick(11_500);
+  assert.equal(calls,1);assert.equal(transport.aborted,false);
+  finish();assert.ok((await waiting).every(r=>r.code===200 && r.body.accessToken));
+  const stalled=validate();
+  await new Promise(setImmediate);t.mock.timers.tick(14_000);
+  const response=await stalled;
+  assert.equal(calls,2);assert.equal(transport.aborted,true);
+  assert.equal(response.code,503);assert.equal(response.body.accessToken,undefined);
+  assert.equal(response.headers["Set-Cookie"],undefined);
+});
 test("ten simultaneous book checks share one read, no registration or outage is cached",async t=>{
   let count=0, status=200;
   t.mock.method(globalThis,"fetch",async () => {

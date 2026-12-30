@@ -1,11 +1,12 @@
 // The same Italian reader is used for the word collections in both apps.
-function chooseItalianVoice(synth) {
+function chooseItalianVoice(synth, localOnly = false) {
   const available = synth?.getVoices?.() || [];
   const score = voice => {
     const locale = String(voice.lang || '').replaceAll('_','-').toLowerCase();
     const name = voice.name || '';
     // An English default, a novelty effect or the unstable legacy voice must not read study material.
     if (!/^it(?:-|$)/.test(locale) || /\b(?:elsa|espeak|novelty)\b/i.test(name)) return -1;
+    if (localOnly && (voice.localService !== true || /\b(?:compact|compatta|legacy)\b/i.test(name))) return -1;
     if (window.navigator?.onLine === false && voice.localService === false) return -1;
     let rank = locale === 'it-it' ? 100 : locale === 'it' ? 60 : 20;
     if (/premium|natural|neural|enhanced|migliorata|naturale|wavenet/i.test(name)) rank += 30;
@@ -27,6 +28,7 @@ function createLessonPronunciation(service, denied) {
   const cache = new Map();
   const focus = window.MagicAudioFocus;
   let active;
+  let deviceVoiceFailed = false;
   function release(job, resume=false) {
     if (active !== job) return;
     active = null;
@@ -58,6 +60,7 @@ function createLessonPronunciation(service, denied) {
   }
   function fallback(job) {
     if (job !== active || job.local) return;
+    if (job.attemptedDevice) return fail(job);
     job.local = true;
     job.controller.abort();
     job.audio?.pause();
@@ -85,6 +88,44 @@ function createLessonPronunciation(service, denied) {
     synth.addEventListener?.('voiceschanged',speak,{signal:job.controller.signal});
     deadline(job,1400,()=>fail(job));
     speak();
+  }
+  // Only pronounce text already displayed by the protected lesson. Keep
+  // bundled audio first, and never send the word to an online browser voice.
+  function speakOnDevice(job, item) {
+    let voice;
+    const synth = window.speechSynthesis;
+    if (deviceVoiceFailed || !item.speechToken || !window.SpeechSynthesisUtterance) return false;
+    try {
+      if (!service?.canSpeakLocally?.()) return false;
+      voice = chooseItalianVoice(synth, true);
+    } catch { return false; }
+    if (!voice) return false;
+    job.attemptedDevice = true;
+    const retry = () => {
+      if (active !== job || !job.utterance) return;
+      const u = job.utterance;
+      job.utterance = null;
+      u.onstart = u.onerror = u.onend = null;
+      clearTimeout(job.timer);
+      synth.cancel();
+      deviceVoiceFailed = true;
+      if (job.started || document.hidden || !service.canSpeakLocally()) return fail(job);
+      void requestVoice(job,item);
+    };
+    try {
+      const u = job.utterance = new window.SpeechSynthesisUtterance(job.text);
+      u.voice = voice; u.lang = voice.lang.replace('_','-'); u.rate = .93;
+      u.onstart = () => { if (job.utterance === u) playing(job); };
+      u.onend = () => { if (job.utterance === u) { job.utterance = null; release(job,true); } };
+      u.onerror = retry;
+      deadline(job,1800,retry);
+      if (synth.paused) synth.resume();
+      synth.speak(u);
+      return true;
+    } catch {
+      if (job.utterance) { retry(); return true; }
+      return false;
+    }
   }
   function play(job, clip) {
     if (job !== active || job.local) return;
@@ -128,6 +169,11 @@ function createLessonPronunciation(service, denied) {
     const saved = cache.get(text);
     if (saved?.until > Date.now()) return play(job,saved);
     if (!service || !item.speechToken) return fallback(job);
+    if (speakOnDevice(job,item)) return;
+    return requestVoice(job,item);
+  }
+  async function requestVoice(job, item) {
+    const {text} = job;
     deadline(job,6500,()=>fallback(job));
     try {
       const result = await service.request(item.speechToken,job.controller.signal);

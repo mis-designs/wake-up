@@ -181,6 +181,26 @@ for (const role of ["user", "admin"]) {
   });
 }
 
+test("only exact catalogue speech is reused after authorization, with no error or credential in cache", async t => {
+  const request = await fixture(t);
+  const row = quizAudioCatalog.rows.find(q=>q.id==="cap1_q17");
+  let calls=0,status=503;
+  t.mock.method(globalThis,"fetch",async input=>{
+    assert.equal(new URL(input).hostname, "audio.invalid");calls++;
+    return Response.json({audio:"SUQzdGVzdA==",privateField:"must-not-be-replayed"},{status});
+  });
+  const play=(extra={})=>request({action:"getItalianAudio",text:row.question,questionId:row.id,...extra},"GET");
+  const down=await play();
+  assert.equal(down.statusCode,503); assert.equal(down.body.speechUnavailable,true);
+  status=403;assert.equal((await play()).body.speechUnavailable,undefined);
+  status=200;
+  for(let i=0;i<5;i++)assert.deepEqual((await play()).body,{audio:"SUQzdGVzdA=="});
+  assert.equal(calls,3);
+  assert.equal((await play({quizSessionToken:"stale"})).statusCode,401);
+  assert.equal(calls,3);
+  for(let i=0;i<2;i++)await play({text:"a sentence outside this row"});
+  assert.equal(calls,5);
+});
 test("simultaneous authorized Italian audio requests share upstream work, later requests stay fresh", async t => {
   const request = await fixture(t);
   const row = quizAudioCatalog.rows[0];

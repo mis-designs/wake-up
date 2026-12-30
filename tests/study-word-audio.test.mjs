@@ -51,6 +51,33 @@ function fixture(){
     focus:window.MagicAudioFocus, tick:ms=>{now+=ms;}};
 }
 
+test('a ready Italian device voice reads protected lesson words once, with zero service requests',async()=>{
+  const q=fixture(),a=q.row('Velocità');
+  q.service.canSpeakLocally=()=>true;
+  q.synth.voices=[{lang:'it-IT',name:'Natural',localService:false},{lang:'it_IT',localService:true}];
+  await Promise.all([a.press(),a.press()]);
+  assert.equal(q.calls.length,0); assert.equal(q.utterances.length,1);
+  const voice=q.utterances[0]; assert.equal(voice.voice,q.synth.voices[1]);
+  voice.onstart();assert.equal(a.changes.at(-1),'playing');
+  q.voice.stop(true);voice.onerror();
+  assert.equal(q.calls.length,0);assert.equal(a.changes.at(-1),'idle');
+});
+test('a stalled device speaker hands over once and a denied session cannot speak',async()=>{
+  const q=fixture(),a=q.row('Velocità');
+  q.service.canSpeakLocally=()=>true;
+  q.synth.voices=[{lang:'it-IT',localService:true}];
+  await a.press();const late=q.utterances[0].onerror;
+  q.fire(1800);late();
+  await new Promise(setImmediate);
+  assert.equal(q.calls.length,1);assert.equal(q.speakers.length,1);
+  assert.equal(a.changes.at(-1),'playing');q.voice.stop(true);
+  const denied=fixture();
+  denied.service.canSpeakLocally=()=>false;
+  denied.synth.voices=q.synth.voices;
+  denied.service.load=()=>({ok:false,status:403});
+  await denied.row('Trova').press();
+  assert.deepEqual(denied.denied,[403]);assert.equal(denied.utterances.length,0);
+});
 test('a bundled word plays locally, stops on navigation and never needs the voice API', async()=>{
   const q=fixture();
   await q.voice.listen({it:'elevata', italianAudio:'SUQz'},()=>{});

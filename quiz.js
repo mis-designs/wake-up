@@ -752,7 +752,13 @@ async function fetchQuizJson(url, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(error || `quiz_api_${response.status}`);
+    const failure = new Error(error || `quiz_api_${response.status}`);
+    if (!TRIAL_MODE && response.status === 503 && data?.speechUnavailable === true &&
+        (action === "getItalianAudio" || action === "getTTS")) {
+      failure.speechUnavailable = true;
+      failure.spokenText = new URLSearchParams(String(url).split("?")[1]).get("text");
+    }
+    throw failure;
   }
 
   return data;
@@ -1827,6 +1833,7 @@ function clearQuizTtsPlayback(kind) {
     return;
   }
 
+  window.MagicQuizEnglish?.stop(banglaAudioBtn);
   banglaAudioId += 1;
   cancelQuizTtsRequest("bn");
   disposeGeneratedAudio(googleTTSAudio, googleTTSAudioUrl);
@@ -1992,6 +1999,10 @@ async function speakItalian() {
     };
     await audio.play();
   } catch (error) {
+    if (error?.speechUnavailable && isCurrentQuizTts("it", focusToken, myId) &&
+        window.MagicQuizEnglish?.speakOffline?.(error,"it",q.question,italianAudioBtn,ok => {
+          if (completeQuizTts("it",focusToken,myId) && !ok) showAudioUnavailableToast();
+        })) return;
     if (!completeQuizTts("it", focusToken, myId, { resume: true })) return;
     if (error?.message === "quizbank_content_changed_refresh_required") return;
     showAudioUnavailableToast(error?.name === "NotAllowedError"
@@ -2105,7 +2116,6 @@ function playBanglaAudio() {
       if (!isCurrentQuizTts("bn", focusToken, myId)) return;
       banglaAudioBtn?.classList.remove("is-loading");
       banglaAudioBtn?.removeAttribute("aria-busy");
-      console.log("[Bengali TTS] Translation:", data.translation);
 
       const blobUrl = audioUrlFromBase64(data.audio);
 
@@ -2129,7 +2139,9 @@ function playBanglaAudio() {
     })
     .catch(err => {
       if (!isCurrentQuizTts("bn", focusToken, myId)) return;
-      console.error("[Bengali TTS] Failed:", err.message);
+      if (err?.speechUnavailable && window.MagicQuizEnglish?.speakOffline?.(err,"bn",err.spokenText,banglaAudioBtn,ok => {
+        if (completeQuizTts("bn",focusToken,myId) && !ok) showAudioUnavailableToast();
+      })) return;
       if (completeQuizTts("bn", focusToken, myId, { resume: true })) {
         if (err.message !== "quizbank_content_changed_refresh_required") showAudioUnavailableToast("Audio bangla non disponibile");
       }

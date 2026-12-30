@@ -81,7 +81,7 @@ test("quiz, study and explanation operations reuse the same busy-control contrac
 });
 
 test("the shared loader and all changed consumers ship in one fresh PWA cache", () => {
-  assert.match(worker, /magicbook-pwa-v500-compact-media/u);
+  assert.match(worker, /magicbook-pwa-v501-speech-recovery/u);
   assert.match(worker, /loading-ui\.css\?v=4-context/u);
   assert.match(worker, /icons\/compact-v1\/loading_headlight\.webp/u);
   assert.match(worker, /icons\/compact-v1\/loading_backup\.webp/u);
