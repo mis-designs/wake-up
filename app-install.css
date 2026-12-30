@@ -65,10 +65,40 @@ html body #home .home-admin-pair #masterInstallEntry {
 #masterInstaller #installOffline { margin: 16px 0 0; color: #963305; }
 #masterInstaller #installNext { margin: 16px 0 0; font-size: 14px; color: #193e29; }
 #masterInstaller #installNext [lang=bn] { margin-top: 4px; font-size: 16px; }
-#installGuide ol { list-style: none; padding: 0; margin: 0; }
-#installGuide li { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid #e1ece5; }
-#installGuide li [lang=bn] { font-size: 16px; margin-top: 4px; }
-#masterInstaller li svg { color: #076333; background: #edf7f0; width: 36px; height: 36px; border-radius: 11px; padding: 7px; }
+#masterInstaller:has(#installGuide:not([hidden])) #installTitle { font-size: clamp(20px, 5.8vw, 24px); }
+#installGuide { --symbol: clamp(60px, 18vw, 72px); position: relative; margin-top: 18px; }
+#installGuide ol {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0;
+  list-style: none; text-align: center;
+}
+#installGuide li { display: flex; flex-direction: column; align-items: center; gap: 12px;
+  font: 600 clamp(14px, 4vw, 16px)/1.28 -apple-system, system-ui, sans-serif; color: #142a21;
+}
+#installGuide .install-symbol {
+  display: grid; place-items: center; width: var(--symbol); height: var(--symbol);
+  color: #0666cf; background: #edf5ff; border-radius: 50%;
+}
+#installGuide li + li .install-symbol { color: #076336; background: #e6f6ec; }
+#masterInstaller .install-symbol svg { width: 54%; height: 54%; stroke-width: 2; overflow: visible; }
+#masterInstaller .install-direction {
+  position: absolute; width: 34px; height: 20px; top: calc(var(--symbol) / 2 - 10px);
+  left: calc(50% - 17px); color: #609079;
+}
+#masterInstaller #installGuide p {
+  text-align: center; margin: 18px 0 0; padding: 15px 0 0; border-top: 1px solid #e1ece5;
+  color: #25513c; font-size: clamp(16px, 4.7vw, 18px); text-wrap: balance;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #masterInstaller[open] #installGuide:not([hidden]) .install-lift { animation: install-lift 2.3s ease-in-out 2; }
+  #masterInstaller[open] #installGuide:not([hidden]) .install-direction { animation: install-point 2.3s ease-in-out 2; }
+  #masterInstaller[open] #installGuide:not([hidden]) li + li .install-symbol { animation: install-add 2.3s ease-in-out 2; }
+}
+@keyframes install-lift { 0%, 32%, 100% { transform: none; } 16% { transform: translateY(-4px); } }
+@keyframes install-point { 0%, 24%, 57%, 100% { transform: none; } 42% { transform: translateX(6px); } }
+@keyframes install-add {
+  0%, 48%, 86%, 100% { transform: none; box-shadow: 0 0 0 0 transparent; }
+  64% { transform: scale(1.06); box-shadow: 0 0 0 5px #0e914215; }
+}
 #masterInstaller :is(button, a):focus-visible { outline: 3px solid #0a7434; outline-offset: 3px; }
 #masterInstaller .install-device:is(:hover, :focus-visible, :active) { background: #f6fbf7; border-color: #83b493; }
 #installComputer { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }

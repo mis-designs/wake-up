@@ -266,8 +266,8 @@ export default async function handler(req, res) {
       const status = masterPreviewStatus(req, phone, deviceId);
       if (status !== 200) return res.status(status).json({ error: status === 401 ? "unauthorized" : "master_admin_required" });
       if (action === "driverPreview") return res.status(200).json({
-        masterDrive: true, ...(body.installPreview === true || body.installPreview === 'desktop'
-          ? { installDialog: installerDialog(body.installPreview === 'desktop') } : {})
+        masterDrive: true, ...([true, 'desktop', 'ios'].includes(body.installPreview)
+          ? { installDialog: installerDialog(body.installPreview) } : {})
       });
       return res.status(200).json({ markup: DESKTOP_LIBRARY_MARKUP, masterDrive: true });
     }
@@ -424,14 +424,16 @@ const DESKTOP_LIBRARY_MARKUP = `      <section class="member-library" aria-label
 
 
 // Sent only in the authenticated browser preview, never in the public shell.
-function installerDialog(desktop) {
+function installerDialog(platform) {
+  const content = platform === 'desktop' ? INSTALL_COMPUTER
+    : platform === 'ios' ? appleGuide(false) : INSTALL_MOBILE;
   return `<dialog id="masterInstaller" aria-labelledby="installTitle">
   <div class="install-body">
     <div class="install-head">
-      <h2 id="installTitle" tabindex="-1">Installa l’app</h2>
+      <h2 id="installTitle" tabindex="-1">${platform === 'ios' ? 'Installa con Safari' : 'Installa l’app'}</h2>
       <button id="installClose" aria-label="Chiudi" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
     </div>
-    ${desktop ? INSTALL_COMPUTER : INSTALL_MOBILE}
+    ${content}
   </div>
 </dialog>`;
 }
@@ -468,17 +470,32 @@ const INSTALL_MOBILE = `<div id="installOptions">
       <p id="installNotice" role="status" hidden></p>
       <label id="installSetup" hidden>Carica l’APK firmato 1.5 per questa anteprima<input type="file" accept=".apk" id="installFile"></label>
     </div>
-    <div id="installGuide" hidden>
-      <p lang="bn">হোম স্ক্রিনে অ্যাপ যোগ করুন</p>
-      <ol>
-        <li><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7Z"/></svg>
-          <span>Apri <strong>tmmmagic.eu</strong> in Safari.<span lang="bn">Safari দিয়ে tmmmagic.eu খুলুন।</span></span></li>
-        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 9H5a1 1 0 0 0-1 1v11h16V10a1 1 0 0 0-1-1h-3M12 15V2m-4 4 4-4 4 4"/></svg>
-          <span>Tocca <strong>Condividi</strong>. Se non lo vedi, apri il menu <strong>Altro (…)</strong>.<span lang="bn">শেয়ার চাপুন। না দেখলে তিনটি ডট (…) চাপুন।</span></span></li>
-        <li><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/></svg>
-          <span>Scorri e scegli <strong>Aggiungi alla schermata Home</strong>.<span lang="bn">নিচে গিয়ে হোম স্ক্রিনে যোগ করার অপশনটি বেছে নিন।</span></span></li>
-        <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>
-          <span>Attiva <strong>Apri come app web</strong> se presente. Tocca <strong>Aggiungi</strong>.<span lang="bn">ওয়েব অ্যাপ হিসেবে খোলার অপশন থাকলে চালু করুন। তারপর যোগ করুন।</span></span></li>
-      </ol>
-      <button id="installBack" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Cambia dispositivo</button>
-    </div>`;
+    ${appleGuide(true)}`;
+
+function appleGuide(fromChooser) {
+  return `<div id="installGuide"${fromChooser ? ' hidden' : ''}>
+    <ol role="list">
+      <li>
+        <span class="install-symbol" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <path d="M11 12H8a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 8 29h16a2.5 2.5 0 0 0 2.5-2.5v-12A2.5 2.5 0 0 0 24 12h-3"/>
+            <path class="install-lift" d="M16 20V3m-5.5 5.5L16 3l5.5 5.5"/>
+          </svg>
+        </span>
+        Condividi
+      </li>
+      <li>
+        <span class="install-symbol" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <rect x="4" y="4" width="24" height="24" rx="5"/>
+            <path d="M16 10v12m-6-6h12"/>
+          </svg>
+        </span>
+        <span>Aggiungi alla<br>schermata Home</span>
+      </li>
+    </ol>
+    <svg class="install-direction" aria-hidden="true" viewBox="0 0 36 20"><path d="M3 10h29m-7-7 7 7-7 7"/></svg>
+    <p lang="bn">শেয়ার চাপুন, তারপর হোম স্ক্রিনে যোগ করুন।</p>
+    ${fromChooser ? '<button id="installBack" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Cambia dispositivo</button>' : ''}
+  </div>`;
+}

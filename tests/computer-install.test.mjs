@@ -114,7 +114,8 @@ test('a blocked API offers an alternative only with another user gesture',async(
 test('repeated navigation makes one preview request per master session, independent of screen width',async()=>{
   for (const [userAgent,maxTouchPoints,expected] of [
     ['Windows NT 10.0 Chrome/130',10,'desktop'], ['Macintosh Version/18 Safari/605',0,'desktop'],
-    ['Macintosh Version/18 Safari/605',5,true],['iPhone',1,true],['Linux; Android 14',5,true]
+    ['Macintosh Version/18 Safari/605',5,'ios'],['iPhone',1,'ios'],['iPad',5,'ios'],
+    ['iPhone CriOS/130',5,'ios'],['Linux; Android 14',5,true]
   ]) {
     const calls = [];
     const window = new EventTarget();

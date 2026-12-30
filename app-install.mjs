@@ -91,7 +91,7 @@ export function mountInstaller(markup, owner, session, signal) {
 
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = '/app-install.css?v=3';
+  css.href = '/app-install.css?v=4';
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.id = 'masterInstallEntry';
@@ -112,7 +112,7 @@ export function mountInstaller(markup, owner, session, signal) {
   function showGuide(show) {
     options.hidden = show;
     guide.hidden = !show;
-    title.textContent = show ? 'iPhone e iPad' : 'Installa l’app';
+    title.textContent = show ? 'Installa con Safari' : 'Installa l’app';
     dialog.scrollTop = 0;
     if (dialog.open) (show ? title : apple).focus({preventScroll:true});
   }
@@ -130,6 +130,7 @@ export function mountInstaller(markup, owner, session, signal) {
   function open() {
     if (!active() || dialog.open) return;
     if (computer) return computer();
+    if (!options) return show();
     showGuide(false);
     offline.hidden = next.hidden = setup.hidden = true;
     setNotice();
@@ -148,7 +149,7 @@ export function mountInstaller(markup, owner, session, signal) {
   }
 
   async function transfer(upload) {
-    if (computer || task || !active()) return;
+    if (!android || task || !active()) return;
     offline.hidden = navigator.onLine !== false;
     next.hidden = true;
     setNotice();
@@ -222,7 +223,7 @@ export function mountInstaller(markup, owner, session, signal) {
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dialog.addEventListener('keydown', event => event.stopPropagation());
   dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
-  if (!computer) {
+  if (options) {
     apple.addEventListener('click', () => showGuide(true));
     get('Back').addEventListener('click', () => showGuide(false));
     android.addEventListener('click', () => transfer(null));

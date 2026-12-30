@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v502-home-quiz";
+const CACHE_NAME = "magicbook-pwa-v503-ios-guide";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=5-edge-glow",
@@ -92,9 +92,9 @@ const STATIC_ASSETS = [
   "/join-offer.js?v=2-x32&lite=1",
   "/assets/group-x32.jpg?v=2a4cc8ab0159",
   "/home-offers.css?v=12-allquiz-deck&books=5&brand=1&dock=2",
-  "/master-library.js?v=20-direct",
-  "/app-install.mjs?v=3",
-  "/app-install.css?v=3",
+  "/master-library.js?v=21-apple",
+  "/app-install.mjs?v=4",
+  "/app-install.css?v=4",
   "/study-road-motion.mjs?v=1",
   "/study-road-motion.css?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1&join=2",
