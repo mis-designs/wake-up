@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {computerGuide} from '../app-install.mjs';
+import {computerGuide,desktopAction} from '../app-install.mjs';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const script = read('script.js');
@@ -51,10 +51,64 @@ test('installing from the address bar invalidates any pending prompt',async()=>{
 });
 
 test('Chrome, Edge, Mac and other browsers have appropriate manual guidance',()=>{
-  assert.equal(computerGuide('Chrome/130.0 Safari/537.36 Edg/130.0')[0],'Microsoft Edge');
-  assert.equal(computerGuide('Macintosh Chrome/130.0 Safari/537.36')[0],'Google Chrome');
+  assert.equal(computerGuide('Chrome/130.0 Safari/537.36 Edg/130.0')[0],'Edge');
+  assert.equal(computerGuide('Macintosh Chrome/130.0 Safari/537.36')[0],'Chrome');
   assert.match(computerGuide('Macintosh Version/18.0 Safari/605.1')[0],/^Safari/);
   assert.equal(computerGuide('Firefox/125.0')[0],'Usa Chrome o Edge');
+});
+
+test('the first desktop click invokes the browser synchronously, including without a saved event',async()=>{
+  let count=0, finish;
+  const nav = {install(...args) {
+    count++;
+    assert.equal(this,nav);
+    assert.equal(args.length,0);
+    return new Promise(resolve=>{finish=resolve;});
+  }};
+  const click=desktopAction(nav);
+  const pending=click();
+  assert.equal(count,1);
+  assert.equal(await click(),'pending');
+  assert.equal(count,1);
+  finish();
+  assert.equal(await pending,'accepted');
+});
+
+test('closing Chrome does not open a second prompt or a guide, and a new click works',async()=>{
+  const {pwa,offer}=harness();
+  let prompts=0, calls=0;
+  offer(async()=>{ prompts++;return {outcome:'accepted'}; });
+  const click=desktopAction({async install(){
+    if (++calls===1) throw new DOMException('Cancelled','AbortError');
+  }},pwa);
+  assert.equal(await click(),'dismissed');
+  assert.equal(await click(),'accepted');
+  assert.equal(calls,2);
+  assert.equal(prompts,0);
+});
+
+test('older browsers use a captured install event immediately, with help only when unavailable',async()=>{
+  const {pwa,offer}=harness();
+  let count=0;
+  const nav = {onLine:false};
+  const click=desktopAction(nav,pwa);
+  offer(async()=>{count++;return {outcome:'dismissed'};});
+  assert.equal(await click(),'unavailable');
+  assert.equal(count,0);
+  nav.onLine=true;
+  const result=click();
+  assert.equal(count,1);
+  assert.equal(await result,'dismissed');
+  assert.equal(await click(),'unavailable');
+});
+
+test('a blocked API offers an alternative only with another user gesture',async()=>{
+  const {pwa,offer}=harness();
+  offer(async()=>({outcome:'accepted'}));
+  const click=desktopAction({install(){throw new DOMException('Blocked','SecurityError');}},pwa);
+  assert.equal(await click(),'unavailable');
+  assert.equal(pwa.available(),true);
+  assert.equal(await click(),'accepted');
 });
 
 test('repeated navigation makes one preview request per master session, independent of screen width',async()=>{

@@ -72,31 +72,13 @@ html body #home .home-admin-pair #masterInstallEntry {
 #masterInstaller :is(button, a):focus-visible { outline: 3px solid #0a7434; outline-offset: 3px; }
 #masterInstaller .install-device:is(:hover, :focus-visible, :active) { background: #f6fbf7; border-color: #83b493; }
 #installComputer { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
-#installComputer .install-summary {
-  display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start;
-  padding: 16px; border-radius: 18px; background: #edf7f0; color: #355747; font-size: 14px;
-}
-#installComputer .install-summary svg {
-  width: 48px; height: 48px; padding: 8px; background: white; border-radius: 14px; color: #086634;
-}
-#installComputer .install-summary strong { display: block; color: #123722; font-size: 19px; margin-bottom: 3px; }
-#installComputer [lang=bn] { font-size: 16px; margin-top: 4px; }
+#installComputer [lang=bn] { font-size: 16px; margin-top: 8px; }
 #masterInstaller #installDesktop {
   display: flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 50px; background: #086634; color: white; font-weight: 650;
 }
 #masterInstaller #installDesktop:hover { background: #074c29; }
-#installInstructions { order: 1; }
-#installBrowser { font-size: 16px; }
-#installSteps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
-#installSteps li { position: relative; margin-top: 14px; padding-left: 38px; font-size: 15px; }
-#installSteps li::before {
-  counter-increment: step; content: counter(step); position: absolute; left: 0;
-  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-  background: #edf7f0; color: #085c30; font-size: 14px; font-weight: 700;
-}
-#installStatus { order: 2; font-size: 14px; color: #355747; }
-#installInstructions:not([hidden]) ~ #installStatus { border-top: 1px solid #e1ece5; padding-top: 14px; }
+#installStatus { font-size: 15px; color: #193e29; }
 @media (max-width: 370px) {
   #masterInstaller .install-device { gap: 9px; padding: 12px 10px; font-size: 13px; }
   #masterInstaller .install-logo { width: 42px; height: 42px; padding: 7px; }

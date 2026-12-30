@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v498-desktop-install";
+const CACHE_NAME = "magicbook-pwa-v499-direct-install";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=4-install",
@@ -92,9 +92,9 @@ const STATIC_ASSETS = [
   "/join-offer.js?v=2-x32",
   "/assets/group-x32.jpg?v=2a4cc8ab0159",
   "/home-offers.css?v=12-allquiz-deck&books=5&brand=1",
-  "/master-library.js?v=19-computer",
-  "/app-install.mjs?v=2",
-  "/app-install.css?v=2",
+  "/master-library.js?v=20-direct",
+  "/app-install.mjs?v=3",
+  "/app-install.css?v=3",
   "/study-road-motion.mjs?v=1",
   "/study-road-motion.css?v=1",
   "/home-offers.js?v=12-allquiz-deck&art=fbda23c8df0e&books=1&join=2",

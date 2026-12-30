@@ -40,7 +40,7 @@ async function sync() {
     if (masterDrive === true) {
       if (installDialog && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches &&
           !/\bMagicBook(?:Viewer|Video|IOS)\//i.test(navigator.userAgent)) {
-        import('/app-install.mjs?v=2').then(ui => {
+        import('/app-install.mjs?v=3').then(ui => {
           if (!controller.signal.aborted && session()?.token === current.token) {
             ui.mountInstaller(installDialog, current, session, controller.signal);
           }

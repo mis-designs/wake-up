@@ -435,20 +435,10 @@ function installerDialog(desktop) {
 }
 
 const INSTALL_COMPUTER = `<div id="installComputer">
-  <div class="install-summary">
-    <svg aria-hidden="true" viewBox="0 0 32 32"><rect x="2" y="4" width="28" height="19" rx="3"/><path d="M12 28h8m-4-5v5M10 10q3-1 6 1 3-2 6-1v7q-3-1-6 1-3-2-6-1zM16 11v7"/></svg>
-    <div><strong>Magic Book</strong><span>Aprila dalla sua icona, in una finestra dedicata.</span>
-      <span lang="bn">আইকনে ক্লিক করলেই আলাদা উইন্ডোতে খুলবে।</span>
-    </div>
-  </div>
   <button type="button" id="installDesktop" hidden>
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>
     Installa Magic Book
   </button>
-  <div id="installInstructions" hidden>
-    <strong id="installBrowser"></strong>
-    <ol id="installSteps"></ol>
-  </div>
   <div id="installStatus" role="status" hidden></div>
 </div>`;
 
