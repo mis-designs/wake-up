@@ -64,8 +64,9 @@
       const phone=String(session.phone).replace(/\D/g,'');
       if (!phone) return null;
       const display='+'+phone.replace(/^(39)(\d{3})(\d{3})(\d{4})$/,'$1 $2 $3 $4');
-      const installEnabled = Boolean(main && role?.master && window.MagicAppInstall?.active());
-      return {key,display,admin,installEnabled,info:subscription(session.expiry)};
+      const installer = main && role?.master && window.MagicAppInstall;
+      const installLabel = installer && installer.active() ? installer.label : '';
+      return {key,display,admin,installLabel,info:subscription(session.expiry)};
     } catch { return null; }
   }
 
@@ -325,13 +326,13 @@ svg{display:block;flex-shrink:0}
       '<span class="symbol">'+icon(symbol)+'</span><span><strong>'+label+'</strong><small lang="bn">'+bnLabel+'</small></span>'+
       '<span class="track" aria-hidden="true"></span></button>';
   }
-  function profile({display,admin,info,installEnabled}){
+  function profile({display,admin,info,installLabel}){
     const {unknown,unlimited,expired,days}=info;
     const title=unlimited?(admin||'সীমাহীন'):unknown?'মেয়াদ যাচাই করুন':expired?'মেয়াদ শেষ':days===0?'আজই শেষ দিন':'<b>'+bn(days)+'</b> দিন বাকি';
     const detail=unlimited?icon('check')+'নির্দিষ্ট কোনো মেয়াদ নেই':unknown?'মেয়াদের তথ্য পাওয়া যায়নি':icon('cal')+(expired?'মেয়াদ শেষ হয়েছে':'মেয়াদ শেষ হবে')+' <b>'+info.date+'</b>';
     const state=unknown?'Da verificare':expired?'Scaduto':'Attivo';
     const action=unlimited?'':unknown?'<button class="primary" data-retry>'+icon('refresh')+' Riprova</button>':'<button class="primary renew" lang="bn">রিনিউ করুন'+icon('arrow')+'</button>';
-    const install=installEnabled?'<button type="button" class="install-app" aria-haspopup="dialog">'+icon('download')+'Installa app</button>':'';
+    const install=installLabel?'<button type="button" class="install-app" aria-haspopup="dialog">'+icon('download')+installLabel+'</button>':'';
     return header('Profilo')+'<main class="paper"><div class="profilewrap"><div class="pass-layout">'+
       '<div class="identity"><div class="avatar">'+icon('seal','seal')+icon(admin?'admin':'user','person')+'</div><div><small>'+(unlimited&&admin?'Telefono':admin||'Studente')+'</small><strong>'+display+'</strong></div></div>'+
       '<div class="pass '+(expired||unknown?'expired':'')+'"><div class="pass-core"><div class="pass-art"></div>'+lines+

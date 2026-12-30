@@ -96,11 +96,15 @@ export function mountInstaller(markup, owner, session, signal) {
   trigger.type = 'button';
   trigger.id = 'masterInstallEntry';
   trigger.setAttribute('aria-haspopup','dialog');
-  trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>Installa app';
+  trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>';
   const get = id => dialog.querySelector('#install' + id);
   const computer = get('Computer') && computerInstaller(get, dialog, signal, active, show, close);
   const title = get('Title'), options = get('Options'), guide = get('Guide');
   const android = get('Android'), apple = get('Apple');
+  const appleHome = !computer && !android && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  const label = android ? 'Scarica app' : appleHome ? 'Guida installazione' : 'Installa app';
+  trigger.append(label);
+  if (appleHome) title.textContent = 'Guida per Safari';
   const setup = get('Setup'), file = get('File'), notice = get('Notice');
   const next = get('Next'), offline = get('Offline');
   let removeLayer, task;
@@ -235,7 +239,7 @@ export function mountInstaller(markup, owner, session, signal) {
     if (!active()) return;
     document.body.append(dialog);
     menu.append(trigger);
-    window.MagicAppInstall = Object.freeze({open, active});
+    window.MagicAppInstall = Object.freeze({open, active, label});
     window.MagicMemberProfile?.sync();
   };
   signal.addEventListener('abort', () => {

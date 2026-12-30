@@ -1,7 +1,7 @@
-const CACHE_NAME = "magicbook-pwa-v504-figure-parts";
+const CACHE_NAME = "magicbook-pwa-v505-phone-install";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
-  "/member-profile.js?v=5-edge-glow",
+  "/member-profile.js?v=6-install",
   "/member-library.js?v=2-tools",
   "/home-library-preview.css?v=16-book-taps&tools=3",
   "/success-book.css?v=3-centered",
@@ -95,8 +95,8 @@ const STATIC_ASSETS = [
   "/join-offer.js?v=2-x32&lite=1",
   "/assets/group-x32.jpg?v=2a4cc8ab0159",
   "/home-offers.css?v=12-allquiz-deck&books=5&brand=2&dock=2",
-  "/master-library.js?v=21-install-only",
-  "/app-install.mjs?v=4",
+  "/master-library.js?v=22-phone",
+  "/app-install.mjs?v=5-phone",
   "/app-install.css?v=4",
   "/study-road-motion.mjs?v=1",
   "/study-road-motion.css?v=1",

@@ -77,7 +77,7 @@ test('The 3D halo ignores taps and respects reduced motion, including after offl
   const css = file('road-demo.css').toString();
   assert.match(css, /#road-studio::before\s*\{[^}]*pointer-events:\s*none/);
   assert.match(css, /prefers-reduced-motion:\s*no-preference\)\s*\{\s*#road-studio::before\s*\{\s*animation:\s*road-beacon [\d.]+s ease-in-out 2\s*\}/);
-  for (const url of ['/master-library.js?v=21-install-only','/road-demo.css?v=4-halo']) {
+  for (const url of ['/master-library.js?v=22-phone','/road-demo.css?v=4-halo']) {
     for (const path of ['index.html','service-worker.js']) assert.ok(file(path).toString().includes(url), path+' '+url);
   }
 });

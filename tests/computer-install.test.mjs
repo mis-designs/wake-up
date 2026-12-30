@@ -111,11 +111,14 @@ test('a blocked API offers an alternative only with another user gesture',async(
   assert.equal(await click(),'accepted');
 });
 
-test('master navigation requests the installer once in a browser and never in an installed app',async()=>{
-  for (const [userAgent,maxTouchPoints,expected,standalone=false] of [
+test('one master check for mobile browsers and Home shortcuts, none for native apps or installed desktop',async()=>{
+  for (const [userAgent,maxTouchPoints,expected,standalone=false,platform] of [
     ['Windows NT 10.0 Chrome/130',10,'desktop'], ['Macintosh Version/18 Safari/605',0,'desktop'],
     ['Macintosh Version/18 Safari/605',5,'ios'],['iPhone',1,'ios'],['iPad',5,'ios'],
     ['iPhone CriOS/130',5,'ios'],['Linux; Android 14',5,true],
+    ['Linux; Android 14',5,true,true],['Linux x86_64 Chrome/130',5,true,true,'Android'],
+    ['iPhone',5,'ios',true],['Macintosh Version/18 Safari/605',5,'ios',true],
+    ['iPhone MagicBookIOS/1',5,null,true],['Android 14 MagicBookVideo/1',5,null,true],
     ['Android 14 MagicBookViewer/1.3',5,null],['Windows NT 10.0 Chrome/130',0,null,true]
   ]) {
     const calls = [];
@@ -125,11 +128,47 @@ test('master navigation requests the installer once in a browser and never in an
     const document = Object.assign(new EventTarget(),{body:el,getElementById:()=>el});
     Object.assign(window,{getCurrentAccessToken:()=>'current',getCurrentSessionDeviceId:()=>'test',
       getCurrentSessionPhone:()=>'test',AccountRole:{status:()=>({master:true,expires:Date.now()+60000})}});
-    runInNewContext(read('master-library.js'),{window,document,navigator:{userAgent,maxTouchPoints},
+    runInNewContext(read('master-library.js'),{window,document,navigator:{userAgent,maxTouchPoints,
+      standalone:standalone && /iPhone|Macintosh/.test(userAgent),userAgentData:{platform}},
       setTimeout:()=>0,clearTimeout,AbortController,MutationObserver:class {observe(){}},
       fetch:async (url,opts)=>{calls.push([url,JSON.parse(opts.body).installPreview]);return {ok:false};}});
-    for(let i=0;i<3;i++)window.dispatchEvent(new Event('pageshow'));
+    for(let i=0;i<3;i++) {
+      window.dispatchEvent(new Event('pageshow'));
+      window.dispatchEvent(new Event('online'));
+    }
     assert.deepEqual(calls,expected === null ? [] : [['/api/getPages',expected]]);
     window.dispatchEvent(new Event('pagehide'));
   }
+});
+
+test('Android Home waits for connection, retries after a disconnect and stops on denial or logout',async()=>{
+  const window = new EventTarget();
+  const el = {classList:{contains:()=>false}};
+  const document = Object.assign(new EventTarget(),{body:el,getElementById:()=>el});
+  const navigator = {userAgent:'Android 14',onLine:false};
+  let master=true, requests=0;
+  Object.assign(window,{getCurrentAccessToken:()=>'current',getCurrentSessionDeviceId:()=>'test',
+    getCurrentSessionPhone:()=>'test',matchMedia:()=>({matches:true}),
+    AccountRole:{status:()=>({master,expires:Date.now()+60000})}});
+  runInNewContext(read('master-library.js'),{window,document,navigator,
+    setTimeout:()=>0,clearTimeout,AbortController,MutationObserver:class {observe(){}},
+    fetch:async ()=>{
+      if(++requests===1) { navigator.onLine=false; throw new Error('offline'); }
+      return {ok:false,status:403};
+    }});
+  assert.equal(requests,0);
+  const reconnect=async()=>{
+    navigator.onLine=true;
+    window.dispatchEvent(new Event('online'));
+    await new Promise(resolve=>setImmediate(resolve));
+  };
+  await reconnect();
+  assert.equal(requests,1);
+  await reconnect();
+  await reconnect();
+  assert.equal(requests,2);
+  master=false;
+  window.dispatchEvent(new Event('storage'));
+  await reconnect();
+  assert.equal(requests,2);
 });
