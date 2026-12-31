@@ -474,6 +474,23 @@
     wordReader.open(history.state.studyWords, false);
     return wordReader.visible;
   }
+  // From Dizionario the navigation itself is the reader's history entry.
+  // Leave the regular Studia picker and its access checks in charge underneath.
+  function openDictionaryLessons() {
+    if (!syncWordEntries()) {
+      showToast("Accedi di nuovo per aprire le parole.");
+      return;
+    }
+    const dialog = document.getElementById("wordLessons");
+    const returnToDictionary = () => {
+      if (!wordPrincipal || dialog.open) return;
+      if (history.length > 1 && document.referrer.startsWith(location.origin + "/")) history.back();
+      else location.replace("/dizionario");
+    };
+    dialog.addEventListener("close", returnToDictionary, {once:true});
+    window.addEventListener("pagehide", () => dialog.removeEventListener("close", returnToDictionary), {once:true});
+    wordReader.open("capitoli", false);
+  }
   window.addEventListener("pageshow", restoreWordReader);
   if (wordReader) window.MagicBookPopup.registerHistoryLayer(() => wordReader.closeOnBack() || restoreWordReader());
 
@@ -3603,5 +3620,12 @@
   }
   buildChapterPicker();
   renderStudyRoute();
+  if (!TRIAL_MODE && !QUIZBANK_MODE && location.pathname === "/studia" &&
+      studyParams.get("from") === "dizionario" && studyParams.get("feature") === "parole") {
+    openDictionaryLessons();
+    window.addEventListener("pageshow", event => {
+      if (event.persisted && !wordReader?.visible) openDictionaryLessons();
+    });
+  }
   window.MagicPaint?.done();
 })();

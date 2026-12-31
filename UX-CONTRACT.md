@@ -755,7 +755,7 @@ Il ritorno dal profilo e dal rinnovo conserva la schermata di partenza. La scelt
 
 Nella Home il pulsante 3D occupa da solo la posizione a sinistra del titolo per tutti i ruoli. Disattivare per ora il comando Percorso anche per il Master Admin, preservando lo storico di studio. L’alone del 3D lascia libera l’area di tocco e resta fisso con movimento ridotto. Il riquadro con l'auto è rimosso. Aula di teoria e Video Gallery restano affiancati e riservati al Master Admin anche su telefono.
 
-Fino al 31 dicembre 2026 incluso, ora italiana, lo Starter da 10 € offre 90 giorni per nuove iscrizioni e rinnovi. Big Offer apre i pacchetti con lo Starter selezionato. Alla scadenza si nasconde il richiamo, si annulla la selezione dello Starter in offerta e torna la durata ordinaria di 30 giorni. Plus e Completo conservano prezzo e durata. La richiesta su WhatsApp resta separata dall'attivazione.
+Fino al 10 gennaio 2027 incluso, ora italiana, per nuove iscrizioni e rinnovi lo Starter offre 90 giorni a 10 €, il Plus 180 giorni a 20 € e il Completo 365 giorni a 30 €. Big Offer apre i pacchetti con il Completo selezionato. La prova gratuita, il Profilo e le bozze WhatsApp seguono la stessa offerta. Alla scadenza si nasconde il richiamo, si annulla la selezione e tornano i pacchetti ordinari da 30 giorni a 10 €, 90 giorni a 20 € e 365 giorni a 40 €. La richiesta su WhatsApp resta separata dall'attivazione.
 
 ## Esito immediato del quiz, 23 dicembre 2026
 
@@ -800,3 +800,9 @@ L’effetto parte alla prima conferma della risposta in modalità immediata e al
 Su 30 domande, fino a 20 risposte giuste il bagliore è rosso, da 21 a 25 arancione, a 26 verde menta e da 27 verde. Il punteggio pieno aggiunge riflessi dorati. Per le altre lunghezze usare la soglia effettiva di promozione, la distanza di una risposta e il limite dei due terzi per il rosso.
 
 Una risposta giusta può emettere un breve suono se la lettura è libera. La promozione usa l’applauso esistente, con il segnale breve come alternativa se il video manca. Il comando del Profilo è attivo all’inizio e salva la scelta per account su questo dispositivo. Spegnendolo restano disponibili testi, esiti, letture e spiegazioni.
+
+## Impara parole dal Dizionario
+
+Un tocco su «Impara parole» apre il lettore di Studia con i controlli di accesso esistenti. La X, Esc e il tasto Indietro riportano al Dizionario. L’accesso da Studia conserva la propria navigazione.
+
+La scheda chiede l’elenco delle lezioni solo all’apertura. Una richiesta per elenco e una per pagina scelta, nessuna lettura del catalogo dei quiz. La chiusura interrompe la richiesta in corso e libera i dati privati. Senza connessione si resta nel Dizionario. Un errore di rete nel lettore offre «Riprova».

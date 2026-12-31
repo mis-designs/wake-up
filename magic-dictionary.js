@@ -576,9 +576,18 @@
       <main class="magic-dictionary-main">
         <section class="magic-dictionary-dashboard" aria-labelledby="magicDictionaryOverviewTitle">
           <article class="magic-dictionary-overview">
-            <span class="magic-dictionary-eyebrow"><i></i> ITALIANO · বাংলা</span>
-            <h2 id="magicDictionaryOverviewTitle">Costruisci il tuo vocabolario della patente.</h2>
-            <p>Le stesse traduzioni utilizzate nei quiz, organizzate per imparare e ripassare con continuità.</p>
+            <h2 id="magicDictionaryOverviewTitle">
+              <button id="magicDictionaryLessons" class="magic-dictionary-lessons" type="button">
+                <span class="magic-dictionary-lesson-copy">
+                  <span>Impara parole</span>
+                  <span lang="bn">শব্দার্থ শিখুন</span>
+                  <span class="magic-dictionary-lesson-action">Scegli il capitolo <img src="/icons/next.png" width="18" height="18" loading="lazy" alt=""></span>
+                </span>
+                <span class="magic-dictionary-flashcard" aria-hidden="true">
+                  <span>Pericolo</span><span lang="bn">বিপদ</span>
+                </span>
+              </button>
+            </h2>
             <div class="magic-dictionary-metrics">
               <div><strong id="magicDictionaryTotal">—</strong><span>Voci disponibili</span></div>
               <div><strong id="magicDictionaryLearned">0</strong><span>Già viste</span></div>
@@ -586,10 +595,9 @@
           </article>
           <article class="magic-dictionary-plan">
             <div class="magic-dictionary-plan-top">
-              <span class="magic-dictionary-plan-icon" aria-hidden="true">Aa</span>
+              <h2>Ripasso rapido</h2>
               <span class="magic-dictionary-plan-chip">OGNI 12 ORE</span>
             </div>
-            <h2>Ripasso rapido</h2>
             <p id="magicDictionaryNextReview">Disponibile ora</p>
             <div class="magic-dictionary-goal">
               <div id="magicDictionaryProgressRing" class="magic-dictionary-progress-ring"><strong id="magicDictionaryProgress">0%</strong></div>
@@ -599,7 +607,6 @@
           </article>
         </section>
         <section class="magic-dictionary-featured" aria-label="Parola in evidenza">
-          <div id="magicDictionaryFeaturedSymbol" class="magic-dictionary-featured-symbol" aria-hidden="true">Aa</div>
           <div class="magic-dictionary-featured-copy">
             <span id="magicDictionaryFeaturedKind">PAROLA IN EVIDENZA</span>
             <h2 id="magicDictionaryFeaturedItalian">—</h2>
@@ -679,7 +686,6 @@
     stopItalianSpeech();
     content.innerHTML = `
       <span class="magic-word-kicker">CONNESSIONE</span>
-      <div class="magic-word-symbol">↻</div>
       <h2 id="magicWordGateTitle">Non riesco a caricare le parole</h2>
       <p>Controlla la connessione e riprova. Il tuo progresso non viene perso.</p>
       <button id="magicWordGateRetry" class="magic-word-primary" type="button">Riprova</button>`;
@@ -822,7 +828,6 @@
     if (manualSession) {
       content.innerHTML = `
         <span class="magic-word-kicker">ALLENAMENTO COMPLETATO</span>
-        <div class="magic-word-symbol is-success">✓</div>
         <h2 id="magicWordGateTitle">5 parole ripassate</h2>
         <p>Ottimo lavoro. Puoi continuare a consultare il dizionario.</p>
         <button id="magicWordGateEnter" class="magic-word-primary" type="button">Torna al dizionario</button>`;
@@ -854,7 +859,6 @@
     stopItalianSpeech();
     content.innerHTML = `
       <span class="magic-word-kicker">PRIMA DI DISATTIVARE</span>
-      <div class="magic-word-symbol">?</div>
       <h2 id="magicWordGateTitle">Sei sicuro?</h2>
       <p>Questo metodo ti aiuta a imparare con costanza almeno cinque parole ogni giorno. Se lo disattivi, il ripasso non apparirà più quando entri.</p>
       <div class="magic-word-confirm-actions">
@@ -978,12 +982,10 @@
 
     if (featured) {
       const phrase = featured.type === "phrase";
-      const symbol = root.document?.getElementById("magicDictionaryFeaturedSymbol");
       const kind = root.document?.getElementById("magicDictionaryFeaturedKind");
       const italian = root.document?.getElementById("magicDictionaryFeaturedItalian");
       const bangla = root.document?.getElementById("magicDictionaryFeaturedBangla");
       const meaning = root.document?.getElementById("magicDictionaryFeaturedMeaning");
-      if (symbol) symbol.textContent = phrase ? "“”" : "Aa";
       if (kind) kind.textContent = phrase ? "LOCUZIONE IN EVIDENZA" : "PAROLA IN EVIDENZA";
       if (italian) italian.textContent = featured.it;
       if (bangla) bangla.textContent = featured.bn;
@@ -1007,7 +1009,7 @@
       aria-label="Ascolta ${escapeHtml(word.it)} in italiano, poi Bangla e descrizione" aria-pressed="false"
       title="Ascolta italiano, Bangla e descrizione">
       <img class="magic-dictionary-audio-icon" src="/icons/human_talking.png" width="28" height="28" alt="" draggable="false">
-      <span class="magic-dictionary-audio-fallback" aria-hidden="true">IT/BN</span>
+      <span class="magic-dictionary-audio-fallback" aria-hidden="true"></span>
       <span class="magic-loading-indicator magic-loading-indicator--inline magic-dictionary-audio-loading" aria-hidden="true"><img class="magic-loading-indicator__image" src="/icons/compact-v1/loading_headlight.webp" alt=""></span>
     </button>`;
   }
@@ -1339,6 +1341,12 @@
       else if (dictionaryReturnScreen === "errors" && typeof root.showLearningErrors === "function") root.showLearningErrors();
       else if (typeof root.showChapters === "function") root.showChapters();
       else root.location.href = "/home";
+    });
+    root.document.getElementById("magicDictionaryLessons")?.addEventListener("click", () => {
+      if (root.navigator?.onLine === false) return;
+      stopDictionaryAudio();
+      const target = "/studia?from=dizionario&feature=parole";
+      root.location.assign(root.MagicRoutes?.visit(target) || target);
     });
     root.document.getElementById("magicDictionaryPractice")?.addEventListener("click", startManualPractice);
     root.document.getElementById("magicDictionarySearch")?.addEventListener("input", () => {

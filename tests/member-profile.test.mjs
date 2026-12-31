@@ -33,13 +33,19 @@ test('Renewal and public offers agree on every price, duration, name and contact
   assert.ok(source.includes('https://wa.me/'+contact+'?text='));
 });
 
-test('The promotion changes the Starter renewal draft alone and leaves existing expiry intact',()=>{
+test('All renewal drafts apply the January rates without changing the existing expiry',()=>{
   const info=Object.freeze({days:11});
-  const message=draft(info,packages[0],true);
-  assert.match(message,/১১ দিন বাকি/);
-  assert.match(message,/৩১ ডিসেম্বরের অফারে ৯০ দিনের স্টার্টার প্যাকেজ \(১০ ইউরো\)/);
-  assert.match(draft(info,packages[0],false),/৩০ দিনের স্টার্টার/);
-  for (const plan of packages.slice(1)) assert.equal(draft(info,plan,true),draft(info,plan,false));
+  const window=new EventTarget();
+  const document=Object.assign(new EventTarget(),{hidden:true,documentElement:{toggleAttribute(){}}});
+  vm.runInNewContext(read('starter-offer.js'),{window,document,Event,clearTimeout,
+    Date:class extends Date {static now(){return Date.parse('2027-01-10T21:59:00Z');}}});
+  const offer=window.MagicStarter.offer();
+  for (const [i,description] of ['৯০ দিনের স্টার্টার প্যাকেজ (১০ ইউরো)','১৮০ দিনের প্লাস প্যাকেজ (২০ ইউরো)','৩৬৫ দিনের কমপ্লিট প্যাকেজ (৩০ ইউরো)'].entries()) {
+    const message=draft(info,packages[i],offer);
+    assert.match(message,/১১ দিন বাকি/);
+    assert.ok(message.includes('১০ জানুয়ারি') && message.includes(description));
+  }
+  assert.match(draft(info,packages[0]),/৩০ দিনের স্টার্টার/);
 });
 
 test('Contact is opt-in and uses the selected Bangla package and current remaining time',()=>{
@@ -90,7 +96,7 @@ test('switches are independent, per device and member, and default on',()=>{
   toggle('animations');assert.equal(enabled('animations'),false);
 });
 test('Member-only activation and versioned files on all four entry points',()=>{
-  const src='/member-profile.js?v=6-install';
+  const src='/member-profile.js?v=6-install&plans=2';
   for(const file of ['quiz.html','quizbank.html','study-quiz.html','index.html','service-worker.js']){
     assert.equal(read(file).split(src).length,2);
   }

@@ -2567,11 +2567,14 @@ function closeTrialOffer() {
   if (title) title.textContent = "Sblocca tutto MagicBook";
   if (message) message.textContent = "Continua con tutti i capitoli, gli audio, i quiz e le simulazioni per prepararti con un percorso completo.";
 }
-function openTrialJoinOffer() {
+function openTrialJoinOffer(trial) {
+  const choice = joinPlans.find(p => p.trial === trial);
+  const wasOffered = choice?.button.hasAttribute("data-offer");
   closeTrialOffer();
   trialGuestMode = false;
   document.body.classList.remove("guest-trial-mode");
   showJoinScreen();
+  if (choice && wasOffered === choice.button.hasAttribute("data-offer")) selectPackage(choice.button);
   window.scrollTo({ top: 0, behavior: "smooth" });
   document.getElementById("join")?.scrollTo?.({ top: 0, behavior: "smooth" });
 }
@@ -2583,16 +2586,44 @@ function selectPackage(choice) {
   document.querySelectorAll('#join .plan-notes p').forEach((p,i) => { p.hidden = i !== note; });
 }
 
+// Capture the standard catalogue once, before any campaign changes the visible values.
+const joinPlans = [...document.querySelectorAll('#join .plan-choice')].map(button => ({
+  button, days:Number(button.dataset.days), price:button.querySelector('b').textContent,
+  name:button.querySelector('small').textContent,
+  trial:document.querySelector(`.trial-offer-plans [data-plan="${button.dataset.days}"]`)
+}));
 function syncStarterOffer() {
-  const starter = document.querySelector('#join .plan-choice[data-days="30"]');
-  if (!starter) return;
-  const promo = !!window.MagicStarter?.active();
-  if (!promo && starter.hasAttribute("data-offer") && starter.getAttribute("aria-pressed") === "true") {
-    selectPackage(null);
+  const promo = window.MagicStarter?.offer();
+  const renewal = document.querySelector("#renewPopupOverlay .renew-bn-message");
+  if (renewal) renewal.textContent = getExpiredBanglaMessage();
+  if (promo) {
+    for (const ticket of document.querySelectorAll("[data-starter-link]")) {
+      ticket.querySelector("span").textContent = promo.headline;
+      ticket.querySelector("small").textContent = promo.until + " পর্যন্ত";
+    }
+    const pitch = document.querySelector("#join .starter-pitch");
+    pitch.querySelector("small span[lang=bn]").textContent = promo.until + " পর্যন্ত";
+    pitch.querySelector("strong").textContent = promo.headline;
+    pitch.querySelector(":scope > span").textContent = promo.details;
   }
-  starter.toggleAttribute("data-offer", promo);
-  starter.querySelector("strong").textContent = promo ? "৯০ দিন" : "৩০ দিন";
-  starter.querySelector("small").textContent = promo ? "স্টার্টার · অফার" : "স্টার্টার";
+  for (const regular of joinPlans) {
+    const {button, trial} = regular;
+    const deal = promo?.plans.find(p => p.baseDays === regular.days);
+    const plan = deal || regular;
+    if (button.hasAttribute("data-offer") !== !!deal && button.getAttribute("aria-pressed") === "true") {
+      selectPackage(null);
+    }
+    button.toggleAttribute("data-offer", !!deal);
+    button.toggleAttribute("data-featured", !!deal && deal === promo.featured);
+    button.dataset.days = String(plan.days);
+    button.querySelector("strong").textContent = toBanglaDigits(plan.days) + " দিন";
+    button.querySelector("small").textContent = plan.name + (deal ? " · অফার" : "");
+    button.querySelector("b").textContent = plan.price;
+    if (trial) {
+      trial.querySelector("small").textContent = plan.days + " GIORNI";
+      trial.querySelector("strong").textContent = plan.price;
+    }
+  }
 }
 window.addEventListener("magicbook:starter-change", syncStarterOffer);
 document.addEventListener("DOMContentLoaded", syncStarterOffer, {once:true});
@@ -2618,7 +2649,7 @@ function showJoinScreen(options = {}) {
   const member = !!getCurrentSessionPhone() && !trialGuestMode;
   const accountLink = join.querySelector(".pricing-header a");
   accountLink.hidden = member;
-  selectPackage(fromOffer ? join.querySelector(".plan-choice[data-offer]") : null);
+  selectPackage(fromOffer ? join.querySelector(".plan-choice[data-featured]") : null);
   hideAll();
   document.getElementById("join")?.classList.remove("hidden");
   globalThis.MagicFeatures?.optional("welcome");
@@ -2674,11 +2705,12 @@ function animateFollowerCounters() {
 }
 
 function openJoinWhatsApp(price, duration) {
-  const starter = String(duration) === "30" && price === "10€" && window.MagicStarter?.active();
+  const promo = window.MagicStarter?.offer();
+  const deal = promo?.plans.find(p => p.days === Number(duration) && p.price === price);
   const days = {"30":"৩০", "90":"৯০", "365":"৩৬৫"}[duration];
   const renew = getCurrentSessionPhone() && !trialGuestMode;
-  const msgText = starter
-    ? "আসসালামু আলাইকুম পিয়াল স্যার, আমি ৩১ ডিসেম্বরের অফারে 10€-এ Magic Book-এর ৯০ দিনের স্টার্টার প্যাকেজ " + (renew ? "রিনিউ করতে চাই।" : "নিতে চাই।")
+  const msgText = deal
+    ? "আসসালামু আলাইকুম পিয়াল স্যার, আমি " + promo.until + " পর্যন্ত চলা অফারে " + deal.price + "-এ Magic Book-এর " + deal.label + "ের " + deal.name + " প্যাকেজ " + (renew ? "রিনিউ করতে চাই।" : "নিতে চাই।")
     : days && price
     ? "আসসালামু আলাইকুম পিয়াল স্যার, আমি Magic Book-এর " + days + " দিনের প্যাকেজ (" + price + ") " + (renew ? "রিনিউ করতে চাই।" : "নিতে চাই।")
     : "আসসালামু আলাইকুম পিয়াল স্যার, আমি Magic Book-এর প্যাকেজ সম্পর্কে জানতে চাই।";
@@ -2851,9 +2883,7 @@ function getExpiringBanglaMessage(daysLeft) {
     `আপনার MagicBook অ্যাক্সেস আর মাত্র ${toBanglaDigits(daysLeft)} দিন বাকি আছে। পড়াশোনার ছন্দ একবার ভেঙে গেলে তা আবার শুরু করা কঠিন হয়ে যায়। আপনার প্রস্তুতির গতি ধরে রাখতে এখনই রিনিউ করে নিন।`,
     "",
     "✅ রিনিউ প্ল্যান:",
-    globalThis.MagicStarter?.active() ? "🔹 ১০ ইউরো = ৯০ দিন (স্টার্টার অফার · ৩১ ডিসেম্বর পর্যন্ত)" : "🔹 ১০ ইউরো = ৩০ দিন",
-    globalThis.MagicStarter?.active() ? "🔹 ২০ ইউরো = ৯০ দিন (প্লাস)" : "🔹 ২০ ইউরো = ৯০ দিন (সবচেয়ে জনপ্রিয়)",
-    "🔹 ৪০ ইউরো = ৩৬৫ দিন (পুরো বছরের জন্য নিশ্চিন্ত)",
+    globalThis.MagicStarter?.offer()?.summary || "🔹 ১০ ইউরো = ৩০ দিন\n🔹 ২০ ইউরো = ৯০ দিন (সবচেয়ে জনপ্রিয়)\n🔹 ৪০ ইউরো = ৩৬৫ দিন (পুরো বছরের জন্য নিশ্চিন্ত)",
     "",
     "📲 রিনিউ করতে আমাদের এই নাম্বারে হোয়াটসঅ্যাপ করুন: +39 366 358 4525।",
     "পড়াশোনার ছন্দে থাকুন, সফলতার পথে এগিয়ে থাকুন!",
@@ -2867,7 +2897,7 @@ function getExpiredBanglaMessage() {
     "আপনার ম্যাজিকবুক-এর মেয়াদ শেষ হয়ে গেছে। লক্ষ্য পূরণের পথে থেমে থাকা চলবে না! পড়াশোনার ছন্দ ফিরে পেতে এবং ম্যাজিকবুক-এর সব সুবিধা পেতে আজই রিনিউ করুন।",
     "",
     "📅 আপনার জন্য প্ল্যান:",
-    globalThis.MagicStarter?.active() ? "📍 স্টার্টার ৯০ দিন = ১০€ (৩১ ডিসেম্বর পর্যন্ত) | প্লাস ৯০ দিন = ২০€ | ৩৬৫ দিন = ৪০€" : "📍 ৩০ দিন = ১০€ | ৯০ দিন = ২০€ | ৩৬৫ দিন = ৪০€",
+    globalThis.MagicStarter?.offer()?.summary || "📍 ৩০ দিন = ১০€ | ৯০ দিন = ২০€ | ৩৬৫ দিন = ৪০€",
     "",
     "সরাসরি যোগাযোগ করুন এই নাম্বারে: +39 366 358 4525।",
     "পড়াশোনা হোক আরও সহজ ও আনন্দময়!",
@@ -2891,9 +2921,7 @@ function getPromoBanglaMessage() {
     "আমাদের লক্ষ্য শুধু প্রশ্ন মুখস্থ করানো নয়—কঠিন বিষয় সহজভাবে বুঝিয়ে প্রতিদিনের পড়াশোনাকে কার্যকর করা। নিয়মিত এই সিস্টেম অনুসরণ করলে আপনার প্রস্তুতি আরও শক্ত হবে এবং পরীক্ষার দিন আত্মবিশ্বাস বাড়বে।",
     "",
     "সব প্ল্যানেই সম্পূর্ণ সিস্টেম ও ভবিষ্যৎ আপডেট অন্তর্ভুক্ত:",
-    globalThis.MagicStarter?.active() ? "• স্টার্টার ৯০ দিন — ১০€ (৩১ ডিসেম্বর পর্যন্ত)" : "• ৩০ দিন — ১০€",
-    globalThis.MagicStarter?.active() ? "• প্লাস ৯০ দিন — ২০€" : "• ৯০ দিন — ২০€ (সবচেয়ে জনপ্রিয়)",
-    "• ৩৬৫ দিন — ৪০€",
+    globalThis.MagicStarter?.offer()?.summary || "• ৩০ দিন — ১০€\n• ৯০ দিন — ২০€ (সবচেয়ে জনপ্রিয়)\n• ৩৬৫ দিন — ৪০€",
     "",
     "প্ল্যানের বিস্তারিত দেখুন এবং আপনার জন্য সঠিকটি বেছে নিন:",
     "https://tmmmagic.eu/join",
@@ -3002,7 +3030,10 @@ function showBanglaRenewPopup(message, daysLeft = null) {
   primary.className = "renew-bn-primary";
   primary.textContent = "WhatsApp";
   primary.onclick = () => {
-    const url = `https://wa.me/${RENEW_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    const shown = text.textContent;
+    window.MagicStarter?.refresh();
+    if (text.textContent !== shown) return;
+    const url = `https://wa.me/${RENEW_WHATSAPP_NUMBER}?text=${encodeURIComponent(shown)}`;
     openExternalUrl(url);
     overlay.remove();
   };

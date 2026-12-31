@@ -413,23 +413,6 @@ body.magic-word-gate-open {
   gap: 11px;
 }
 
-.magic-word-symbol {
-  display: grid;
-  place-items: center;
-  width: 62px;
-  height: 62px;
-  margin: 4px auto 22px;
-  border-radius: 20px;
-  background: #eee9fa;
-  color: var(--magic-purple);
-  font: 850 30px/1 Inter, sans-serif;
-}
-
-.magic-word-symbol.is-success {
-  background: #e2f5eb;
-  color: #14815a;
-}
-
 .magic-word-unlock {
   position: relative;
   width: 88px;
@@ -995,96 +978,157 @@ body.magic-word-gate-open {
 }
 
 .magic-dictionary-overview {
-  position: relative;
-  min-height: 286px;
-  overflow: hidden;
-  padding: clamp(29px, 4.5vw, 46px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   border-radius: 25px;
-  background:
-    radial-gradient(circle at 91% 12%, rgba(153, 126, 255, 0.34), transparent 30%),
-    linear-gradient(128deg, #171a33 0%, #282052 55%, #50368e 100%);
-  box-shadow: 0 22px 44px rgba(32, 27, 69, 0.18);
-  color: #fff;
-}
-
-.magic-dictionary-overview::after {
-  content: '';
-  position: absolute;
-  right: -58px;
-  bottom: -91px;
-  width: 230px;
-  height: 230px;
-  border: 34px solid rgba(255, 255, 255, 0.055);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.magic-dictionary-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #d7ceff;
-  font: 800 10px/1 Inter, "Noto Sans Bengali", sans-serif;
-  letter-spacing: 0.13em;
-}
-
-.magic-dictionary-eyebrow i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #55e0b5;
-  box-shadow: 0 0 0 5px rgba(85, 224, 181, 0.12);
+  background: #282052;
+  box-shadow: 0 12px 28px rgba(32, 27, 69, 0.13);
 }
 
 .magic-dictionary-overview h2 {
-  position: relative;
-  z-index: 1;
-  max-width: 660px;
-  margin: 20px 0 10px;
-  font: 800 clamp(32px, 4.5vw, 50px)/1.04 Inter, sans-serif;
-  letter-spacing: -0.05em;
+  display: flex;
+  flex: 1;
+  margin: 0;
+  border-radius: inherit;
 }
 
-.magic-dictionary-overview > p {
+.magic-dictionary-lessons {
+  container-type: inline-size;
   position: relative;
-  z-index: 1;
-  max-width: 630px;
-  margin: 0;
-  color: rgba(238, 235, 255, 0.72);
-  font: 500 14px/1.6 Inter, sans-serif;
+  isolation: isolate;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(20px, 3vw, 32px) clamp(17px, 4vw, 36px);
+  border: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 86% 30%, #8463c5 0%, transparent 52%),
+              linear-gradient(118deg, #211c48 12%, #523791 98%);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.magic-dictionary-lessons:focus-visible {
+  outline: 3px solid #68e4c4;
+  outline-offset: -5px;
+}
+
+.magic-dictionary-lesson-copy {
+  display: grid;
+  width: 61%;
+  justify-items: start;
+  font: 800 24px/1.17 Inter, sans-serif;
+  font-size: clamp(19px, 7.4cqi, 42px);
+  letter-spacing: -.04em;
+}
+
+#magicDictionaryScreen .magic-dictionary-lessons [lang="bn"] {
+  margin-top: 3px;
+  color: #d8caff;
+  font: 600 1em/1.28 "Quiz Anek", "Anek Bangla", var(--magic-dictionary-bangla-font);
+  letter-spacing: normal;
+}
+
+.magic-dictionary-lesson-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: clamp(12px, 4cqi, 21px);
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: #e2fbf1;
+  color: #14392f;
+  font: 750 13px/1.25 Inter, sans-serif;
+  letter-spacing: normal;
+}
+
+.magic-dictionary-lesson-action img {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  filter: brightness(.22);
+}
+
+/* A printed vocabulary card, using the same artwork as Segnali di pericolo. */
+.magic-dictionary-flashcard {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: min(31%, 128px);
+  margin-right: 4%;
+  padding: 5px 5px 6px;
+  box-sizing: border-box;
+  background: #fffdf6;
+  color: #211c48;
+  border-radius: 10px;
+  box-shadow: 0 6px 12px #10093444, -5px 4px #ffda8b, -10px 8px #b6ecd9;
+  transform: rotate(7deg);
+  text-align: center;
+  font: 800 14px/1.15 Inter, sans-serif;
+  font-size: clamp(11px, 3.8cqi, 16px);
+  letter-spacing: -.02em;
+}
+
+.magic-dictionary-flashcard::before {
+  content: "";
+  display: block;
+  aspect-ratio: 1.4;
+  margin-bottom: 5px;
+  border-radius: 6px;
+  background: #faedcc url("/assets/video-class/study-chapters/chapter-02.webp") center / cover no-repeat;
+}
+
+#magicDictionaryScreen .magic-dictionary-flashcard [lang="bn"] {
+  display: block;
+  margin: 1px 0 0;
+  color: #5c447e;
+  font-size: 1.13em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .magic-dictionary-flashcard, .magic-dictionary-lesson-action img { transition: transform .24s ease; }
+  .magic-dictionary-lessons:is(:hover, :focus-visible) .magic-dictionary-flashcard { transform: rotate(3deg) translateY(-2px); }
+  .magic-dictionary-lessons:is(:hover, :focus-visible) .magic-dictionary-lesson-action img { transform: translateX(3px); }
 }
 
 .magic-dictionary-metrics {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  gap: 10px;
-  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 15px;
 }
 
 .magic-dictionary-metrics > div {
-  display: grid;
-  min-width: 135px;
-  padding: 13px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.075);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 8px;
+  min-width: 0;
+}
+
+.magic-dictionary-metrics > div + div {
+  border-inline-start: 1px solid #ffffff36;
+}
+
+html.android-webview.magic-vivid .magic-dictionary-metrics strong { color: #fff; }
+html.android-webview.magic-vivid .magic-dictionary-metrics span { color: #e2dcfa; }
+html.android-webview:not(.magic-vivid) .magic-dictionary-metrics > div + div {
+  border-color: var(--app-palette-border);
 }
 
 .magic-dictionary-metrics strong {
   color: #fff;
-  font: 800 25px/1 Inter, sans-serif;
+  font: 800 22px/1 Inter, sans-serif;
 }
 
 .magic-dictionary-metrics span {
-  margin-top: 6px;
-  color: rgba(238, 235, 255, 0.65);
-  font: 700 9px/1.2 Inter, sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: #e2dcfa;
+  font: 600 12px/1.25 Inter, sans-serif;
 }
 
 .magic-dictionary-plan {
@@ -1100,20 +1144,11 @@ body.magic-word-gate-open {
 
 .magic-dictionary-plan-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-}
-
-.magic-dictionary-plan-icon {
-  display: grid;
-  place-items: center;
-  width: 47px;
-  height: 47px;
-  border-radius: 15px;
-  background: #eeeaff;
-  color: var(--dictionary-violet);
-  font: 800 16px/1 Inter, sans-serif;
+  gap: 8px;
+  margin-bottom: 5px;
 }
 
 .magic-dictionary-plan-chip {
@@ -1126,7 +1161,7 @@ body.magic-word-gate-open {
 }
 
 .magic-dictionary-plan h2 {
-  margin: 19px 0 5px;
+  margin: 0;
   color: #171b2f;
   font: 800 22px/1.15 Inter, sans-serif;
   letter-spacing: -0.025em;
@@ -1220,7 +1255,8 @@ body.magic-word-gate-open {
 
 .magic-dictionary-featured {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 21px;
   margin-top: 16px;
@@ -1229,18 +1265,6 @@ body.magic-word-gate-open {
   border-radius: 20px;
   background: linear-gradient(110deg, #f2efff 0%, #faf9ff 58%, #fff 100%);
   box-shadow: 0 10px 24px rgba(67, 49, 126, 0.06);
-}
-
-.magic-dictionary-featured-symbol {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 8px 18px rgba(70, 48, 142, 0.1);
-  color: var(--dictionary-violet);
-  font: 800 23px/1 Inter, sans-serif;
 }
 
 .magic-dictionary-featured-copy > span,
@@ -1511,10 +1535,7 @@ html[data-native-motion-paused] #magicDictionaryMore.is-animating:not(.is-icon-m
   .magic-dictionary-main { width: min(100% - 22px, 680px); padding-top: 12px; }
   .magic-dictionary-overview,
   .magic-dictionary-plan { min-height: 0; border-radius: 21px; }
-  .magic-dictionary-overview { padding: 29px 24px; }
-  .magic-dictionary-overview h2 { font-size: clamp(31px, 9vw, 43px); }
-  .magic-dictionary-featured { grid-template-columns: 64px minmax(0, 1fr); gap: 16px; }
-  .magic-dictionary-featured-symbol { width: 64px; height: 64px; border-radius: 17px; }
+  .magic-dictionary-featured { grid-template-columns: minmax(0, 1fr); }
   .magic-dictionary-featured > small { display: none; }
   .magic-dictionary-tools { grid-template-columns: 1fr; }
   .magic-dictionary-filters { overflow-x: visible; }
@@ -1526,13 +1547,12 @@ html[data-native-motion-paused] #magicDictionaryMore.is-animating:not(.is-icon-m
   .magic-dictionary-header h1 { font-size: 16px; }
   .magic-dictionary-language-badge { gap: 5px; padding: 6px 8px; }
   .magic-dictionary-language-badge [lang="bn"] { font-size: 11px; }
-  .magic-dictionary-overview { padding: 27px 21px; }
-  .magic-dictionary-overview h2 { margin-top: 17px; font-size: 34px; }
-  .magic-dictionary-metrics { display: grid; grid-template-columns: 1fr 1fr; }
-  .magic-dictionary-metrics > div { min-width: 0; }
-  .magic-dictionary-plan { padding: 21px; }
-  .magic-dictionary-featured { grid-template-columns: 1fr; padding: 20px; }
-  .magic-dictionary-featured-symbol { width: 58px; height: 58px; }
+  .magic-dictionary-lesson-action { font-size: 12px; padding: 8px 10px; }
+  .magic-dictionary-metrics strong { font-size: 19px; }
+  .magic-dictionary-metrics span { font-size: 11px; }
+  .magic-dictionary-plan { padding: 18px; }
+  .magic-dictionary-plan h2 { font-size: 19px; }
+  .magic-dictionary-featured { padding: 18px; }
   .magic-dictionary-list-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
   .magic-dictionary-status { text-align: left; }
   .magic-dictionary-word { grid-template-columns: 1fr; gap: 14px; min-height: 0; padding: 17px; }
@@ -1585,7 +1605,12 @@ html[data-native-motion-paused] #magicDictionaryMore.is-animating:not(.is-icon-m
 .magic-dictionary-audio-icon { transition: opacity 160ms ease; }
 .magic-dictionary-audio:hover .magic-dictionary-audio-icon { opacity: 0.7; }
 .magic-dictionary-audio:active .magic-dictionary-audio-icon { opacity: 0.5; }
-.magic-dictionary-audio-fallback { display: none; font: 700 12px/1 Inter, sans-serif; }
+.magic-dictionary-audio-fallback {
+  display: none;
+  width: 28px;
+  height: 28px;
+  background: url("/icons/word-lessons-italian-audio.svg") center / contain no-repeat;
+}
 .magic-dictionary-audio.is-icon-missing .magic-dictionary-audio-icon { visibility: hidden; }
 .magic-dictionary-audio.is-icon-missing .magic-dictionary-audio-fallback { display: block; position: absolute; }
 .magic-dictionary-audio .magic-dictionary-audio-loading { display: none; position: absolute; inset: 8px; padding: 0; }

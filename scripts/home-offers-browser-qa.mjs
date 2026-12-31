@@ -280,7 +280,8 @@ try {
     await page.locator('#joinOfferHost .offer-poster img').waitFor();
     assert.equal(f.posters(), 1, 'expanding Join fetches the poster once');
     assert.equal(await count(page), 1, 'manual Join never consumes the automatic quota');
-    assert.deepEqual(await page.locator('#join .plan-choice b').allTextContents(), ['10€','20€','40€']);
+    const january = await page.evaluate(() => window.MagicStarter.active());
+    assert.deepEqual(await page.locator('#join .plan-choice b').allTextContents(), ['10€','20€',january ? '30€' : '40€']);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
     if (width === 375 || width === 1440) await page.screenshot({ path: path.join(out, `${native ? 'native' : 'web'}-${width}-join.png`), fullPage: true });
     await page.goBack();

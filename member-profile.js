@@ -48,10 +48,11 @@
   "প্লাসে স্টার্টারের সব সুবিধার সঙ্গে পাবেন পরীক্ষার অনুশীলন ও হোয়াটসঅ্যাপে সহায়তা।",
   "কমপ্লিটে প্লাসের সব সুবিধা নিয়ে পুরো এক বছর পড়তে ও রিভিশন দিতে পারবেন।"
 ];
-  function draft(info,plan,offer=false) {
+  function draft(info,plan,offer) {
     const intro=info.expired?'আমার ম্যাজিক বুকের মেয়াদ শেষ হয়ে গেছে।':info.days===0?'আজ আমার ম্যাজিক বুকের মেয়াদ শেষ হচ্ছে।':'আমার ম্যাজিক বুকের মেয়াদ শেষ হতে আর মাত্র '+bn(info.days)+' দিন বাকি।';
-    const starter = offer && plan === packages[0];
-    return 'আসসালামু আলাইকুম পিয়াল স্যার।\n'+intro+'\n\nআমি '+(starter?'৩১ ডিসেম্বরের অফারে ৯০':bn(plan.days))+' দিনের '+plan.bn+' প্যাকেজ ('+bn(parseInt(plan.price,10))+' ইউরো) দিয়ে রিনিউ করতে চাই।';
+    const deal = offer?.plans.find(p=>p.baseDays===plan.days);
+    const selected = deal || plan;
+    return 'আসসালামু আলাইকুম পিয়াল স্যার।\n'+intro+'\n\nআমি '+(deal?offer.until+' পর্যন্ত চলা অফারে ':'')+bn(selected.days)+' দিনের '+plan.bn+' প্যাকেজ ('+bn(parseInt(selected.price,10))+' ইউরো) দিয়ে রিনিউ করতে চাই।';
   }
   function account(){
     try {
@@ -345,15 +346,16 @@ svg{display:block;flex-shrink:0}
       '</div>'+install+(motion()?'<button class="motion"></button>':'')+'</div></div>'+
       '<footer class="profile-footer"><button type="button" class="logout" lang="en">'+icon('logout')+'Log out</button>'+foot+'</footer></div></main>';
   }
-  let offerShown=false;
+  let offerShown;
   function plans(){
-    offerShown = !!window.MagicStarter?.active();
-    const banner = offerShown ? '<div class="starter-pitch" lang="bn"><small>LIMITED OFFER · ৩১ ডিসেম্বর পর্যন্ত</small><strong>10€-এ ৯০ দিনের অ্যাক্সেস</strong><span>স্টার্টার প্যাকেজে ৩০ দিনের বদলে ৯০ দিন</span></div>' : '';
+    offerShown = window.MagicStarter?.offer();
+    const banner = offerShown ? '<div class="starter-pitch" lang="bn"><small>LIMITED OFFER · '+offerShown.until+' পর্যন্ত</small><strong>'+offerShown.headline+'</strong><span>'+offerShown.details+'</span></div>' : '';
     return header('Rinnovo')+'<main class="paper"><div class="planwrap"><div class="plan-layout">'+
       '<div class="p-intro" lang="bn"><h2>প্যাকেজ বেছে নিন</h2><p>কত দিনের জন্য রিনিউ করতে চান?</p></div>'+
-      '<div>'+banner+'<div class="plan-list">'+packages.map((p,i)=>{
-        const starter=offerShown && i===0;
-        return '<button class="plan'+(starter?' special':'')+'" data-days="'+p.days+'" aria-pressed="'+(p===plan)+'"><span lang="bn"><strong>'+(starter?'৯০ দিন':p.label)+'</strong><small>'+p.bn+(starter?' · অফার':'')+'</small></span><b>'+p.price+'</b><i class="radio">'+icon('check')+'</i></button>';
+      '<div>'+banner+'<div class="plan-list">'+packages.map(p=>{
+        const deal=offerShown?.plans.find(item=>item.baseDays===p.days);
+        const shown=deal || p;
+        return '<button class="plan'+(deal?' special':'')+'" data-plan="'+p.days+'" data-days="'+shown.days+'" aria-pressed="'+(p===plan)+'"><span lang="bn"><strong>'+shown.label+'</strong><small>'+p.bn+(deal?' · অফার':'')+'</small></span><b>'+shown.price+'</b><i class="radio">'+icon('check')+'</i></button>';
       }).join('')+
       '</div><p class="plan-notes" lang="bn" aria-live="polite">'+notes[packages.indexOf(plan)+1]+'</p><button class="primary p-cta" lang="bn" '+(plan?'':'disabled')+'>'+wa+'হোয়াটসঅ্যাপে লিখুন</button></div></div>'+foot+'</div></main>';
   }
@@ -417,7 +419,7 @@ svg{display:block;flex-shrink:0}
     if(!user || (owner && user.key!==owner) || dialog.open)return;
     owner=user.key;
     if (!main && !window.MagicStarter) {
-      import('/starter-offer.js?v=1').catch(()=>{ /* The standard plans stay available offline. */ });
+      import('/starter-offer.js?v=2-january').catch(()=>{ /* The standard plans stay available offline. */ });
     }
     syncPreferences(owner);
     if(!direct) push('profile');
@@ -490,12 +492,12 @@ svg{display:block;flex-shrink:0}
     if(button.matches('[data-retry]'))return retry(button);
     if(!Number.isInteger(user.info.days)){paint(user,'profile');return;}
     if(button.matches('.renew')){push('plans');paint(user,'plans');return;}
-    if(view==='plans' && offerShown!==!!window.MagicStarter?.active()){
-      if(plan===packages[0])plan=null;
+    if(view==='plans' && offerShown!==window.MagicStarter?.offer()){
+      plan=null;
       paint(user,'plans');return;
     }
     if(button.matches('.plan')){
-      plan=packages.find(p=>p.days===Number(button.dataset.days));
+      plan=packages.find(p=>p.days===Number(button.dataset.plan));
       surface.querySelectorAll('.plan').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
       surface.querySelector('.plan-notes').textContent=notes[packages.indexOf(plan)+1];
       surface.querySelector('.p-cta').disabled=false;
@@ -507,7 +509,7 @@ svg{display:block;flex-shrink:0}
 
   window.MagicMemberProfile=Object.freeze({open,sync,reset,isOpen:()=>dialog.open});
   window.addEventListener('magicbook:starter-change',()=>{
-    if(plan===packages[0])plan=null;
+    plan=null;
     const user=account();
     if(dialog.open && view==='plans' && user?.key===owner)paint(user,'plans');
   });

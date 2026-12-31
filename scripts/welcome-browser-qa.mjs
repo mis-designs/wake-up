@@ -166,7 +166,8 @@ try {
     await page.locator('.welcome-action--join').click();
     await page.waitForURL('**/join');
     assert.equal(await page.locator('#join .plan-choice').count(), 3);
-    assert.deepEqual(await page.locator('#join .plan-choice b').allTextContents(), ['10€', '20€', '40€']);
+    const january = await page.evaluate(() => window.MagicStarter.active());
+    assert.deepEqual(await page.locator('#join .plan-choice b').allTextContents(), ['10€', '20€', january ? '30€' : '40€']);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'joinPackagesTitle');
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('#join').isVisible(), true);

@@ -200,6 +200,21 @@ test("Magic Book exposes the dictionary from home and the chapter menu", () => {
   assert.match(source, /Sì, disattiva/u);
 });
 
+test("the dictionary offers bilingual lessons and ships the same reader entry across shells", () => {
+  const worker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
+  assert.match(source, /id="magicDictionaryLessons"[\s\S]*?>Impara parole<\/span>\s*<span lang="bn">শব্দার্থ শিখুন<\/span>/u);
+  assert.doesNotMatch(source, />Aa<|["']Aa["']|magicDictionaryFeaturedSymbol|magic-word-symbol/u);
+  for (const name of ["index.html", "quiz.html", "study-quiz.html", "quizbank.html"]) {
+    const page = fs.readFileSync(path.join(root, name), "utf8");
+    const urls = Array.from(page.matchAll(/(?:src|href)="\/?((?:magic-dictionary\.(?:css|js)|study-quiz\.js)\?[^"]+)"/gu), match => match[1]);
+    assert.ok(urls.length > 0, name);
+    for (const url of urls) {
+      assert.equal(new URL(url, "https://local.test/").searchParams.get("lessons"), "1", name);
+      assert.ok(worker.includes('"/'+url+'"'), url);
+    }
+  }
+});
+
 test("dictionary reading chrome omits redundant labels without changing filters or audio targets", () => {
   const css = fs.readFileSync(path.join(root, "magic-dictionary.css"), "utf8");
   assert.match(source, /class="magic-dictionary-header-title"><h1 id="magicDictionaryTitle">Dizionario<\/h1>/u);

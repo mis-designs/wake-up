@@ -820,3 +820,13 @@ Nel quiz in corso le icone TMM V e F sono affiancate, in quest’ordine a destra
 La luce segue i quattro lati dello schermo, con angoli arrotondati e una sfumatura ampia verso l’interno. Il testo, le figure e i comandi restano nitidi. La risposta immediata corretta accende un breve bagliore verde, quella errata un bagliore arancione. Il rosso è riservato ai risultati finali più bassi, con due pulsazioni morbide. Con movimento ridotto mostra solo un riflesso tenue e fermo.
 
 Nel Profilo, «Edge Glow e suoni» ha un’icona dedicata e un’etichetta in bengalese. Il comando è indipendente dalle animazioni illustrative, dalla lettura e dai colori delle parole.
+
+## Dizionario e Impara parole
+
+Il primo elemento del Dizionario apre «Impara parole» con «শব্দার্থ শিখুন» in Anek Bangla. L’illustrazione dei segnali di pericolo accompagna l’esempio «Pericolo» e «বিপদ». I contatori del dizionario restano separati dalla lezione. Su telefono il ripasso segue la scheda, su PC le due azioni sono affiancate.
+
+Nel ripasso e nella parola in evidenza si leggono direttamente il titolo e il contenuto. Evitare riquadri con lettere campione, virgolette o segni tipografici decorativi.
+
+## Offerta di gennaio
+
+Il richiamo Big Offer nella pagina di ingresso e nella Home evidenzia il pacchetto annuale e il termine della promozione. Nella pagina dei pacchetti e nel Profilo, il riquadro verde riporta anche le altre durate con i relativi prezzi. Il selettore verde distingue il piano scelto.
