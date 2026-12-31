@@ -4438,6 +4438,7 @@ async function fetchMagicBookPage({ book = "magic", type, chapter, page, signal 
 function cleanupMagicBookViewer({ resetState = true } = {}) {
   magicBookViewerRequestId++;
   currentBookViewer.controller?.abort();
+  currentBookViewer.stopZoom?.();
   magicBookLoadObserver?.disconnect();
   magicBookLoadObserver = null;
 
@@ -4657,6 +4658,78 @@ function observeMagicBookContinuationLoader() {
   magicBookLoadObserver.observe(loader);
 }
 
+// Resize the sheets, not the browser viewport. The viewer then owns both
+// scroll axes, including in WebViews with browser zoom switched off.
+function enableBookZoom(viewer, pages) {
+  let scale = 1;
+  let pinch = null;
+  let drag = null;
+
+  function measure(a, b) {
+    return {
+      x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2,
+      distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+    };
+  }
+
+  function start(event) {
+    if (event.touches.length !== 2 || !event.cancelable || window.visualViewport?.scale > 1.01) return;
+    const [a, b] = event.touches;
+    if (!viewer.contains(a.target) || !viewer.contains(b.target)) return;
+    const { x, y, distance } = measure(a, b);
+    const sheet = document.elementFromPoint(x, y)?.closest('.page')
+      || a.target.closest('.page') || b.target.closest('.page');
+    if (!sheet || !pages.contains(sheet) || !distance) return;
+    const rect = sheet.getBoundingClientRect();
+    event.preventDefault();
+    pinch = { sheet, distance, scale, u: (x - rect.left) / rect.width, v: (y - rect.top) / rect.height };
+    drag = null;
+    viewer.addEventListener('touchmove', move, { passive: false });
+  }
+
+  function move(event) {
+    if (!event.cancelable) return;
+    event.preventDefault();
+    const [a, b] = event.touches;
+    if (pinch && event.touches.length === 2) {
+      const { x, y, distance } = measure(a, b);
+      scale = Math.min(5, Math.max(1, pinch.scale * distance / pinch.distance));
+      pages.style.setProperty('--reader-zoom', scale);
+      // Anchor to the actual page so gaps and earlier pages never shift the text.
+      const rect = pinch.sheet.getBoundingClientRect();
+      viewer.scrollBy(rect.left + rect.width * pinch.u - x, rect.top + rect.height * pinch.v - y);
+    } else if (drag && a && !b) {
+      viewer.scrollBy(drag.x - a.clientX, drag.y - a.clientY);
+      drag.x = a.clientX;
+      drag.y = a.clientY;
+    }
+  }
+
+  function end(event) {
+    // A cancelled native pinch cannot hand a remaining finger back to the
+    // browser. Carry its drag until lift, then use native scrolling again.
+    if (pinch && event?.type === 'touchend' && event.touches.length === 1) {
+      const finger = event.touches[0];
+      drag = { x: finger.clientX, y: finger.clientY };
+    } else {
+      drag = null;
+      viewer.removeEventListener('touchmove', move);
+    }
+    pinch = null;
+  }
+
+  viewer.addEventListener('touchstart', start, { passive: false });
+  viewer.addEventListener('touchend', end, { passive: true });
+  viewer.addEventListener('touchcancel', end, { passive: true });
+  return () => {
+    end();
+    viewer.removeEventListener('touchstart', start);
+    viewer.removeEventListener('touchend', end);
+    viewer.removeEventListener('touchcancel', end);
+    pages.style.removeProperty('--reader-zoom');
+  };
+}
+
 function ensureMagicBookScrollLoading() {
   const viewer = document.getElementById("viewer");
   if (!viewer || magicBookScrollHandlerInstalled) return;
@@ -4775,13 +4848,15 @@ async function openMagicBookPages({ type, chapter = null, book = "magic" }) {
   if (!pages) return;
 
   const viewer = document.getElementById("viewer");
-  if (viewer) viewer.scrollTop = 0;
+  if (!viewer) return;
+  viewer.scrollTo(0, 0);
   ensureMagicBookScrollLoading();
   magicBookViewerRequestId++;
   currentBookViewer = {
     book,
     type,
     chapter,
+    stopZoom: enableBookZoom(viewer, pages),
     page: 0,
     isLoading: false,
     hasNext: true,

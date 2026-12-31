@@ -5685,11 +5685,10 @@ html[data-native-motion-paused] #home .home-start-tap-cue {
     position: fixed;
     inset: 0;
     background: #ffffff;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: auto;
+    overflow-anchor: none;
     -webkit-overflow-scrolling: touch;
     padding: calc(env(safe-area-inset-top, 0px) + 92px) 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
-    touch-action: pan-y pinch-zoom;
 }
 
 .viewer-back-btn {
@@ -5714,16 +5713,24 @@ html[data-native-motion-paused] #home .home-start-tap-cue {
 /* PAGE CONTAINER */
 #pages {
     position: relative;
-    width: 100%;
+    width: calc(min(100%, 900px) * var(--reader-zoom, 1));
+    margin-inline: auto;
+    /* A global reduced-motion duration would otherwise delay the pinch by one frame. */
+    transition-property: none;
     display: block;
     overflow: visible;
-    touch-action: pan-y pinch-zoom;
     user-select: none;
+}
+
+/* Keep the next-page indicator and retry within reach at either edge. */
+#pages > :is(.viewer-retry, .viewer-loading) {
+    position: sticky;
+    inset-inline: 0;
+    max-width: calc(100vw - 40px);
 }
 
 .page {
     position: relative;
-    max-width: 900px;
     margin: 20px auto;
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 8px;
@@ -5857,7 +5864,6 @@ html[data-native-motion-paused] #home .home-start-tap-cue {
   inset: 0;
   background: transparent;
   z-index: 10; /* sopra l'immagine ma sotto UI */
-  touch-action: pan-y pinch-zoom;
   pointer-events: none;
 
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v506-january-offer";
+const CACHE_NAME = "magicbook-pwa-v507-reader-zoom";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=6-install&plans=2",
@@ -77,7 +77,7 @@ const STATIC_ASSETS = [
   "/assets/daisyui.css?v=2-learning-shell",
   "/loading-ui.css?v=4-context&paint=1&lite=1",
   "/loading-ui.js?v=2-context&paint=1&lite=1",
-  "/style.css?v=78-reader-retry&hub=2&offer=1&chapters=2",
+  "/style.css?v=78-reader-retry&hub=2&offer=1&chapters=2&zoom=1",
   "/starter-offer.js?v=2-january",
   "/admin-user-editor.css?v=1&included=1",
   "/admin-panel.css?v=2-spacing",
@@ -186,7 +186,7 @@ const STATIC_ASSETS = [
   "/mystyle.css?v=61-shared-recorder&paint=1&review=1",
   "/quiz-chrome.css?v=1-outline&navigation=2",
   "/audio-player-ui.css?v=10-web-quiz-slim",
-  "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=2&included=1&check=1&install=2&lite=1&plans=2",
+  "/script.js?v=20261221-private&books=4&reels=2&offer=1&brand=2&included=1&check=1&install=2&lite=1&plans=2&zoom=1",
   "/study-quiz.html",
   "/italian-speech.js?v=1&voice=2",
   "/study-word-reader.js?v=10-sheets",

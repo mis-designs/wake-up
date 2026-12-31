@@ -830,3 +830,7 @@ Nel ripasso e nella parola in evidenza si leggono direttamente il titolo e il co
 ## Offerta di gennaio
 
 Il richiamo Big Offer nella pagina di ingresso e nella Home evidenzia il pacchetto annuale e il termine della promozione. Nella pagina dei pacchetti e nel Profilo, il riquadro verde riporta anche le altre durate con i relativi prezzi. Il selettore verde distingue il piano scelto.
+
+## Zoom di lettura
+
+In Magic Book e Success Book, due dita ingrandiscono il foglio attorno al punto di lettura. Il gesto lascia ferma la barra del lettore. Con un dito si raggiungono tutti i bordi, anche senza staccare la mano dopo lo zoom. Le pagine successive mantengono lo stesso ingrandimento. Aprire un altro capitolo ripristina la vista iniziale.

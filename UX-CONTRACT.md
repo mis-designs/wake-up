@@ -806,3 +806,7 @@ Una risposta giusta può emettere un breve suono se la lettura è libera. La pro
 Un tocco su «Impara parole» apre il lettore di Studia con i controlli di accesso esistenti. La X, Esc e il tasto Indietro riportano al Dizionario. L’accesso da Studia conserva la propria navigazione.
 
 La scheda chiede l’elenco delle lezioni solo all’apertura. Una richiesta per elenco e una per pagina scelta, nessuna lettura del catalogo dei quiz. La chiusura interrompe la richiesta in corso e libera i dati privati. Senza connessione si resta nel Dizionario. Un errore di rete nel lettore offre «Riprova».
+
+## Lettore dei libri
+
+Lo zoom a due dita agisce solo sulle pagine del libro. Dopo lo zoom, trascinare con un dito deve spostare il foglio su entrambi gli assi, anche passando direttamente da due dita a una. Tornando alla dimensione iniziale si scorre in verticale. Avanzando nel capitolo, il caricamento e il pulsante «Riprova» rimangono visibili anche ai margini del foglio. Restano invariati i controlli di accesso e la protezione delle pagine.
