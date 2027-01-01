@@ -1385,12 +1385,13 @@
     actions.append(italian, bangla, lockedExplanation || explanation.surface, help);
     const theoryButton = createStudyTheoryButton(question, card);
     if (theoryButton) actions.insertBefore(theoryButton, help);
-    if (!TRIAL_MODE && window.MagicQuizVideo) actions.insertBefore(window.MagicQuizVideo.createButton({
+    const quizVideo = !TRIAL_MODE && window.MagicQuizVideo ? window.MagicQuizVideo.createButton({
       question, cacheScope: studyTheoryScope, isAdmin: () => QUIZBANK_MODE && quizBankCanUploadAudio === true,
       isCurrent: () => Boolean(studyVideoIdentity()) && questions.includes(question) && card.isConnected && !card.hidden && !elements.reader.classList.contains('hidden'),
       onOpen: () => { window.MagicQuizTheory?.close(); stopPlayback(); },
       request: (action, extra, signal) => requestStudyTheory(question, action, extra, signal)
-    }), help);
+    }) : null;
+    if (quizVideo && !allStudy) actions.insertBefore(quizVideo, help);
     if ((QUIZBANK_MODE || allStudy) && quizBankCanUploadAudio && !english) {
       const upload = document.createElement("button");
       upload.type = "button";
@@ -1413,8 +1414,12 @@
       const languages = document.createElement("div");
       languages.className = "study-reader-languages";
       languages.setAttribute("role", "group");
-      languages.setAttribute("aria-label", "Lingua di ascolto");
+      languages.setAttribute("aria-label", "Ascolto e spiegazioni");
       languages.append(italian, bangla);
+      if (quizVideo) {
+        quizVideo.setAttribute("aria-haspopup", "dialog");
+        languages.append(quizVideo);
+      }
       row.append(languages, help);
       actions.prepend(row);
     } else if (QUIZBANK_MODE) {

@@ -834,3 +834,7 @@ Il richiamo Big Offer nella pagina di ingresso e nella Home evidenzia il pacchet
 ## Zoom di lettura
 
 In Magic Book e Success Book, due dita ingrandiscono il foglio attorno al punto di lettura. Il gesto lascia ferma la barra del lettore. Con un dito si raggiungono tutti i bordi, anche senza staccare la mano dopo lo zoom. Le pagine successive mantengono lo stesso ingrandimento. Aprire un altro capitolo ripristina la vista iniziale.
+
+## Video nella riga delle lingue
+
+Nel Quiz Book, Italiano e বাংলা condividono un solo gruppo con l’icona rossa del video subito dopo বাংলা. Il nome della lingua usa Anek Bangla. Traduzione rimane un comando separato sulla stessa riga.

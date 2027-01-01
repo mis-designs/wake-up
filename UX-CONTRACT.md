@@ -810,3 +810,7 @@ La scheda chiede l’elenco delle lezioni solo all’apertura. Una richiesta per
 ## Lettore dei libri
 
 Lo zoom a due dita agisce solo sulle pagine del libro. Dopo lo zoom, trascinare con un dito deve spostare il foglio su entrambi gli assi, anche passando direttamente da due dita a una. Tornando alla dimensione iniziale si scorre in verticale. Avanzando nel capitolo, il caricamento e il pulsante «Riprova» rimangono visibili anche ai margini del foglio. Restano invariati i controlli di accesso e la protezione delle pagine.
+
+## Spiegazione video del singolo quiz
+
+Quando lo studente apre una domanda con un video, può avviarlo prima di aprire Traduzione. Il pulsante senza testo mantiene il nome accessibile «Spiegazione video» e compare una sola volta. Per le domande senza video, le due lingue occupano lo spazio disponibile. I permessi di gestione restano invariati.

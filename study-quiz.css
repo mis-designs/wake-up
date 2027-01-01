@@ -315,7 +315,7 @@ background:repeating-radial-gradient(circle,transparent 0 2px,#bccca93d 3px,tran
 .study-edition-heading .study-magic-goal { font: inherit; }
 @font-face {
   font-family: "Anek Bangla";
-  src: url("/assets/fonts/anek-bangla/bengali-500.woff2") format("woff2");
+  src: url("/assets/fonts/anek-bangla/bengali-500.woff2?v=1") format("woff2");
   font-weight: 500;
   font-display: swap;
 }
@@ -763,6 +763,8 @@ html.android-webview .study-topic-reader .study-heading::before { content: none;
 .study-reader-languages {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: max(44px, 3.25rem);
   border: 1px solid #becdc4;
   border-radius: .75rem;
   background: white;
@@ -787,9 +789,36 @@ html.android-webview .study-topic-reader .study-heading::before { content: none;
 #study-reader .study-reader-languages .study-action + .study-action {
   border-inline-start: 1px solid #cedbd3;
 }
+/* The third column only exists for a visible action. Keep the button's accessible name. */
+#study-reader .study-reader-languages > .quiz-video-button {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-inline-start: 1px solid #cedbd3;
+  border-radius: 0;
+  background: #fff;
+  color: #d61332;
+  box-shadow: none;
+  animation: none;
+}
+#study-reader .study-reader-languages > .quiz-video-button > span:not(.quiz-video-upload-icon) { display: none; }
+#study-reader .study-reader-languages > .quiz-video-button > svg { width: 25px; height: 25px; }
+#study-reader .study-reader-languages > .quiz-video-button:is(:hover, :focus-visible) { background: #fff0f3; }
+#study-reader .study-reader-languages > .quiz-video-button:focus-visible { outline-offset: -3px; }
+html body.study-page #study-reader .study-reader-controls .study-reader-languages .study-action-bangla > span:last-child {
+  font: 500 1rem/1.35 "Anek Bangla", var(--font-bn-support, sans-serif) !important;
+  letter-spacing: normal;
+}
+html.android-webview body.study-page #study-reader .study-actions .study-reader-languages > button {
+  border-radius: 0 !important;
+}
 #study-reader .study-reader-controls .study-action:focus-visible { outline: 2px solid #488b68; outline-offset: -3px; }
 #study-reader .study-reader-controls .study-action-help { width: auto; border-radius: .75rem; }
-html.android-webview body.study-topic-reader #study-reader .study-reader-languages .study-action { border-radius: 0!important; }
+@container (max-width: 21rem) {
+  #study-reader .study-reader-languages:has(> .quiz-video-button:not([hidden])) .study-action-icon { display: none; }
+}
 @container (max-width: 19rem) {
   #study-reader .study-reader-controls .study-action-icon { display: none; }
 }

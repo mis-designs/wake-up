@@ -81,7 +81,7 @@ test("quiz, study and explanation operations reuse the same busy-control contrac
 });
 
 test("the shared loader and all changed consumers ship in one fresh PWA cache", () => {
-  assert.match(worker, /magicbook-pwa-v507-reader-zoom/u);
+  assert.match(worker, /magicbook-pwa-v508-quiz-video/u);
   assert.match(worker, /loading-ui\.css\?v=4-context/u);
   assert.match(worker, /icons\/compact-v1\/loading_headlight\.webp/u);
   assert.match(worker, /icons\/compact-v1\/loading_backup\.webp/u);
@@ -92,7 +92,7 @@ test("the shared loader and all changed consumers ship in one fresh PWA cache", 
   assert.match(worker, /audio-player-ui\.css\?v=10-web-quiz-slim/u);
   assert.match(worker, /quiz\.js\?v=20261219-admin-dot/u);
   assert.match(worker, /quiz-help\.js\?v=20261219-words/u);
-  assert.match(worker, /study-quiz\.js\?v=107-study-admin/u);
+  assert.match(worker, /study-quiz\.js\?v=108-quiz-video/u);
   assert.match(worker, /magic-dictionary\.js\?v=1\.4\.2-headlight/u);
   assert.match(worker, /learning-insights\.js\?v=14-home-icons-paths1&ui=9-intact-figures/u);
 });

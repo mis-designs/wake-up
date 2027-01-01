@@ -1,4 +1,4 @@
-const CACHE_NAME = "magicbook-pwa-v507-reader-zoom";
+const CACHE_NAME = "magicbook-pwa-v508-quiz-video";
 const STATIC_ASSETS = [
   "/app-routes.js?v=1",
   "/member-profile.js?v=6-install&plans=2",
@@ -196,7 +196,7 @@ const STATIC_ASSETS = [
   "/assets/video-class/study-chapters/chapter-02.webp",
   "/study-word-reader.css?v=10-insets",
   "/icons/word-lessons-italian-audio.svg",
-  "/study-quiz.css?v=67-word-card",
+  "/study-quiz.css?v=68-quiz-video",
   "/icons/topic-vero.webp",
   "/icons/topic-falso.webp?v=2",
   "/icons/italian_audio.svg",
@@ -205,7 +205,7 @@ const STATIC_ASSETS = [
   "/study-chapter-index.js?v=4-groups",
   "/study-word-insights.js?v=4-bn",
   "/icons/idea_trucchi.png",
-  "/study-quiz.js?v=107-study-admin&art=2e0d6787e201&layout=2&included=1&words=3&check=1&series=1&letters=2&moments=5&lite=1&voice=2&lessons=1",
+  "/study-quiz.js?v=108-quiz-video&art=2e0d6787e201&layout=2&included=1&words=3&check=1&series=1&letters=2&moments=5&lite=1&voice=2&lessons=1",
   "/figure-study.css?v=2",
   "/figure-study.js?v=3-headlight-paths1&lite=1",
   "/figure-study-catalog.mjs?v=2",
